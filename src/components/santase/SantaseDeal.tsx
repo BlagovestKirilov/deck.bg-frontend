@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { gameService } from '../../api/gameService';
 import { GameState } from '../../types/game.types';
 import { playDealSound, playShuffleSound } from '../../utils/sounds';
+import TurnBar from '../ui/TurnBar';
 
 /** Cards in a сантасе deck, every one of them spread out for the cut. */
 const DECK = 24;
@@ -191,7 +192,10 @@ export const SantaseDealOverlay: React.FC<{
     run: DealRun;
     onCutDone: () => void;
     serverCutAt: number | null;
-}> = ({ run, onCutDone, serverCutAt }) => {
+    /** The cutter's clock, from the server, while the deck waits. */
+    cutStartedAt?: string;
+    cutDeadline?: string;
+}> = ({ run, onCutDone, serverCutAt, cutStartedAt, cutDeadline }) => {
     const anchor = useRef<HTMLSpanElement>(null);
     const [layout, setLayout] = useState<Layout | null>(null);
     const [cutAt, setCutAt] = useState<number | null>(null);
@@ -252,6 +256,17 @@ export const SantaseDealOverlay: React.FC<{
                     {run.cutterIsYou
                         ? (cutAt === null ? 'Цепи — докосни тестето' : 'Цепиш')
                         : `${run.cutterName} цепи`}
+                    {/* The cutter's time, burning down on both screens, as
+                        belot's: when it runs out the deck is cut for them. */}
+                    {cutAt === null && cutDeadline && (
+                        <TurnBar
+                            startedAt={cutStartedAt}
+                            deadline={cutDeadline}
+                            urgentSeconds={3}
+                            className="santase-deal__clock"
+                            label={run.cutterName}
+                        />
+                    )}
                 </span>
                 {Array.from({ length: DECK }, (_, i) => {
                     const lifted = cutAt !== null && i >= cutAt;

@@ -1656,6 +1656,8 @@ const SantaseGame: React.FC = () => {
                             run={dealt.run}
                             onCutDone={dealt.cutDone}
                             serverCutAt={gameState.awaitingCut ? null : (gameState.cutAt ?? null)}
+                            cutStartedAt={gameState.cutStartedAt}
+                            cutDeadline={gameState.cutDeadline}
                         />
                     )}
 

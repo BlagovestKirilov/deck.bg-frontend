@@ -49,6 +49,9 @@ export interface GameState {
     cutAt?: number;
     /** Which deal of the game this is, from 1. */
     dealNumber?: number;
+    /** The cutter's clock while the deck waits to be cut (ISO): the server cuts when it runs out. */
+    cutStartedAt?: string;
+    cutDeadline?: string;
 }
 
 /**
