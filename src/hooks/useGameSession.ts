@@ -38,7 +38,13 @@ interface Session<S> {
     isSearching: boolean;
     /** Opening the screen: asking whether the player is already in a game. */
     isResuming: boolean;
-    startSearch: () => void;
+    /**
+     * Opens the socket and asks for a game. By default that is a search for
+     * an opponent; `ask` sends another request instead - a game against the
+     * computer - which, like a search, is answered on the search topic, so
+     * the socket has to be up before it is sent.
+     */
+    startSearch: (ask?: () => Promise<unknown>) => void;
     /** Surrender, tear down, return to the lobby. */
     leaveGame: () => Promise<void>;
     /** Tear down without surrendering — the game already ended. */
@@ -86,6 +92,9 @@ export function useGameSession<S extends MinimalState>(
 
     // connect() and scheduleReconnect() call each other; the ref breaks the cycle.
     const connectRef = useRef<(isReconnect: boolean, resumeOnly?: boolean) => void>(() => undefined);
+    // What the next connection asks for once it is up: a search, unless the
+    // player chose something else (a game against the computer).
+    const askRef = useRef<(() => Promise<unknown>) | null>(null);
     const onStateRef = useRef(onState);
     const apiRef = useRef(api);
 
@@ -270,7 +279,7 @@ export function useGameSession<S extends MinimalState>(
                 return;
             }
 
-            apiRef.current.searchGame().catch((error) => {
+            (askRef.current ?? apiRef.current.searchGame)().catch((error) => {
                 setIsSearching(false);
                 // 404 from the search is the server saying this game is not on
                 // offer — switched off, or not for this account. Anything else
@@ -297,8 +306,9 @@ export function useGameSession<S extends MinimalState>(
 
     connectRef.current = connect;
 
-    const startSearch = useCallback(() => {
+    const startSearch = useCallback((ask?: () => Promise<unknown>) => {
         if (isSearching || gameIdRef.current) return;
+        askRef.current = ask ?? null;
         setIsSearching(true);
         void connect(false);
     }, [connect, isSearching]);

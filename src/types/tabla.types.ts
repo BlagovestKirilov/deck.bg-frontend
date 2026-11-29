@@ -118,6 +118,10 @@ export interface TablaState {
 
     /** Published from move one so past rolls can be verified afterwards. */
     serverSeedHash?: string;
+    /** The opponent is the computer: marked on the board. */
+    opponentBot?: boolean;
+    /** The game counts for nobody's rank: a challenge between friends, or practice against the computer. */
+    friendly?: boolean;
     /** Only present once the game is over. */
     serverSeed?: string;
 }
