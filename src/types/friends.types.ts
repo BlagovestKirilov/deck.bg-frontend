@@ -1,4 +1,4 @@
-import { GameKey, GameStats } from './user.types';
+import { GameKey, Rank } from './user.types';
 
 /** The games a friend can be challenged to. Belot's private tables come later. */
 export type ChallengeGame = 'SANTASE' | 'TABLA';
@@ -10,8 +10,23 @@ export interface FriendView {
     online: boolean;
     /** The game they are in now, if any. */
     playing?: GameKey | null;
-    /** Their record at each game, keyed by its code. */
-    ranks: Partial<Record<GameKey, GameStats>>;
+}
+
+/** One game a friend has a rank in, and how many games they have won in it. */
+export interface GameRankView {
+    game: GameKey;
+    rank: Rank;
+    wins: number;
+}
+
+/**
+ * GET /friends/{username}/ranks: the games a friend has a rank in, read only
+ * when the friend is opened — best rank first, then most wins, then by game.
+ * Empty when they have no rank yet anywhere.
+ */
+export interface FriendRanksResponse {
+    username: string;
+    games: GameRankView[];
 }
 
 /** A friend request waiting for an answer, and the other player in it. */

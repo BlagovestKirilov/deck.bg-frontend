@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
 import {
-    ChallengeAcceptedResponse, ChallengeGame, FriendSearchResponse, FriendsResponse, TableRole,
+    ChallengeAcceptedResponse, ChallengeGame, FriendRanksResponse, FriendSearchResponse, FriendsResponse, TableRole,
 } from '../types/friends.types';
 
 /**
@@ -10,6 +10,10 @@ import {
 export const friendService = {
     page: async (signal?: AbortSignal): Promise<FriendsResponse> =>
         (await apiClient.get<FriendsResponse>('/friends', { signal })).data,
+
+    /** A friend's record at every game: asked for only when the friend is opened. */
+    ranks: async (username: string, signal?: AbortSignal): Promise<FriendRanksResponse> =>
+        (await apiClient.get<FriendRanksResponse>(`/friends/${encodeURIComponent(username)}/ranks`, { signal })).data,
 
     search: async (typed: string, signal?: AbortSignal): Promise<FriendSearchResponse> =>
         (await apiClient.get<FriendSearchResponse>('/friends/search', { params: { q: typed }, signal })).data,

@@ -643,15 +643,6 @@ const BelotGame: React.FC = () => {
                 </button>
                 </div>
                 <div className="belot__bar-actions">
-                    {/* A table of friends: said once, up here, where the rest of
-                        the game's terms are — it moves nobody's rating. */}
-                    {state.friendly && (
-                        <span className="belot__friendly" role="img"
-                              aria-label="Приятелска игра: не променя рейтинга"
-                              title="Приятелска игра: не променя рейтинга">
-                            <Icon name="users" size={18} />
-                        </span>
-                    )}
                     <ReactionButton onSend={(code) => { void belotService.react(code).catch(() => undefined); }} />
                     <ReactionLayer
                         shown={reactions}
@@ -816,9 +807,9 @@ const BelotGame: React.FC = () => {
                         is not made to pay for it. */}
                     <p className="sheet__text">
                         {state.friendly
-                            ? 'Играта отива при другите двама. Приятелска е — рейтингът на никого не се променя.'
+                            ? 'Играта отива при другите двама. Приятелска е и не влияе на ничий ранг.'
                             : <>
-                                Играта отива при другите двама и рейтингът ти пада двойно.
+                                Играта отива при другите двама, а загубата ти тежи двойно за ранга.
                                 {partner ? ` За ${partner.username} тя се брои за победа.` : ' За съотборника ти тя се брои за победа.'}
                             </>}
                     </p>
@@ -983,7 +974,7 @@ const Hurry: React.FC<{ secondsLeft: number; missed: number; friendly: boolean }
                 {lastTime
                     ? friendly
                         ? 'Ако не изиграеш, играта е загубена.'
-                        : 'Ако не изиграеш, играта е загубена, а рейтингът ти пада двойно.'
+                        : 'Ако не изиграеш, играта е загубена, а загубата ти тежи двойно за ранга.'
                     : 'Ако не изиграеш, ботът ще изиграе вместо теб.'}
             </p>
         </div>

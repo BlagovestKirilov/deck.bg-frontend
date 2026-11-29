@@ -1233,8 +1233,8 @@
 }
 .friends__row + .friends__row { border-top: 1px solid var(--ink-line); }
 .friends__row > .friends__name { flex: 1; }
-/* A friend: the dot and the name with its status, their ranks, and what can
-   be done — the buttons wrap under the name on a narrow phone. */
+/* A friend: the dot, the name with its status — which opens their ranks —
+   and what can be done. */
 .friends__row--friend { flex-wrap: wrap; }
 .friends__who { display: flex; flex-direction: column; flex: 1; min-width: 8ch; }
 .friends__name { min-width: 0; font-weight: 700; color: var(--ink); }
@@ -1245,35 +1245,23 @@
 .friends__dot--here { background: var(--felt-ink); box-shadow: 0 0 0 3px var(--felt-ink-wash); }
 .friends__dot--playing { background: var(--gold-deep); box-shadow: 0 0 0 3px var(--gold-wash); }
 .friends__dot--away { box-shadow: inset 0 0 0 2px var(--ink-3); }
-.friends__ranks { display: flex; align-items: center; gap: var(--sp-1); }
-.friends__rank { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
-.friends__rank-game { font-size: 0.68rem; line-height: 1; color: var(--ink-3); }
-.friends__rank-letter { display: none; }
-/* The list measures itself: the game's name goes under each medal while the
-   row has room for it, and only where it does not — the narrowest phones —
-   does the name become its first letter on the medal's corner. */
-.friends__list { container: friends-list / inline-size; }
-@container friends-list (max-width: 270px) {
-    .friends__rank { position: relative; }
-    .friends__rank img { width: 28px !important; height: 28px !important; }
-    .friends__rank-game { display: none; }
-    .friends__rank-letter {
-        position: absolute;
-        right: -3px;
-        bottom: -3px;
-        display: grid;
-        place-items: center;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: var(--ink);
-        color: var(--card);
-        font-size: 0.56rem;
-        font-weight: 800;
-        line-height: 1;
-        box-shadow: 0 0 0 1.5px var(--card);
-    }
+/* The name and status, as a button: it opens the friend. It looks like the
+   text it is until the pointer or the keyboard reaches it. */
+.friends__who--open {
+    align-items: flex-start;
+    min-height: var(--tap);
+    justify-content: center;
+    margin: calc(-1 * var(--sp-1)) 0;
+    padding: var(--sp-1) var(--sp-2);
+    margin-left: calc(-1 * var(--sp-2));
+    border: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
+.friends__who--open:hover { background: var(--felt-ink-wash); }
 /* Phones: one line a friend, on the narrowest too. The gaps close, and the
    name and its status give way with an ellipsis before anything wraps. The
    two buttons keep their 44px: they are what a thumb is for. */
@@ -1281,8 +1269,6 @@
     .friends__row--friend { flex-wrap: nowrap; gap: var(--sp-2); }
     .friends__who { min-width: 0; }
     .friends__status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .friends__ranks { gap: 4px; }
-    .friends__rank-game { font-size: 0.62rem; }
     .friends__actions { gap: 6px; }
     /* Both buttons the same 44px square: the bin was a few px wider. */
     .friends__actions .btn:not(:has(.btn__label)),
@@ -1294,6 +1280,33 @@
 }
 .friends__actions { display: flex; align-items: center; gap: var(--sp-2); flex: none; margin-left: auto; }
 .friends__empty { margin: 0; font-size: var(--fs-md); color: var(--ink-2); }
+/* A friend, opened: where they stand in each game, best first — a medal, the
+   game and its record, and the rank's name at the end of the line. */
+.friend-card__body { display: flex; flex-direction: column; gap: var(--sp-3); }
+.friend-card__status { margin: 0; font-size: var(--fs-sm); color: var(--ink-3); }
+.friend-card__games { list-style: none; margin: 0; padding: 0; }
+.friend-card__game {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2) 0;
+}
+.friend-card__game + .friend-card__game { border-top: 1px solid var(--ink-line); }
+.friend-card__what { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.friend-card__title { font-weight: 700; color: var(--ink); }
+.friend-card__record { font-size: var(--fs-sm); color: var(--ink-3); }
+.friend-card__rank { flex: none; font-weight: 700; color: var(--ink-2); }
+.friend-card__none { margin: 0; padding: var(--sp-3) 0; color: var(--ink-2); }
+.friend-card__loading {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin: 0;
+    min-height: calc(3 * var(--tap));
+    color: var(--ink-3);
+}
+.friend-card__failed { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.friend-card__failed p { margin: 0; color: var(--ink-2); }
 /* Five friends to a page, and the way between pages under them. */
 .friends__pager {
     display: flex;

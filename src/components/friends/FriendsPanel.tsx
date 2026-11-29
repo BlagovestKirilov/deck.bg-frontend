@@ -3,7 +3,6 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
 import Icon from '../ui/Icon';
-import { RankMedal, rankName } from '../RankBadge';
 import { friendService } from '../../api/friendService';
 import { Friends } from '../../hooks/useFriends';
 import {
@@ -12,6 +11,7 @@ import {
 import { GameKey } from '../../types/user.types';
 import { GAMES } from '../lobby/gameCatalogue';
 import { BelotTableBuilder } from './BelotTable';
+import FriendCard from './FriendCard';
 
 /** Friends on one page of the list: more would push the rest off a phone's screen. */
 const PER_PAGE = 5;
@@ -78,6 +78,8 @@ const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, me, offered, onClo
     // The friend a belot table is being gathered around, while its seats are chosen.
     const [gathering, setGathering] = useState<string | null>(null);
     const [removing, setRemoving] = useState<string | null>(null);
+    // The friend opened to see their ranks.
+    const [opened, setOpened] = useState<FriendView | null>(null);
 
     /** Runs a change; true when it went through. */
     const run: Run = async (change) => {
@@ -178,6 +180,7 @@ const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, me, offered, onClo
                                             friend={friend}
                                             canInvite={!waitingOnSomeone && challengeable.length > 0}
                                             onInvite={() => setInviting(friend.username)}
+                                            onOpen={() => setOpened(friend)}
                                             onRemove={() => setRemoving(friend.username)}
                                         />
                                     ))}
@@ -228,6 +231,18 @@ const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, me, offered, onClo
                     )}
                 </div>
             </Modal>
+
+            {opened && (
+                <FriendCard
+                    friend={opened}
+                    canInvite={opened.online && !opened.playing && !waitingOnSomeone && challengeable.length > 0}
+                    onInvite={() => {
+                        setInviting(opened.username);
+                        setOpened(null);
+                    }}
+                    onClose={() => setOpened(null)}
+                />
+            )}
 
             {gathering && (
                 <BelotTableBuilder
@@ -478,7 +493,7 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ friend, games, onClose, onI
     return (
         <Modal title={`Покани ${friend}`} width="narrow" className="lobby sheet invite" onClose={onClose}>
             <div className="invite__body">
-                <p className="invite__lede">На коя игра? Приятелска е — не променя ранга.</p>
+                <p className="invite__lede">На коя игра? Приятелска е и не влияе на ранга.</p>
                 <ul className="invite__games">
                     {games.map(({ key, title, tagline, Art }) => (
                         <li key={key}>
@@ -514,6 +529,8 @@ interface FriendRowProps {
     /** Off while a game you invited somebody to is still waiting, or none can be played. */
     canInvite: boolean;
     onInvite: () => void;
+    /** Opens the friend: where they stand in every game. */
+    onOpen: () => void;
     onRemove: () => void;
 }
 
@@ -524,32 +541,20 @@ function presenceOf(friend: FriendView): { tone: 'here' | 'playing' | 'away'; te
     return { tone: 'away', text: 'Извън линия' };
 }
 
-const FriendRow: React.FC<FriendRowProps> = ({ friend, canInvite, onInvite, onRemove }) => {
+const FriendRow: React.FC<FriendRowProps> = ({ friend, canInvite, onInvite, onOpen, onRemove }) => {
     const presence = presenceOf(friend);
     const free = friend.online && !friend.playing;
-    const ranked = (['SANTASE', 'TABLA', 'BELOT'] as const)
-        .filter((key) => friend.ranks[key])
-        .map((key) => ({ key, stats: friend.ranks[key]! }));
 
     return (
         <li className="friends__row friends__row--friend">
             <span className={`friends__dot friends__dot--${presence.tone}`} aria-hidden="true" />
-            <span className="friends__who">
+            {/* The name opens the friend — their ranks are shown there, not
+                here, so the row stays one line however many games there are. */}
+            <button type="button" className="friends__who friends__who--open" onClick={onOpen}
+                    aria-label={`${friend.username}, ${presence.text}. Виж ранговете`}>
                 <span className="friends__name truncate">{friend.username}</span>
                 <span className="friends__status">{presence.text}</span>
-            </span>
-            <span className="friends__ranks">
-                {ranked.map(({ key, stats }) => (
-                    <span key={key} className="friends__rank" title={`${titleOf(key)}: ${rankName(stats.rank)}`}>
-                        <RankMedal rank={stats.rank} size="small" alt={`${titleOf(key)}: ${rankName(stats.rank)}`} />
-                        {/* Which game the medal is for: a rank means nothing without it.
-                            The name under it on a wide screen; its first letter on
-                            the medal on a phone, where the row has to fit. */}
-                        <span className="friends__rank-game" aria-hidden="true">{titleOf(key)}</span>
-                        <span className="friends__rank-letter" aria-hidden="true">{titleOf(key).charAt(0)}</span>
-                    </span>
-                ))}
-            </span>
+            </button>
             <span className="friends__actions">
                 {/* Off while they cannot be asked: away, already playing, or a
                     game you invited somebody to is still waiting — the status
