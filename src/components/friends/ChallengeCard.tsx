@@ -67,7 +67,7 @@ const Incoming: React.FC<{ challenge: ChallengeView; friends: Friends }> = ({ ch
                 <p className="challenge__line">
                     <strong>{challenge.from}</strong> те кани на {game}.
                 </p>
-                <p className="challenge__note">Приятелска игра: не променя ранга.</p>
+                <p className="challenge__note">Приятелска игра: не влияе на ранга.</p>
                 <div className="challenge__clock" role="timer" aria-label={`Остават ${seconds} секунди`}>
                     <span className="challenge__fuse" style={{ transform: `scaleX(${seconds / 60})` }} />
                 </div>

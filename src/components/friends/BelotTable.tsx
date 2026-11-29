@@ -46,7 +46,7 @@ interface ChairView {
 
 const STATE_WORD: Record<Exclude<ChairState, 'you' | 'empty'>, string> = {
     invited: 'поканен',
-    accepted: 'седна',
+    accepted: 'прие',
     declined: 'отказа',
 };
 
@@ -235,7 +235,7 @@ export const BelotTableBuilder: React.FC<BuilderProps> = ({ me, first, friends, 
         >
             <div className="belot-table__body">
                 <p className="belot-table__lede">
-                    Ти и партньорът срещу двама. Приятелска игра — не променя рейтинга.
+                    Ти и партньорът срещу двама. Приятелска игра: не влияе на ранга.
                 </p>
                 <MiniTable chairs={chairs} caption="Масата, която събирате" />
                 {choosing && (
@@ -290,7 +290,7 @@ const Invited: React.FC<{ table: TableInviteView; me: string; friends: Friends }
                     <Button variant="ghost" disabled={busy} onClick={decline}>Откажи</Button>
                     <Button variant="primary" loading={busy}
                             onClick={() => void answer(() => friendService.acceptTable(table.id))}>
-                        Сядам
+                        Приемам
                     </Button>
                 </>
             }
@@ -299,7 +299,7 @@ const Invited: React.FC<{ table: TableInviteView; me: string; friends: Friends }
                 <p className="challenge__line"><strong>{table.host}</strong> те кани на белот.</p>
                 <MiniTable chairs={chairsOf(table, me)} caption="Масата, на която си поканен" />
                 <p className="challenge__note">
-                    Приятелска игра: не променя рейтинга. Започва, щом и тримата седнат.
+                    Приятелска игра: не влияе на ранга. Започва, щом и тримата приемат.
                 </p>
                 <div className="challenge__clock" role="timer" aria-label={`Остават ${seconds} секунди`}>
                     <span className="challenge__fuse" style={{ transform: `scaleX(${seconds / GATHER_SECONDS})` }} />
@@ -317,7 +317,9 @@ const Gathering: React.FC<{ table: TableInviteView; me: string; friends: Friends
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const host = table.host === me;
-    const sat = table.seats.filter((seat) => seat.status === 'ACCEPTED').length;
+    // Belot is played by four, so the count is of four: the host is at the
+    // table from the start, and each friend who accepts joins them.
+    const atTable = 1 + table.seats.filter((seat) => seat.status === 'ACCEPTED').length;
 
     const run = async (change: () => ReturnType<typeof friendService.page>) => {
         setBusy(true);
@@ -341,7 +343,7 @@ const Gathering: React.FC<{ table: TableInviteView; me: string; friends: Friends
                 <CountdownRing seconds={seconds} total={GATHER_SECONDS} />
                 <span className="challenge-bar__text">
                     <span className="challenge-bar__who">Маса за белот</span>
-                    <span className="challenge-bar__what">{sat} от 3 седнаха</span>
+                    <span className="challenge-bar__what">{atTable} от 4 на масата</span>
                 </span>
                 <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Масата</Button>
             </div>
@@ -375,8 +377,8 @@ const Gathering: React.FC<{ table: TableInviteView; me: string; friends: Friends
                     <div className="belot-table__body">
                         <p className="belot-table__lede">
                             {host
-                                ? 'Играта започва, щом и тримата седнат. Докоснете празен стол, за да поканите друг.'
-                                : `Масата на ${table.host}. Играта започва, щом и тримата седнат.`}
+                                ? 'Играта започва, щом и тримата приемат. Докоснете стол, който още не е приет, за да поканите друг.'
+                                : `Масата на ${table.host}. Играта започва, щом и тримата приемат.`}
                         </p>
                         <MiniTable chairs={chairsOf(table, me, pick, choosing)} caption="Масата" />
                         {host && choosing && (

@@ -68,7 +68,7 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
             <h2 className="game-result__verdict">{verdict}</h2>
             {versus && <p className="game-result__versus">{versus}</p>}
             {reason && <p className="game-result__reason">{reason}</p>}
-            {state.friendly && <p className="game-result__reason">Приятелска игра: рейтингът не се променя.</p>}
+            {state.friendly && <p className="game-result__reason">Приятелска игра: не влияе на ранга.</p>}
             {/* The two columns of the sheet, closed: the last thing a player
                 sees is the shape they have been reading all game. */}
             <p className="game-result__score">
@@ -122,7 +122,7 @@ function forfeitReason(state: BelotState, you: string | null, won: boolean): str
         const told = ranOut
             ? 'Времето ти изтече три пъти и играта отиде при другите двама.'
             : 'Предаде играта и тя отиде при другите двама.';
-        return state.friendly ? told : `${told} Рейтингът ти пада двойно.`;
+        return state.friendly ? told : `${told} Загубата ти тежи двойно за ранга.`;
     }
     const what = ranOut ? `${who} не игра три пъти` : `${who} се предаде`;
     // A friendly table keeps no record, so there is no win to be given.
