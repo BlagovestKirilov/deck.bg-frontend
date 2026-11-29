@@ -1423,3 +1423,114 @@
 }
 .challenge-bar .btn--ghost { color: var(--ink); border-color: var(--ink-line); }
 .challenge-bar .btn--ghost:hover:not(:disabled) { color: var(--ink); background: rgba(29, 27, 24, 0.06); }
+
+/* ── A belot table among friends ─────────────────────────────────────────────
+   The invitation is the table itself: four chairs round a green cloth, whoever
+   is looking at the bottom, the partner across, the opponents at the sides —
+   turned as the game will turn it. A chair is a card: cream, ink, its edge
+   saying where the answer stands — gold for your own, dashed while it waits,
+   felt green once taken, red once turned down. */
+.belot-table__body { display: flex; flex-direction: column; gap: var(--sp-3); }
+.belot-table__lede { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+
+.mini-table {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-areas:
+        ".     partner ."
+        "left  cloth   right"
+        ".     you     .";
+    align-items: center;
+    justify-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) 0;
+}
+.mini-table__cloth {
+    grid-area: cloth;
+    width: 100%;
+    aspect-ratio: 1.5;
+    border-radius: 50%;
+    background: var(--felt-ink) var(--felt-emblem) center / 34% no-repeat;
+    box-shadow: inset 0 0 0 3px var(--gold-deep), inset 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.mini-table__chair {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    max-width: 9.5rem;
+    min-height: 44px;
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--r-md);
+    border: 2px solid var(--ink-line);
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    line-height: 1.2;
+    text-align: center;
+    transition: border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.mini-table__chair--partner { grid-area: partner; }
+.mini-table__chair--left    { grid-area: left; }
+.mini-table__chair--right   { grid-area: right; }
+.mini-table__chair--you     { grid-area: you; }
+button.mini-table__chair { cursor: pointer; }
+button.mini-table__chair:hover { background: var(--felt-ink-wash); }
+.mini-table__name { max-width: 100%; font-weight: 700; font-size: var(--fs-sm); }
+.mini-table__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+}
+
+.mini-table__chair--you { border-color: var(--gold-deep); background: var(--gold-wash); }
+.mini-table__chair--empty { border-style: dashed; border-color: var(--ink-3); }
+.mini-table__chair--empty .mini-table__name { font-weight: 600; color: var(--ink-3); }
+.mini-table__chair--invited { border-style: dashed; border-color: var(--warning-ink); }
+.mini-table__chair--accepted { border-color: var(--felt-ink); background: var(--felt-ink-wash); }
+.mini-table__chair--accepted .mini-table__label { color: var(--felt-ink); font-weight: 700; }
+.mini-table__chair--declined { border-color: var(--suit-red); }
+.mini-table__chair--declined .mini-table__name { text-decoration: line-through; color: var(--ink-3); }
+.mini-table__chair--declined .mini-table__label { color: var(--suit-red); font-weight: 700; }
+/* The chair whose question is under the table. */
+.mini-table__chair--active {
+    border-style: solid;
+    border-color: var(--accent-deep);
+    box-shadow: 0 0 0 3px var(--accent-wash);
+}
+
+.mini-table-picker { display: flex; flex-direction: column; gap: var(--sp-2); }
+.mini-table-picker__question { margin: 0; font-weight: 700; color: var(--ink); }
+.mini-table-picker__empty { margin: 0; font-size: var(--fs-sm); color: var(--ink-3); }
+.mini-table-picker__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--sp-2);
+    max-height: 13rem;
+    overflow-y: auto;
+}
+.mini-table-picker__friend {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--ink-line);
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.mini-table-picker__friend:hover:not(:disabled) { background: var(--felt-ink-wash); border-color: var(--felt-ink); }
+.mini-table-picker__friend:disabled { opacity: 0.5; cursor: default; }

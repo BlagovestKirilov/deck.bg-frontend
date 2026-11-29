@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
 import {
-    ChallengeAcceptedResponse, ChallengeGame, FriendSearchResponse, FriendsResponse,
+    ChallengeAcceptedResponse, ChallengeGame, FriendSearchResponse, FriendsResponse, TableRole,
 } from '../types/friends.types';
 
 /**
@@ -37,4 +37,23 @@ export const friendService = {
 
     cancelChallenge: async (id: string): Promise<FriendsResponse> =>
         (await apiClient.delete<FriendsResponse>(`/friends/challenges/${id}`)).data,
+
+    /** Gathers a belot table: three friends asked to the seats around you. */
+    gatherTable: async (partner: string, left: string, right: string): Promise<FriendsResponse> =>
+        (await apiClient.post<FriendsResponse>('/friends/tables', { game: 'BELOT', partner, left, right })).data,
+
+    acceptTable: async (id: string): Promise<FriendsResponse> =>
+        (await apiClient.post<FriendsResponse>(`/friends/tables/${id}/accept`)).data,
+
+    /** Turns down a seat, or gets up from one taken earlier. */
+    declineTable: async (id: string): Promise<FriendsResponse> =>
+        (await apiClient.post<FriendsResponse>(`/friends/tables/${id}/decline`)).data,
+
+    /** Gives a seat nobody has taken to another friend: the host's alone. */
+    replaceSeat: async (id: string, role: TableRole, username: string): Promise<FriendsResponse> =>
+        (await apiClient.put<FriendsResponse>(`/friends/tables/${id}/seats`, { role, username })).data,
+
+    /** Gives up the table: the host's; anyone else just gets up. */
+    cancelTable: async (id: string): Promise<FriendsResponse> =>
+        (await apiClient.delete<FriendsResponse>(`/friends/tables/${id}`)).data,
 };

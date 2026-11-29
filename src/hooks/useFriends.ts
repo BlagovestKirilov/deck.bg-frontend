@@ -6,7 +6,9 @@ import { socketToken } from '../api/apiClient';
 import { friendService } from '../api/friendService';
 import { gameService } from '../api/gameService';
 import { tablaService } from '../api/tablaService';
-import { ChallengeGame, ChallengeView, FriendEvent, FriendsResponse } from '../types/friends.types';
+import { belotService } from '../api/belotService';
+import { ChallengeView, FriendEvent, FriendsResponse, TableInviteView } from '../types/friends.types';
+import { GameKey } from '../types/user.types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -22,15 +24,17 @@ const READ_ON_CONNECT_AFTER_MS = 10_000;
 const WAITING_REFRESH_MS = 3_000;
 
 /** Whether this player is now in a game of this kind: the answer is 200 when they are. */
-const ACTIVE_GAME: Record<ChallengeGame, () => Promise<{ status: number }>> = {
+const ACTIVE_GAME: Record<GameKey, () => Promise<{ status: number }>> = {
     SANTASE: gameService.getActiveGame,
     TABLA: tablaService.getActiveGame,
+    BELOT: belotService.getState,
 };
 
 /** Where each game is played. */
-export const GAME_PATH: Record<ChallengeGame, string> = {
+export const GAME_PATH: Record<GameKey, string> = {
     SANTASE: '/play/santase',
     TABLA: '/play/tabla',
+    BELOT: '/play/belot',
 };
 
 /** What a declined, cancelled or expired challenge says, briefly. */
@@ -41,6 +45,9 @@ function noticeFor(event: FriendEvent): string | null {
         case 'CHALLENGE_CANCELLED': return 'Поканата за игра беше оттеглена.';
         case 'CHALLENGE_EXPIRED': return 'Поканата за игра изтече.';
         case 'ACCEPTED': return `${who} прие поканата за приятелство.`;
+        case 'TABLE_DECLINED': return `${who} отказа мястото на масата.`;
+        case 'TABLE_CANCELLED': return 'Масата за белот беше разтурена.';
+        case 'TABLE_EXPIRED': return 'Масата за белот не се събра навреме.';
         default: return null;
     }
 }
@@ -75,15 +82,22 @@ export function useFriends(username: string): Friends {
     // so at once; this is for when its word does not arrive (a dropped
     // connection), so a player is never left waiting on a game already begun.
     const outgoingRef = useRef<ChallengeView | null>(null);
+    // The same for a table of four this player sat down at: gone from the
+    // list and the game on means the last seat said yes.
+    const tableRef = useRef<TableInviteView | null>(null);
     const take = useCallback((next: FriendsResponse) => {
         const was = outgoingRef.current;
         outgoingRef.current = next.outgoingChallenge ?? null;
+        const wasAt = tableRef.current;
+        tableRef.current = next.table ?? null;
         setPage(next);
-        if (was && !next.outgoingChallenge) {
-            ACTIVE_GAME[was.game]()
-                .then((answer) => { if (answer.status === 200) navigateRef.current(GAME_PATH[was.game]); })
+        const goIfPlaying = (game: GameKey) => {
+            ACTIVE_GAME[game]()
+                .then((answer) => { if (answer.status === 200) navigateRef.current(GAME_PATH[game]); })
                 .catch(() => undefined);
-        }
+        };
+        if (was && !next.outgoingChallenge) goIfPlaying(was.game);
+        if (wasAt && !next.table) goIfPlaying(wasAt.game);
     }, []);
 
     // One read at a time: a read asked for while one is on its way is that
@@ -117,7 +131,7 @@ export function useFriends(username: string): Friends {
     const connected = useRef(false);
 
     // While an invitation is out, the list is read every few seconds.
-    const waitingFor = page?.outgoingChallenge?.id;
+    const waitingFor = page?.outgoingChallenge?.id ?? page?.table?.id;
     useEffect(() => {
         if (!waitingFor) return undefined;
         // A safety net only: while the socket is up, the friend's answer comes
@@ -133,6 +147,7 @@ export function useFriends(username: string): Friends {
             // Signed out: nothing of the last player's is left on screen.
             setPage(null);
             outgoingRef.current = null;
+            tableRef.current = null;
             return undefined;
         }
         // Read on opening, and again on coming back to a tab left in the

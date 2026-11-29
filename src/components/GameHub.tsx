@@ -197,6 +197,7 @@ const GameHub: React.FC = () => {
             {showFriends && (
                 <FriendsPanel
                     friends={friends}
+                    me={username}
                     offered={offered.map((game) => game.key)}
                     onClose={() => setShowFriends(false)}
                 />
