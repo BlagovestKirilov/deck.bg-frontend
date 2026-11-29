@@ -53,15 +53,22 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
             width="narrow"
             className={`game-result ${won ? 'game-result--won' : 'game-result--lost'}`}
             actions={
-                <>
-                    <Button variant="ghost" onClick={onLeave}>Към игрите</Button>
-                    <Button variant={won ? 'gold' : 'secondary'} onClick={onAgain}>Още една</Button>
-                </>
+                // Another game here means the open queue, among strangers: a
+                // table of friends is gathered again from the friends list.
+                state.friendly ? (
+                    <Button variant={won ? 'gold' : 'secondary'} onClick={onLeave}>Към игрите</Button>
+                ) : (
+                    <>
+                        <Button variant="ghost" onClick={onLeave}>Към игрите</Button>
+                        <Button variant={won ? 'gold' : 'secondary'} onClick={onAgain}>Още една</Button>
+                    </>
+                )
             }
         >
             <h2 className="game-result__verdict">{verdict}</h2>
             {versus && <p className="game-result__versus">{versus}</p>}
             {reason && <p className="game-result__reason">{reason}</p>}
+            {state.friendly && <p className="game-result__reason">Приятелска игра: рейтингът не се променя.</p>}
             {/* The two columns of the sheet, closed: the last thing a player
                 sees is the shape they have been reading all game. */}
             <p className="game-result__score">
@@ -112,11 +119,14 @@ function forfeitReason(state: BelotState, you: string | null, won: boolean): str
     const ranOut = state.forfeit === 'INACTIVITY';
 
     if (who === you) {
-        return ranOut
-            ? 'Времето ти изтече три пъти и играта отиде при другите двама. Рейтингът ти пада двойно.'
-            : 'Предаде играта и тя отиде при другите двама. Рейтингът ти пада двойно.';
+        const told = ranOut
+            ? 'Времето ти изтече три пъти и играта отиде при другите двама.'
+            : 'Предаде играта и тя отиде при другите двама.';
+        return state.friendly ? told : `${told} Рейтингът ти пада двойно.`;
     }
     const what = ranOut ? `${who} не игра три пъти` : `${who} се предаде`;
+    // A friendly table keeps no record, so there is no win to be given.
+    if (state.friendly) return won ? `${what} — играта е ваша.` : `${what}.`;
     // Their partner is told the one thing that matters to them: it does not
     // count against them, their record takes it as a win.
     return won

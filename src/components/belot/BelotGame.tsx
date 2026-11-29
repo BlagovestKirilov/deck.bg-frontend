@@ -643,6 +643,15 @@ const BelotGame: React.FC = () => {
                 </button>
                 </div>
                 <div className="belot__bar-actions">
+                    {/* A table of friends: said once, up here, where the rest of
+                        the game's terms are — it moves nobody's rating. */}
+                    {state.friendly && (
+                        <span className="belot__friendly" role="img"
+                              aria-label="Приятелска игра: не променя рейтинга"
+                              title="Приятелска игра: не променя рейтинга">
+                            <Icon name="users" size={18} />
+                        </span>
+                    )}
                     <ReactionButton onSend={(code) => { void belotService.react(code).catch(() => undefined); }} />
                     <ReactionLayer
                         shown={reactions}
@@ -806,8 +815,12 @@ const BelotGame: React.FC = () => {
                         pair, it costs you twice the rating, and your partner
                         is not made to pay for it. */}
                     <p className="sheet__text">
-                        Играта отива при другите двама и рейтингът ти пада двойно.
-                        {partner ? ` За ${partner.username} тя се брои за победа.` : ' За съотборника ти тя се брои за победа.'}
+                        {state.friendly
+                            ? 'Играта отива при другите двама. Приятелска е — рейтингът на никого не се променя.'
+                            : <>
+                                Играта отива при другите двама и рейтингът ти пада двойно.
+                                {partner ? ` За ${partner.username} тя се брои за победа.` : ' За съотборника ти тя се брои за победа.'}
+                            </>}
                     </p>
                 </Modal>
             )}
@@ -828,6 +841,7 @@ const BelotGame: React.FC = () => {
                 is not warned about. */}
             {myTurn && !dealing && state.cutAt !== null && secondsLeft !== null && secondsLeft <= HURRY_SECONDS && (
                 <Hurry
+                    friendly={!!state.friendly}
                     secondsLeft={secondsLeft}
                     missed={state.seats.find((taken) => taken.seat === state.yourSeat)?.missedTurns ?? 0}
                 />
@@ -953,7 +967,7 @@ const Fan: React.FC<{ cards: number }> = ({ cards }) => (
  * minus the Continue it offers there: what happens if you do not play. Not
  * a count of the times left — the last time says it is the last.
  */
-const Hurry: React.FC<{ secondsLeft: number; missed: number }> = ({ secondsLeft, missed }) => {
+const Hurry: React.FC<{ secondsLeft: number; missed: number; friendly: boolean }> = ({ secondsLeft, missed, friendly }) => {
     const lastTime = missed >= MISSED_TURNS_TO_FORFEIT - 1;
     return (
         <div className="lobby sheet urgent belot__hurry" role="status">
@@ -967,7 +981,9 @@ const Hurry: React.FC<{ secondsLeft: number; missed: number }> = ({ secondsLeft,
             </div>
             <p className="sheet__text">
                 {lastTime
-                    ? 'Ако не изиграеш, играта е загубена, а рейтингът ти пада двойно.'
+                    ? friendly
+                        ? 'Ако не изиграеш, играта е загубена.'
+                        : 'Ако не изиграеш, играта е загубена, а рейтингът ти пада двойно.'
                     : 'Ако не изиграеш, ботът ще изиграе вместо теб.'}
             </p>
         </div>

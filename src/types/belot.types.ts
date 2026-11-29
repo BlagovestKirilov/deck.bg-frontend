@@ -178,6 +178,8 @@ export interface BelotDeclarationsView {
 export interface BelotState {
     gameId: string;
     status: BelotGameStatus;
+    /** A private table of friends: it moves no rating. Absent from servers before it was sent. */
+    friendly?: boolean;
     /** Who took the game, once a pair passes 151. */
     winnerTeam: BelotTeam | null;
     /** How the game ended early, if it did; null for one played to its end. */

@@ -9,13 +9,18 @@ import { Friends } from '../../hooks/useFriends';
 import {
     ChallengeGame, FriendRelation, FriendSearchHit, FriendSearchResponse, FriendView,
 } from '../../types/friends.types';
+import { GameKey } from '../../types/user.types';
 import { GAMES } from '../lobby/gameCatalogue';
+import { BelotTableBuilder } from './BelotTable';
 
 /** Friends on one page of the list: more would push the rest off a phone's screen. */
 const PER_PAGE = 5;
 
-/** The games a friend can be challenged to, in the catalogue's order. */
-const CHALLENGE_GAMES: ChallengeGame[] = ['SANTASE', 'TABLA'];
+/**
+ * The games a friend can be invited to, in the catalogue's order: santase and
+ * tabla one to one, belot at a table of four gathered around the friend asked.
+ */
+const INVITE_GAMES: GameKey[] = ['BELOT', 'SANTASE', 'TABLA'];
 
 const titleOf = (key: string) => GAMES.find((game) => game.key === key)?.title ?? key;
 
@@ -50,6 +55,8 @@ type Run = (change: () => ReturnType<typeof friendService.page>) => Promise<bool
 
 interface FriendsPanelProps {
     friends: Friends;
+    /** You: the bottom chair of a belot table you gather. */
+    me: string;
     /** The games on offer to this player; a challenge is only to one of them. */
     offered: string[];
     onClose: () => void;
@@ -62,12 +69,14 @@ interface FriendsPanelProps {
  * somebody new. Adding is a view of its own. Inviting a friend to a game and
  * removing one each open a dialog of their own over the list.
  */
-const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, offered, onClose }) => {
+const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, me, offered, onClose }) => {
     const { page, act } = friends;
     const [view, setView] = useState<'list' | 'add'>('list');
     const [error, setError] = useState<string | null>(null);
     const [pageNo, setPageNo] = useState(0);
     const [inviting, setInviting] = useState<string | null>(null);
+    // The friend a belot table is being gathered around, while its seats are chosen.
+    const [gathering, setGathering] = useState<string | null>(null);
     const [removing, setRemoving] = useState<string | null>(null);
 
     /** Runs a change; true when it went through. */
@@ -82,9 +91,10 @@ const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, offered, onClose }
         setView(next);
     };
 
-    const challengeable = GAMES.filter((game) => CHALLENGE_GAMES.includes(game.key as ChallengeGame)
-        && offered.includes(game.key));
-    const waitingOnSomeone = !!page?.outgoingChallenge;
+    const challengeable = GAMES.filter((game) => INVITE_GAMES.includes(game.key) && offered.includes(game.key));
+    // A game you invited somebody to, or a table you are at, waits: no other
+    // invitation until it is answered.
+    const waitingOnSomeone = !!page?.outgoingChallenge || !!page?.table;
 
     // Five to a page. A page left empty — the last friend on it removed —
     // falls back to the one before.
@@ -219,13 +229,40 @@ const FriendsPanel: React.FC<FriendsPanelProps> = ({ friends, offered, onClose }
                 </div>
             </Modal>
 
+            {gathering && (
+                <BelotTableBuilder
+                    me={me}
+                    first={gathering}
+                    friends={page?.friends ?? []}
+                    error={error}
+                    onClose={() => { setGathering(null); setError(null); }}
+                    onSend={async (partner, left, right) => {
+                        const sent = await run(() => friendService.gatherTable(partner, left, right));
+                        // Sent: the dialogs give way to the bar that counts the
+                        // three minutes down at the foot of the screen.
+                        if (sent) {
+                            setGathering(null);
+                            onClose();
+                        }
+                        return sent;
+                    }}
+                />
+            )}
+
             {inviting && (
                 <InviteDialog
                     friend={inviting}
                     games={challengeable}
                     onClose={() => setInviting(null)}
                     onInvite={async (game) => {
-                        const sent = await run(() => friendService.challenge(inviting, game));
+                        // Belot needs four: on to choosing the other two seats.
+                        if (game === 'BELOT') {
+                            setGathering(inviting);
+                            setInviting(null);
+                            setError(null);
+                            return true;
+                        }
+                        const sent = await run(() => friendService.challenge(inviting, game as ChallengeGame));
                         // Sent: both dialogs give way to the bar that waits for
                         // the answer at the foot of the screen.
                         if (sent) {
@@ -427,8 +464,8 @@ interface InviteDialogProps {
     friend: string;
     games: typeof GAMES;
     onClose: () => void;
-    /** Sends the invitation; true when it went out. */
-    onInvite: (game: ChallengeGame) => Promise<boolean>;
+    /** Sends the invitation — or, for belot, goes on to the table; true when it did. */
+    onInvite: (game: GameKey) => Promise<boolean>;
     error: string | null;
 }
 
@@ -437,7 +474,7 @@ interface InviteDialogProps {
  * its name, how it is won — one tap to send. A friendly game: it moves no rank.
  */
 const InviteDialog: React.FC<InviteDialogProps> = ({ friend, games, onClose, onInvite, error }) => {
-    const [sending, setSending] = useState<ChallengeGame | null>(null);
+    const [sending, setSending] = useState<GameKey | null>(null);
     return (
         <Modal title={`Покани ${friend}`} width="narrow" className="lobby sheet invite" onClose={onClose}>
             <div className="invite__body">
@@ -451,8 +488,8 @@ const InviteDialog: React.FC<InviteDialogProps> = ({ friend, games, onClose, onI
                                 disabled={sending !== null}
                                 aria-busy={sending === key}
                                 onClick={async () => {
-                                    setSending(key as ChallengeGame);
-                                    const sent = await onInvite(key as ChallengeGame);
+                                    setSending(key);
+                                    const sent = await onInvite(key);
                                     if (!sent) setSending(null);
                                 }}
                             >

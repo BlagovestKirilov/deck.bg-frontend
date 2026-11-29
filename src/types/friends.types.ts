@@ -37,6 +37,33 @@ export interface FriendsResponse {
     outgoing: FriendRequestView[];
     incomingChallenge?: ChallengeView | null;
     outgoingChallenge?: ChallengeView | null;
+    /** The table of four this player is gathering, or is asked to and has not turned down. */
+    table?: TableInviteView | null;
+}
+
+/**
+ * Where a friend sits at a table of four, as the one gathering it sees it:
+ * across, as their partner, or on either side, as an opponent.
+ */
+export type TableRole = 'PARTNER' | 'LEFT' | 'RIGHT';
+
+/** A seat's answer so far. */
+export type TableSeatStatus = 'INVITED' | 'ACCEPTED' | 'DECLINED';
+
+export interface TableSeatView {
+    role: TableRole;
+    username: string;
+    status: TableSeatStatus;
+}
+
+/** A belot table being gathered among friends; it starts once all three seats say yes. */
+export interface TableInviteView {
+    id: string;
+    game: GameKey;
+    host: string;
+    seats: TableSeatView[];
+    /** ISO moment it gives up waiting; given again whenever the host changes a seat. */
+    expiresAt: string;
 }
 
 export type FriendEventType =
@@ -49,14 +76,20 @@ export type FriendEventType =
     | 'CHALLENGE_EXPIRED'
     | 'GAME_STARTED'
     | 'PRESENCE'
-    | 'SYNC';
+    | 'SYNC'
+    | 'TABLE_INVITE'
+    | 'TABLE_UPDATED'
+    | 'TABLE_DECLINED'
+    | 'TABLE_CANCELLED'
+    | 'TABLE_EXPIRED';
 
 /** What happened among this player's friends, on /topic/friends/{username}. */
 export interface FriendEvent {
     type: FriendEventType;
     from?: string;
     challenge?: ChallengeView;
-    game?: ChallengeGame;
+    /** The game started, for GAME_STARTED: a challenge's, or a table's (BELOT). */
+    game?: GameKey;
     gameId?: string;
 }
 

@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useAuthContext } from './AuthContext';
 import { Friends, useFriends } from '../hooks/useFriends';
 import ChallengeCard from '../components/friends/ChallengeCard';
+import BelotTableCard from '../components/friends/BelotTable';
 import Toast from '../components/ui/Toast';
 
 const FriendsContext = createContext<Friends | null>(null);
@@ -27,6 +28,7 @@ export const FriendsProvider: React.FC<{ children: React.ReactNode }> = ({ child
         <FriendsContext.Provider value={friends}>
             {children}
             {active && <ChallengeCard friends={friends} />}
+            {active && user?.username && <BelotTableCard friends={friends} me={user.username} />}
             {active && friends.notice && (
                 <Toast tone="info" onDone={friends.clearNotice}>{friends.notice}</Toast>
             )}
