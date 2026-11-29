@@ -6,6 +6,19 @@ export const gameService = {
     searchGame: () =>
         apiClient.post('/santase/search'),
 
+    /**
+     * A game against the computer: practice, which counts for nothing, or -
+     * `ranked`, offered after a search nobody answered - one that counts for
+     * the rank. The game is announced on the search topic, as a found
+     * opponent is.
+     */
+    searchBot: (ranked: boolean) =>
+        apiClient.post('/santase/search-bot', null, { params: { ranked } }),
+
+    /** Cut the deck of a new deal, when this player leads it: `at` 2..22 of the 24. */
+    cut: (at: number) =>
+        apiClient.post('/santase/cut', {at}),
+
     playCard: (cardId: string) =>
         apiClient.post('/santase/play-card', {cardId}),
 
