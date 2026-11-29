@@ -9,6 +9,14 @@ import { ActiveGameResponse } from '../types/game.types';
 export const tablaService = {
     searchGame: () => apiClient.post('/tabla/search'),
 
+    /**
+     * A game against the computer: practice, which counts for nothing, or -
+     * `ranked`, offered after a search nobody answered - one that counts for
+     * the rank. The game is announced on the search topic, as a found
+     * opponent is.
+     */
+    searchBot: (ranked: boolean) => apiClient.post('/tabla/search-bot', null, { params: { ranked } }),
+
     getInitialState: () => apiClient.get('/tabla/state'),
 
     /**

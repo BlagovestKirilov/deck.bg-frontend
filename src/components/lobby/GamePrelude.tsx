@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Button from '../ui/Button';
 import Icon from '../ui/Icon';
+import Modal from '../ui/Modal';
 
 interface GamePreludeProps {
     title: string;
@@ -17,6 +18,42 @@ interface GamePreludeProps {
     startLabel?: string;
     /** Said while the search is on. */
     searchingText?: string;
+    /**
+     * Another way to play, offered under the main button before any search -
+     * practice against the computer, at табла.
+     */
+    practice?: {
+        label: string;
+        note: string;
+        onPick: () => void;
+    };
+    /**
+     * Something else to play, asked once a search has gone on for a while
+     * with nobody found - the computer, at табла. Turned down, the search
+     * goes on, and it is not asked again until the next search.
+     */
+    fallback?: {
+        afterSeconds: number;
+        /** The question's title. */
+        title: string;
+        /** What is offered, and what it means for the player. */
+        text: string;
+        /** The button that takes it. */
+        label: string;
+        onPick: () => void;
+    };
+}
+
+/** True once the search has gone on for this many seconds; false again when it stops. */
+function useSearchedFor(isSearching: boolean, seconds: number | undefined): boolean {
+    const [long, setLong] = useState(false);
+    useEffect(() => {
+        setLong(false);
+        if (!isSearching || seconds === undefined) return undefined;
+        const timer = window.setTimeout(() => setLong(true), seconds * 1000);
+        return () => window.clearTimeout(timer);
+    }, [isSearching, seconds]);
+    return long;
 }
 
 /**
@@ -28,8 +65,16 @@ interface GamePreludeProps {
  */
 const GamePrelude: React.FC<GamePreludeProps> = ({
     title, rule, Art, isSearching, onStart, onBack, children,
-    startLabel = 'Намери противник', searchingText = 'Търсим противник…',
-}) => (
+    startLabel = 'Намери противник', searchingText = 'Търсим противник…', practice, fallback,
+}) => {
+    const waitedLong = useSearchedFor(isSearching, fallback?.afterSeconds);
+    // Turned down once in this search: not asked again until the next one.
+    const [declined, setDeclined] = useState(false);
+    useEffect(() => {
+        if (!isSearching) setDeclined(false);
+    }, [isSearching]);
+    const asking = waitedLong && !declined && !!fallback;
+    return (
     <div className="lobby prelude">
         <nav className="prelude__bar">
             <button type="button" className="btn btn--ghost btn--sm prelude__back" onClick={onBack}>
@@ -64,8 +109,40 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
             <p className="prelude__status" role="status">
                 {isSearching ? searchingText : ''}
             </p>
+
+            {/* Quieter than finding a person, and gone once a search is on. */}
+            {practice && !isSearching && (
+                <div className="prelude__practice">
+                    <Button variant="ghost" icon="bot" block onClick={practice.onPick}>
+                        {practice.label}
+                    </Button>
+                    <p className="prelude__practice-note">{practice.note}</p>
+                </div>
+            )}
+
+            {asking && fallback && (
+                <Modal
+                    title={fallback.title}
+                    width="narrow"
+                    className="lobby sheet prelude-offer"
+                    onClose={() => setDeclined(true)}
+                    actions={
+                        <>
+                            <Button variant="ghost" onClick={() => setDeclined(true)}>
+                                Търси още
+                            </Button>
+                            <Button variant="primary" icon="bot" onClick={fallback.onPick}>
+                                {fallback.label}
+                            </Button>
+                        </>
+                    }
+                >
+                    <p className="prelude-offer__text">{fallback.text}</p>
+                </Modal>
+            )}
         </div>
     </div>
-);
+    );
+};
 
 export default GamePrelude;

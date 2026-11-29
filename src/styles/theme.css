@@ -2020,6 +2020,9 @@ code, kbd, samp { font-family: var(--font-mono); }
     font-size: var(--fs-xs);
     color: var(--text-3);
 }
+/* The opponent's name, and the computer's mark before it when it is the computer. */
+.tabla-hud__who { display: inline-flex; align-items: center; gap: var(--sp-1); min-width: 0; }
+.tabla-hud__bot { display: inline-grid; place-items: center; flex: none; color: var(--gold); }
 .tabla-hud__pip {
     font-family: var(--font-display);
     font-size: var(--fs-md);

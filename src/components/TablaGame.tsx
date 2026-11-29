@@ -557,8 +557,22 @@ const TablaGame: React.FC = () => {
                     rule="Изведи всички пулове пръв."
                     Art={TablaArt}
                     isSearching={isSearching}
-                    onStart={startSearch}
+                    onStart={() => startSearch()}
                     onBack={() => navigate('/')}
+                    practice={{
+                        label: 'Тренирай срещу компютъра',
+                        note: 'Без ранг, за упражнение.',
+                        // Through the search, so the socket is up before the
+                        // game is announced on it, as a found opponent is.
+                        onPick: () => startSearch(() => tablaService.searchBot(false)),
+                    }}
+                    fallback={{
+                        afterSeconds: BOT_OFFER_SECONDS,
+                        title: 'Няма свободен противник',
+                        text: 'Да играете срещу компютъра, докато чакате? Играта се брои за ранга.',
+                        label: 'Играй',
+                        onPick: () => { void tablaService.searchBot(true).catch(() => undefined); },
+                    }}
                 >
                     <ColorChoice value={myColor} onChange={setMyColor} />
                 </GamePrelude>
@@ -597,8 +611,17 @@ const TablaGame: React.FC = () => {
             {/* opponent */}
             <div className="tabla-hud" style={{ flex: '0 0 auto' }}>
                 <span className="tabla-hud__name" data-reaction-anchor={opponentName}>
-                    <span className="truncate" style={{ color: 'var(--text-1)', fontWeight: 700 }}>
-                        {opponentName}
+                    {/* The computer is marked where its name is: nobody should
+                        take it for a person. */}
+                    <span className="tabla-hud__who">
+                        {state.opponentBot && (
+                            <span className="tabla-hud__bot" title="Компютър" aria-hidden="true">
+                                <Icon name="bot" size={18} />
+                            </span>
+                        )}
+                        <span className="truncate" style={{ color: 'var(--text-1)', fontWeight: 700 }}>
+                            {opponentName}
+                        </span>
                     </span>
                     <span className="pip-count">
                         <PipDie color={otherColor} />
@@ -909,10 +932,20 @@ const TablaGame: React.FC = () => {
                                 ? (state.surrenderPlayerUsername === username
                                     ? `Предадохте се на ${opponentName}`
                                     : `${state.surrenderPlayerUsername} се предаде!`)
-                                : (iWon
-                                    ? `Победихте ${opponentName}`
-                                    : `Загубихте от ${opponentName}`)}
+                                : state.opponentBot
+                                    // The computer is not a name: it is said as a thing.
+                                    ? (iWon ? 'Победихте компютъра' : 'Загубихте от компютъра')
+                                    : (iWon
+                                        ? `Победихте ${opponentName}`
+                                        : `Загубихте от ${opponentName}`)}
                         </p>
+                        {state.opponentBot && (
+                            <p className="result__note">
+                                {state.friendly
+                                    ? 'Игра срещу компютъра за упражнение: не влияе на ранга.'
+                                    : 'Игра срещу компютъра: брои се за ранга.'}
+                            </p>
+                        )}
 
                     </div>
                 </Modal>
@@ -920,6 +953,9 @@ const TablaGame: React.FC = () => {
         </main>
     );
 };
+
+/** How long a search goes on before the computer is offered instead. */
+const BOT_OFFER_SECONDS = 15;
 
 const tableStyle: React.CSSProperties = {
     position: 'absolute',

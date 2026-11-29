@@ -10,6 +10,7 @@ import React from 'react';
  */
 
 export type IconName =
+    | 'bot'
     | 'user'
     | 'users'
     | 'userPlus'
@@ -79,6 +80,18 @@ const PATHS: Record<IconName, React.ReactNode> = {
             <circle cx="10" cy="8" r="3.6" />
             <path d="M2.8 20c.6-3.7 3.5-5.6 7.2-5.6 1.4 0 2.6.3 3.7.8" />
             <path d="M18.5 13.5v6M15.5 16.5h6" />
+        </>
+    ),
+    // A small robot: a head with an antenna and two eyes - the computer,
+    // where a person would sit.
+    bot: (
+        <>
+            <rect x="4.5" y="8" width="15" height="11" rx="3" />
+            <path d="M12 8V4.8" />
+            <circle cx="12" cy="3.8" r="1" />
+            <circle cx="9.3" cy="13" r="1.2" />
+            <circle cx="14.7" cy="13" r="1.2" />
+            <path d="M2.5 12.5v2.5M21.5 12.5v2.5" />
         </>
     ),
     users: (
