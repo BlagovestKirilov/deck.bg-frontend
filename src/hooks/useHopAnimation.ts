@@ -38,6 +38,17 @@ function slotElement(board: HTMLElement, canonical: number): HTMLElement | null 
 }
 
 /**
+ * Where a checker of this colour goes when it is borne off: the tray row that
+ * counts that colour, at the checker drawn there. The tray holds both sides, one
+ * above the other, so its middle belongs to neither - flying there sent white
+ * and black alike to the line between the two counts.
+ */
+function offTarget(board: HTMLElement, color: CheckerColor): HTMLElement | null {
+    return board.querySelector<HTMLElement>(`.tabla-off__side[data-off-color="${color}"] .checker`)
+        ?? board.querySelector<HTMLElement>('.tabla-off');
+}
+
+/**
  * Where the checker that just left this slot was sitting.
  *
  * Not simply the slot's centre. Checkers stack from the outer edge of a point
@@ -136,13 +147,17 @@ function centreOf(el: HTMLElement): Point {
  */
 function slide(board: HTMLElement, hop: Hop, moverSide: Side,
                moverColor: CheckerColor, victimColor: CheckerColor): void {
-    const from = slotElement(board, toCanonical(hop.from, moverSide));
+    // A checker coming back out of the tray - a bear-off taken back - sets off
+    // from its own colour's row, as it went in.
+    const from = hop.from === OFF ? offTarget(board, moverColor)
+        : slotElement(board, toCanonical(hop.from, moverSide));
     const to = slotElement(board, toCanonical(hop.to, moverSide));
     if (!from) return;
 
-    // Off the board: nothing arrives in the tray, so the checker is flown to it.
+    // Off the board: nothing arrives in the tray, so the checker is flown to
+    // its own colour's count there.
     if (hop.to === OFF) {
-        const tray = board.querySelector<HTMLElement>('.tabla-off');
+        const tray = offTarget(board, moverColor);
         if (tray) ghost(board, departedFrom(board, from), centreOf(tray), moverColor);
         return;
     }
