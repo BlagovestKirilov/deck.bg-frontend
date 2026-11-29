@@ -932,12 +932,9 @@ const TablaGame: React.FC = () => {
                                 ? (state.surrenderPlayerUsername === username
                                     ? `Предадохте се на ${opponentName}`
                                     : `${state.surrenderPlayerUsername} се предаде!`)
-                                : state.opponentBot
-                                    // The computer is not a name: it is said as a thing.
-                                    ? (iWon ? 'Победихте компютъра' : 'Загубихте от компютъра')
-                                    : (iWon
-                                        ? `Победихте ${opponentName}`
-                                        : `Загубихте от ${opponentName}`)}
+                                : (iWon
+                                    ? `Победихте ${opponentName}`
+                                    : `Загубихте от ${opponentName}`)}
                         </p>
                         {state.opponentBot && (
                             <p className="result__note">

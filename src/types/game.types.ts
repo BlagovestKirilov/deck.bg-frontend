@@ -39,6 +39,19 @@ export interface GameState {
     /** The opponent's turn while it is theirs: when it began and when it runs out (ISO). */
     opponentTurnStartedAt?: string;
     opponentDeadline?: string;
+    /** The opponent is the computer: marked at the table. */
+    opponentBot?: boolean;
+    /** The game counts for nobody's rank: a challenge between friends, or practice against the computer. */
+    friendly?: boolean;
+    /** The deal's deck waits to be cut by the player on turn, who leads it; nothing may be played yet. */
+    awaitingCut?: boolean;
+    /** Where it was cut, once it is. */
+    cutAt?: number;
+    /** Which deal of the game this is, from 1. */
+    dealNumber?: number;
+    /** The cutter's clock while the deck waits to be cut (ISO): the server cuts when it runs out. */
+    cutStartedAt?: string;
+    cutDeadline?: string;
 }
 
 /**

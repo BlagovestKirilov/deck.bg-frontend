@@ -1166,6 +1166,10 @@ code, kbd, samp { font-family: var(--font-mono); }
    real card, sideways, which is exactly what you see across a real table.
    84.5% lands that end where the pile leaves off plus a bit over half the
    pile's width: 46px at the smallest the table gets, and still a card. */
+/* The trump, turned face up beside the deck as a new deal is laid down. The
+   card inside turns, so the slot keeps its sideways turn. */
+.trump-slot.is-turning > * { animation: card-turn-over 520ms var(--ease-out) both; }
+
 .trump-slot {
     position: absolute;
     top: 50%;
@@ -2028,6 +2032,9 @@ code, kbd, samp { font-family: var(--font-mono); }
 /* The opponent's name, and the computer's mark before it when it is the computer. */
 .tabla-hud__who { display: inline-flex; align-items: center; gap: var(--sp-1); min-width: 0; }
 .tabla-hud__bot { display: inline-grid; place-items: center; flex: none; color: var(--gold); }
+/* The same mark on сантасе's scoreboard, before the opponent's name. */
+.seat-who { display: inline-flex; align-items: center; gap: var(--sp-1); min-width: 0; }
+.seat-bot { display: inline-grid; place-items: center; flex: none; color: var(--gold); }
 .tabla-hud__pip {
     font-family: var(--font-display);
     font-size: var(--fs-md);
@@ -2146,4 +2153,91 @@ code, kbd, samp { font-family: var(--font-mono); }
 @media (max-height: 520px) and (orientation: landscape) {
     .tabla-hud { --hud-pad: 0; }
     .tabla-actions { min-height: 40px; }
+}
+
+/* =====================================================================
+   Сантасе: the cut and the deal, and the cards drawn after a trick.
+   The deck spread in the middle of the table and cut where the player
+   leading the deal touches it; then dealt three and three to each, the
+   trump turned up and the rest laid across it. Over the screen rather than
+   in the table's layout, so nothing moves while it plays.
+   ===================================================================== */
+.santase-deal {
+    --sd-w: clamp(44px, 11vw, 66px);
+    position: fixed;
+    z-index: 30;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+.santase-deal:has(.santase-deal__spread) { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+.santase-deal .card-back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--sd-w);
+    height: calc(var(--sd-w) * 103 / 71);
+    border-radius: var(--r-sm);
+    box-shadow: -1px 0 0 rgba(0, 0, 0, 0.12);
+}
+.santase-deal__spread {
+    transform: translate(-50%, -50%);
+    padding: 0;
+    border: 0;
+    cursor: default;
+    animation: spread-in 520ms var(--ease-out) calc(var(--i, 0) * 16ms) backwards;
+}
+button.santase-deal__spread {
+    pointer-events: auto;
+    cursor: pointer;
+}
+/* The card under the finger stands up out of the spread: the deck is cut there. */
+button.santase-deal__spread:hover,
+button.santase-deal__spread:focus-visible {
+    top: -12px;
+    outline: none;
+}
+.santase-deal .santase-deal__spread.is-lifted {
+    z-index: 100 !important;
+    animation:
+        cut-lift 800ms var(--ease-out) both,
+        spread-gather 380ms var(--ease-in) 820ms forwards;
+}
+.santase-deal .santase-deal__spread.is-sliding {
+    animation:
+        cut-slide 800ms var(--ease-out) both,
+        spread-gather 380ms var(--ease-in) 820ms forwards;
+}
+/* Each card waits on the deck until its turn, so the cards still to be dealt are the deck. */
+.santase-deal__flying {
+    animation: deal-fly 460ms cubic-bezier(0.3, 0.6, 0.3, 1) both;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    will-change: transform, opacity;
+}
+/* Who cuts or deals, said over the deck - or, to the one cutting, that it is theirs to cut. */
+.santase-deal__label {
+    position: absolute;
+    left: 0;
+    bottom: calc(var(--sd-w) * 103 / 71 / 2 + var(--sp-3));
+    transform: translateX(-50%);
+    padding: 3px var(--sp-3);
+    border-radius: var(--r-sm);
+    background: var(--card);
+    box-shadow: var(--sh-1);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--fs-md);
+    font-weight: 800;
+    white-space: nowrap;
+}
+/* The cutter's time, a thin bar under the words. */
+.santase-deal__label { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.santase-deal__clock { width: 100%; min-width: 120px; }
+
+/* A card drawn after a trick, on its way from the deck to its hand. */
+.santase-draw {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    border-radius: var(--r-sm);
 }

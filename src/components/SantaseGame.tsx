@@ -23,9 +23,11 @@ import ClockChip from './ui/ClockChip';
 import StatusScreen from './ui/StatusScreen';
 import CardCentre from './ui/CardCentre';
 import GamePrelude from './lobby/GamePrelude';
+import { SantaseDealOverlay, useSantaseDeal } from './santase/SantaseDeal';
+import { useDrawFlights } from './santase/useDrawFlights';
 import { SantaseArt } from './lobby/GameArt';
 import { SUIT_COLOR, SUIT_ON_DARK } from '../styles/tokens';
-import { isSoundOn, playCardSound, playDealSound, playShuffleSound, playSound, playTrickTakenSound, setSoundOn } from '../utils/sounds';
+import { isSoundOn, playCardSound, playDealSound, playSound, playTrickTakenSound, setSoundOn } from '../utils/sounds';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -335,6 +337,9 @@ const useLayout = () => {
     return layout;
 };
 
+/** How long a search goes on before the computer is offered instead. */
+const BOT_OFFER_SECONDS = 15;
+
 const SantaseGame: React.FC = () => {
     const navigate = useNavigate();
     const {user, logout} = useAuthContext();
@@ -437,6 +442,14 @@ const SantaseGame: React.FC = () => {
     const retryAttemptRef = useRef<number>(0);
     const connectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const username = user?.username || "Играч";
+
+    // The cut and the deal of each new hand, and the two cards drawn after
+    // every trick, played out on the table. While a deal is shown, its cards
+    // are on the table only as far as it has got.
+    const dealt = useSantaseDeal(gameState, !!trickResult, username);
+    const dealing = dealt.shown !== null;
+    const drawHeld = useDrawFlights(gameState, dealing, username);
+    const lastDealingRef = useRef<boolean>(false);
 
     // Track turn start time for persistence across refreshes
     const lastTurnStateRef = useRef<boolean | null>(null);
@@ -609,7 +622,8 @@ const SantaseGame: React.FC = () => {
             !trickResult && 
             isConnected &&
             !finalWinner &&
-            !hasPlayedCard;
+            !hasPlayedCard &&
+            !dealing;
 
         // Detect turn/trick changes BEFORE checking shouldRunTimer
         // This ensures we catch the transition when timer should restart
@@ -619,6 +633,9 @@ const SantaseGame: React.FC = () => {
         const trickJustCleared = lastTrickResultRef.current === true && !trickResult && gameState?.isOnTurn && !hasPlayedCard;
         // Reset timer when played card was cleared (new trick starting after player won)
         const cardJustCleared = lastHadPlayedCardRef.current === true && !hasPlayedCard && gameState?.isOnTurn;
+        // The deal has been played out: the leader's time starts now.
+        const dealJustDone = lastDealingRef.current && !dealing && gameState?.isOnTurn;
+        lastDealingRef.current = dealing;
 
         if (!shouldRunTimer) {
             // Track if trickResult is currently showing
@@ -650,7 +667,7 @@ const SantaseGame: React.FC = () => {
             return;
         }
 
-        if (turnJustStarted || trickJustCleared || cardJustCleared) {
+        if (turnJustStarted || trickJustCleared || cardJustCleared || dealJustDone) {
             // Turn just changed, new trick started, or server refreshed time (after announce/closeDeck/replaceCard)
             // Use server's nextMoveTimeInSeconds if available, otherwise default to 20
             const serverTime = gameState.nextMoveTimeInSeconds;
@@ -735,7 +752,7 @@ const SantaseGame: React.FC = () => {
                 turnTimerRef.current = null;
             }
         };
-    }, [gameState?.isOnTurn, gameState?.winnerUsername, gameState?.playedCard, gameState?.nextMoveTimeInSeconds, trickResult, isConnected, finalWinner, isInWarningPhase]);
+    }, [gameState?.isOnTurn, gameState?.winnerUsername, gameState?.playedCard, gameState?.nextMoveTimeInSeconds, trickResult, isConnected, finalWinner, isInWarningPhase, dealing]);
 
     // Auto-reconnect on mount if we have an active game
     useEffect(() => {
@@ -969,11 +986,7 @@ const SantaseGame: React.FC = () => {
             if (mineNew || theirsNew) playCardSound();
         }
 
-        // A new deal: the stock only ever shrinks within a deal, so more cards
-        // left than a moment ago is a fresh deck — shuffled before it is dealt.
-        if (prevState && nextState.remainingCardsCount > prevState.remainingCardsCount) {
-            playShuffleSound();
-        }
+        // A new deal is shuffled as its deck is spread for the cut: see useSantaseDeal.
 
         // Detect deck closing - isClosed changed from false to true
         if (prevState && !prevState.isClosed && nextState.isClosed) {
@@ -1054,46 +1067,52 @@ const SantaseGame: React.FC = () => {
         DIAMONDS: 'RED'
     };
 
+    /**
+     * The order the suits in a hand are laid out in: colours alternating as
+     * far as the hand allows, and the trump at an edge - first if it can be.
+     *
+     * Every order of the suits held is tried (four suits are 24 orders) and
+     * the one with fewest same-colour neighbours kept. Built one suit at a
+     * time instead, a hand of hearts, spades and clubs came out ♥ ♠ ♣, the
+     * two black suits side by side, when ♠ ♥ ♣ alternates.
+     */
     const buildSuitOrderForHand = (
         cards: Card[],
         trump: Suit
     ): Suit[] => {
-        const presentSuits = Array.from(new Set(cards.map(c => c.suit)));
+        const base: Suit[] = ['HEARTS', 'SPADES', 'DIAMONDS', 'CLUBS'];
+        const present = base.filter(s => cards.some(c => c.suit === s));
 
-        const hasTrump = presentSuits.includes(trump);
+        const orders: Suit[][] = [];
+        const permute = (rest: Suit[], built: Suit[]) => {
+            if (rest.length === 0) {
+                orders.push(built);
+                return;
+            }
+            rest.forEach((s, i) => permute([...rest.slice(0, i), ...rest.slice(i + 1)], [...built, s]));
+        };
+        permute(present, []);
 
-        const result: Suit[] = [];
-        const used = new Set<Suit>();
+        const sameColourNeighbours = (order: Suit[]) =>
+            order.slice(1).filter((s, i) => SUIT_COLOR_GROUP[s] === SUIT_COLOR_GROUP[order[i]]).length;
+        // The trump first is best, last is allowed, anywhere else is not.
+        const trumpPlace = (order: Suit[]) => {
+            if (!order.includes(trump) || order[0] === trump) return 0;
+            return order[order.length - 1] === trump ? 1 : 2;
+        };
 
-        // 1️⃣ Start with trump ONLY if it exists in hand
-        if (hasTrump) {
-            result.push(trump);
-            used.add(trump);
+        // Fewest same-colour neighbours, then the trump first; the first
+        // found wins what is left of a tie, so the layout does not wander.
+        let best: Suit[] | null = null;
+        for (const order of orders) {
+            if (trumpPlace(order) === 2) continue;
+            const better = best === null
+                || sameColourNeighbours(order) < sameColourNeighbours(best)
+                || (sameColourNeighbours(order) === sameColourNeighbours(best)
+                    && trumpPlace(order) < trumpPlace(best));
+            if (better) best = order;
         }
-
-        // 2️⃣ Alternate colors with remaining suits
-        while (result.length < presentSuits.length) {
-            const lastColor =
-                result.length > 0
-                    ? SUIT_COLOR_GROUP[result[result.length - 1]]
-                    : null;
-
-            // Prefer opposite color
-            const next = presentSuits.find(
-                s =>
-                    !used.has(s) &&
-                    (lastColor === null || SUIT_COLOR_GROUP[s] !== lastColor)
-            );
-
-            // Fallback if alternation is impossible
-            const fallback = presentSuits.find(s => !used.has(s));
-
-            const chosen = next ?? fallback!;
-            result.push(chosen);
-            used.add(chosen);
-        }
-
-        return result;
+        return best ?? present;
     };
 
     const getSortedCards = (cards: Card[]) => {
@@ -1110,7 +1129,12 @@ const SantaseGame: React.FC = () => {
         });
     };
 
-    const connectWebSocket = async (isReconnect: boolean = false, resumeOnly: boolean = false) => {
+    /**
+     * @param ask what to ask for once the socket is up, in place of a search:
+     *            a game against the computer, announced on the same topic.
+     */
+    const connectWebSocket = async (isReconnect: boolean = false, resumeOnly: boolean = false,
+                                    ask?: () => Promise<unknown>) => {
         // Prevent multiple simultaneous connection attempts
         if (connectionLockRef.current) {
             return;
@@ -1387,7 +1411,7 @@ const SantaseGame: React.FC = () => {
                         .catch(offerSearch);
                     return;
                 }
-                gameService.searchGame().catch((error: any) => {
+                (ask ?? gameService.searchGame)().catch((error: any) => {
                     setIsSearching(false);
                     // A 404 here is the server saying сантасе is not on offer —
                     // switched off, or not for this account. The lobby explains
@@ -1472,14 +1496,14 @@ const SantaseGame: React.FC = () => {
         if (gameState) setIsResuming(false);
     }, [gameState]);
 
-    const startSearch = () => {
+    const startSearch = (ask?: () => Promise<unknown>) => {
         if (isSearching) return;
         setIsSearching(true);
-        connectWebSocket(false);
+        connectWebSocket(false, false, ask);
     };
 
     const handlePlayCard = async (card: Card) => {
-        if (!gameState || !card.isPlayable || !gameState.isOnTurn || isUiLocked || !isConnected) return;
+        if (!gameState || !card.isPlayable || !gameState.isOnTurn || isUiLocked || !isConnected || dealing) return;
         
         // Hide inactivity popup if showing (player made a move)
         setShowInactivityPopup(false);
@@ -1606,12 +1630,36 @@ const SantaseGame: React.FC = () => {
                         rule="Първият до 66 точки печели."
                         Art={SantaseArt}
                         isSearching={isSearching}
-                        onStart={startSearch}
+                        onStart={() => startSearch()}
                         onBack={() => navigate('/')}
+                        practice={{
+                            label: 'Тренирай срещу компютъра',
+                            note: 'Без ранг, за упражнение.',
+                            // Through the search, so the socket is up before the
+                            // game is announced on it, as a found opponent is.
+                            onPick: () => startSearch(() => gameService.searchBot(false)),
+                        }}
+                        fallback={{
+                            afterSeconds: BOT_OFFER_SECONDS,
+                            title: 'Няма свободен противник',
+                            text: 'Да играете срещу компютъра, докато чакате? Играта се брои за ранга.',
+                            label: 'Играй',
+                            onPick: () => { void gameService.searchBot(true).catch(() => undefined); },
+                        }}
                     />
                 </div>
             ) : (
                 <div style={styles.gameWrapper}>
+
+                    {dealt.run && (
+                        <SantaseDealOverlay
+                            run={dealt.run}
+                            onCutDone={dealt.cutDone}
+                            serverCutAt={gameState.awaitingCut ? null : (gameState.cutAt ?? null)}
+                            cutStartedAt={gameState.cutStartedAt}
+                            cutDeadline={gameState.cutDeadline}
+                        />
+                    )}
 
                     {activeBonuses.map(b => (
                         <div key={b.id} className="bonus-bubble" style={{top: b.isOpponent ? '25%' : '65%'}}>
@@ -1640,8 +1688,17 @@ const SantaseGame: React.FC = () => {
                         }}
                     >
                         <div style={{...styles.scoreRow, paddingBottom: 'var(--sp-2)', borderBottom: '1px solid var(--line)'}}>
-                            <span className="truncate">
-                                {isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername}
+                            {/* The computer is marked where its name is: nobody
+                                should take it for a person. */}
+                            <span className="seat-who">
+                                {gameState.opponentBot && (
+                                    <span className="seat-bot" title="Компютър" aria-hidden="true">
+                                        <Icon name="bot" size={16} />
+                                    </span>
+                                )}
+                                <span className="truncate">
+                                    {isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername}
+                                </span>
                             </span>
                             <span className="tabular" style={scoreValueStyle('opponent')}>
                                 {isFirstPlayerMe
@@ -1718,7 +1775,10 @@ const SantaseGame: React.FC = () => {
                                             role="img"
                                             aria-label={`Карти у опонента: ${gameState.opponentPlayerCardsCount || 0}`}
                                         >
-                                            {Array.from({length: gameState.opponentPlayerCardsCount || 0}).map((_, i) => (
+                                            {Array.from({length: dealt.shown
+                                                ? Math.min(dealt.shown.opponent, gameState.opponentPlayerCardsCount || 0)
+                                                : Math.max(0, (gameState.opponentPlayerCardsCount || 0) - (drawHeld.theirs ? 1 : 0)),
+                                            }).map((_, i) => (
                                                 <div
                                                     key={i}
                                                     className="card-back opponent-hand__card"
@@ -1733,7 +1793,7 @@ const SantaseGame: React.FC = () => {
                                         {(() => {
                                             const opponent = isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername;
                                             const theirTurn = !gameState.isOnTurn && !gameState.winnerUsername
-                                                && !!gameState.opponentDeadline;
+                                                && !!gameState.opponentDeadline && !dealing;
                                             return (
                                                 <div className="santase-time">
                                                     {theirTurn ? (
@@ -1750,17 +1810,18 @@ const SantaseGame: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <div style={{
+                                <div className="santase-mid" style={{
                                     ...styles.midSection,
                                     padding: '0 clamp(10px, 4vw, 60px)',
                                     gap: 'clamp(15px, 4vw, 30px)',
                                 }}>
-                                    <div style={{
+                                    <div className="santase-deck-side" style={{
                                         ...styles.deckSide,
                                         width: DECK_SIDE_WIDTH,
                                         justifyContent: 'flex-start',
                                     }}>
-                                        {gameState.remainingCardsCount > 0 && !gameState.isClosed ? (
+                                        {dealt.shown && dealt.shown.table === 0 ? null
+                                        : gameState.remainingCardsCount > 0 && !gameState.isClosed ? (
                                             <div className="deck-cluster" style={{
                                                 // One token sets the whole cluster: the pile is this
                                                 // wide, the trump is one card turned on its side and
@@ -1769,7 +1830,7 @@ const SantaseGame: React.FC = () => {
                                                 '--deck-w': 'clamp(80px, 22vw, 120px)',
                                             } as React.CSSProperties}>
                                                 <div
-                                                    className="trump-slot"
+                                                    className={`trump-slot ${dealt.shown?.table === 1 ? 'is-turning' : ''}`}
                                                     role="img"
                                                     aria-label={`Коз: ${RANK_LABEL_BG[gameState.trumpCard!.rank] ?? ''} ${SUIT_LABEL_BG[gameState.trumpCard!.suit] ?? ''}`.trim()}
                                                     onClick={async () => {
@@ -1792,7 +1853,7 @@ const SantaseGame: React.FC = () => {
                                                         this is not announced twice. */}
                                                     <CardComponent card={gameState.trumpCard!} width="var(--deck-w)"/>
                                                 </div>
-                                                <div className="deck-pile" onClick={() => {
+                                                {!(dealt.shown && dealt.shown.table < 2) && <div className="deck-pile" onClick={() => {
                                                     if (gameState.isOnTurn && gameState.remainingCardsCount < 12 && gameState.remainingCardsCount > 2 && isConnected) {
                                                         setConfirmAction({
                                                             title: 'Затваряне',
@@ -1817,7 +1878,7 @@ const SantaseGame: React.FC = () => {
                                                         ...styles.deckCount,
                                                         fontSize: 'clamp(1.3rem, 4.4vw, 1.8rem)',
                                                     }}>{gameState.remainingCardsCount}</div>
-                                                </div>
+                                                </div>}
                                             </div>
                                         ) : (
                                             <div style={{
@@ -1896,7 +1957,7 @@ const SantaseGame: React.FC = () => {
                                             && gameState.deck.length === 6
                                             && (gameState.opponentPlayerCardsCount ?? 6) === 6;
                                         const canFinishDeal = gameState.isOnTurn && !gameState.playedCard
-                                            && !gameState.opponentPlayedCard && isConnected && !noTrickYet;
+                                            && !gameState.opponentPlayedCard && isConnected && !noTrickYet && !dealing;
 
                                         return (
                                             <div style={turnRowStyle}>
@@ -1910,7 +1971,7 @@ const SantaseGame: React.FC = () => {
                                                     <span className="sr-only">
                                                         {gameState.isOnTurn ? 'Ваш ред' : 'Опонентът играе'}
                                                     </span>
-                                                    {gameState.isOnTurn && !gameState.winnerUsername && (
+                                                    {gameState.isOnTurn && !gameState.winnerUsername && !dealing && (
                                                         <ClockChip
                                                             seconds={turnTimeRemaining}
                                                             total={OWN_TURN_SECONDS}
@@ -1946,6 +2007,7 @@ const SantaseGame: React.FC = () => {
                                     {/* Cards section. Your reactions pop beside your cards,
                                         across the table from theirs. */}
                                     <div
+                                        className="santase-hand"
                                         data-reaction-anchor={username}
                                         data-reaction-side="right"
                                         data-reaction-avoid
@@ -1964,7 +2026,10 @@ const SantaseGame: React.FC = () => {
                                         padding: '0 clamp(10px, 3vw, 20px)',
                                         marginTop: isMobile ? 'clamp(20px, 5vw, 25px)' : '0',
                                     }}>
-                                        {getSortedCards(gameState.deck).map((card, index) => (
+                                        {getSortedCards(gameState.deck)
+                                            .filter((card) => card.id !== drawHeld.mine)
+                                            .slice(0, dealt.shown ? dealt.shown.you : undefined)
+                                            .map((card, index) => (
                                             <div
                                                 key={card.id}
                                                 style={{
@@ -2048,6 +2113,13 @@ const SantaseGame: React.FC = () => {
                                                 ? `Победихте ${opponentName}`
                                                 : `Загубихте от ${opponentName}`)}
                                     </p>
+                                    {gameState.opponentBot && (
+                                        <p className="result__note">
+                                            {gameState.friendly
+                                                ? 'Игра срещу компютъра за упражнение: не влияе на ранга.'
+                                                : 'Игра срещу компютъра: брои се за ранга.'}
+                                        </p>
+                                    )}
 
                                     <div className="result__score">
                                         <div className="result__score-side">
