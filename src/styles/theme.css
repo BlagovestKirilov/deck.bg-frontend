@@ -1983,8 +1983,13 @@ code, kbd, samp { font-family: var(--font-mono); }
     gap: var(--sp-3);
     width: 100%;
     max-width: min(100%, 46rem);
-    padding: var(--sp-2) var(--sp-3);
+    --hud-pad: var(--sp-2);
+    padding: var(--hud-pad) var(--sp-3);
 }
+/* Your row holds the clock, which is there only while you must act. Its height
+   is kept when it goes: without it the row shrank between turns, the board grew
+   into the room, and the whole table moved every time the turn changed hands. */
+.tabla-footer .tabla-hud { min-height: calc(var(--chip) + 2 * var(--hud-pad)); }
 /* Your name and pips, and the auto-roll switch beside them: one group at
    the footer's near end, so the switch does not move when the clock comes
    and goes at the far end. */
@@ -2104,7 +2109,7 @@ code, kbd, samp { font-family: var(--font-mono); }
    the board would make the checker labels unreadable, so it never rotates. */
 @media (max-width: 560px) {
     .tabla-board { max-width: 100%; border-radius: var(--r-md); }
-    .tabla-hud { padding: var(--sp-1) var(--sp-2); }
+    .tabla-hud { --hud-pad: var(--sp-1); padding-inline: var(--sp-2); }
 
     /* The action row must stay a single line. When Върни wrapped onto a second
        row the row grew, the board shrank to fit, and the whole table jumped
@@ -2139,6 +2144,6 @@ code, kbd, samp { font-family: var(--font-mono); }
 
 /* Short landscape screens have less room above and below the board. */
 @media (max-height: 520px) and (orientation: landscape) {
-    .tabla-hud { padding-block: 0; }
+    .tabla-hud { --hud-pad: 0; }
     .tabla-actions { min-height: 40px; }
 }

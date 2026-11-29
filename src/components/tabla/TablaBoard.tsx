@@ -354,13 +354,13 @@ const TablaBoard: React.FC<Props> = ({ state, selected, onSelect, onMove, onComb
                         : '')
                 }
             >
-                <span className="tabla-off__side">
+                <span className="tabla-off__side" data-off-color={otherColor}>
                     <Checker color={otherColor} />
                     <span className="tabla-off__count">
                         {state.opponentOff}<span className="tabla-off__total">/15</span>
                     </span>
                 </span>
-                <span className="tabla-off__side">
+                <span className="tabla-off__side" data-off-color={myColor}>
                     <Checker color={myColor} />
                     <span className="tabla-off__count" style={{ color: 'var(--gold)' }}>
                         {state.myOff}<span className="tabla-off__total">/15</span>
