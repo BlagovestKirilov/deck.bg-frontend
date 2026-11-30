@@ -534,7 +534,7 @@ const TablaGame: React.FC = () => {
             return undefined;
         }
         setShowPass(true);
-        const id = setTimeout(() => passNowRef.current(), 2600);
+        const id = setTimeout(() => passNowRef.current(), PASS_SHOW_MS);
         return () => {
             clearTimeout(id);
             clearPassRetry();
@@ -950,6 +950,14 @@ const TablaGame: React.FC = () => {
         </main>
     );
 };
+
+/**
+ * A roll with no move: how long ПОЧИВАШ stays beside the dice before the turn
+ * is handed over. Long enough to be read, not only glimpsed. The computer
+ * waits exactly this long too (TablaBotConstants.PASS_*), so its ПОЧИВА lasts
+ * as a person's does.
+ */
+const PASS_SHOW_MS = 3500;
 
 /** How long a search goes on before the computer is offered instead. */
 const BOT_OFFER_SECONDS = 15;
