@@ -623,7 +623,10 @@ const SantaseGame: React.FC = () => {
             isConnected &&
             !finalWinner &&
             !hasPlayedCard &&
-            !dealing;
+            !dealing &&
+            // The last trick's cards are out: the deal is over, nothing is
+            // left to play, and its result is on its way.
+            gameState.deck.length > 0;
 
         // Detect turn/trick changes BEFORE checking shouldRunTimer
         // This ensures we catch the transition when timer should restart
@@ -949,6 +952,14 @@ const SantaseGame: React.FC = () => {
         // ends takes the card down already.
     }, [gameState?.gameId]);
 
+    /* A new deal forgets the last deal's 20 or 40. It was cleared when a trick
+       was taken, but announcing and then saying 66 ends the deal with no trick
+       after it: the suit carried over, ringed a king or queen of it in the new
+       hand, and kept a new 20 or 40 in that suit from being announced. */
+    useEffect(() => {
+        setAnnouncedSuit(null);
+    }, [gameState?.dealNumber]);
+
     const messageQueue = useRef<GameState[]>([]);
     const isProcessingQueue = useRef(false);
 
@@ -1006,7 +1017,14 @@ const SantaseGame: React.FC = () => {
             setHeldScore({ first: prevState.firstPlayerResult, second: prevState.secondPlayerResult });
         }
 
-        if (isTrickFinished) {
+        // The deal's result comes with the last trick's two cards still in it:
+        // the same trick, already held. Held again, it kept the result back a
+        // further moment and showed a clock for a move nobody could make.
+        const sameTrick = !!prevState && !!nextState.playedCard && !!nextState.opponentPlayedCard
+            && prevState.playedCard?.id === nextState.playedCard.id
+            && prevState.opponentPlayedCard?.id === nextState.opponentPlayedCard.id;
+
+        if (isTrickFinished && !sameTrick) {
             setGameState(nextState);
             setIsUiLocked(true);
             await new Promise(resolve => setTimeout(resolve, 1500));
@@ -1793,7 +1811,8 @@ const SantaseGame: React.FC = () => {
                                         {(() => {
                                             const opponent = isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername;
                                             const theirTurn = !gameState.isOnTurn && !gameState.winnerUsername
-                                                && !!gameState.opponentDeadline && !dealing;
+                                                && !!gameState.opponentDeadline && !dealing && !trickResult
+                                                && (gameState.opponentPlayerCardsCount ?? 0) > 0;
                                             return (
                                                 <div className="santase-time">
                                                     {theirTurn ? (
@@ -1971,7 +1990,11 @@ const SantaseGame: React.FC = () => {
                                                     <span className="sr-only">
                                                         {gameState.isOnTurn ? 'Ваш ред' : 'Опонентът играе'}
                                                     </span>
-                                                    {gameState.isOnTurn && !gameState.winnerUsername && !dealing && (
+                                                    {/* Not once the deal is played out: with no card
+                                                        left, the last trick's pause and the result
+                                                        showed a clock for a move nobody could make. */}
+                                                    {gameState.isOnTurn && !gameState.winnerUsername && !dealing
+                                                        && !trickResult && gameState.deck.length > 0 && (
                                                         <ClockChip
                                                             seconds={turnTimeRemaining}
                                                             total={OWN_TURN_SECONDS}
