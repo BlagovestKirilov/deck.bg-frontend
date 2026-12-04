@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { OpeningThrow } from '../../types/tabla.types';
+import { CheckerColor, OpeningThrow } from '../../types/tabla.types';
 import { prefersReducedMotion, THROW_MS, useDiceRoll } from '../../hooks/useDiceRoll';
 import { Die } from './TablaBoard';
 import { playDiceSound } from '../../utils/sounds';
@@ -31,13 +31,16 @@ const OpeningRoll: React.FC<{
     mine?: number;
     opponent?: number;
     opponentName: string;
+    /** Your checkers' colour: each die of the opening is painted like its thrower's. */
+    myColor: CheckerColor;
     /**
      * Whether a new throw can be made: not while a finished one — a tie — is
      * still on the table, or the next die would land behind it unseen.
      */
     onReady: (ready: boolean) => void;
     onDone: () => void;
-}> = ({ phase, throws, mine, opponent, opponentName, onReady, onDone }) => {
+}> = ({ phase, throws, mine, opponent, opponentName, myColor, onReady, onDone }) => {
+    const theirColor: CheckerColor = myColor === 'white' ? 'black' : 'white';
     // Finished throws already shown. Arriving mid-opening, the ties that came
     // before are history; arriving once it is settled, the decider is shown.
     const seen = useRef(phase ? throws.length : Math.max(0, throws.length - 1));
@@ -139,7 +142,7 @@ const OpeningRoll: React.FC<{
             <div className="opening__seat">
                 <span className="opening__name truncate">{opponentName}</span>
                 {theirDie != null
-                    ? <Die value={theirDie} {...theirThrow} used={decided && iStart} />
+                    ? <Die value={theirDie} color={theirColor} {...theirThrow} used={decided && iStart} />
                     : <span className="opening__slot" aria-label="Не е хвърлен" role="img" />}
             </div>
 
@@ -150,7 +153,7 @@ const OpeningRoll: React.FC<{
 
             <div className="opening__seat">
                 {myDie != null
-                    ? <Die value={myDie} {...myThrow} used={decided && !iStart} />
+                    ? <Die value={myDie} color={myColor} {...myThrow} used={decided && !iStart} />
                     : <span className="opening__slot" aria-label="Не е хвърлен" role="img" />}
                 <span className="opening__name opening__name--me">Ти</span>
             </div>

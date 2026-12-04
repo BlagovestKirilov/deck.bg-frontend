@@ -81,16 +81,21 @@ const Face: React.FC<{ value: number }> = ({ value }) => (
  * @param value  the rolled value; always what is announced
  * @param rx/ry  cube rotation in degrees, growing with every throw
  * @param lift   1 at the top of the arc, 0 once it has come to rest
+ * @param color  whose die it is, painted like that player's checkers: the
+ *               dice on the table are the thrower's, so whose throw it is
+ *               reads at a glance
  */
 export const Die: React.FC<{
     value: number;
     used?: boolean;
+    color?: CheckerColor;
     rx?: number;
     ry?: number;
     fromRx?: number;
     fromRy?: number;
     lift?: number;
-}> = ({ value, used, rx = 0, ry = 0, fromRx = rx, fromRy = ry, lift = 0 }) => {
+}> = ({ value, used, color, rx = 0, ry = 0, fromRx = rx, fromRy = ry, lift = 0 }) => {
+    const paint = color ? `die--${color}` : '';
     const cube = useRef<HTMLSpanElement>(null);
 
     // The turn is driven here rather than left to React's inline style, so it
@@ -113,7 +118,7 @@ export const Die: React.FC<{
     // turning a blank box to the front.
     if (!PIP_SLOTS[value]) {
         return (
-            <span className={`die die--numeric ${used ? 'die--used' : ''}`} role="img" aria-label={`Зар ${value}${used ? ', изигран' : ''}`}>
+            <span className={`die die--numeric ${paint} ${used ? 'die--used' : ''}`} role="img" aria-label={`Зар ${value}${used ? ', изигран' : ''}`}>
                 {value}
             </span>
         );
@@ -121,7 +126,7 @@ export const Die: React.FC<{
 
     return (
         <span
-            className={`die ${used ? 'die--used' : ''}`}
+            className={`die ${paint} ${used ? 'die--used' : ''}`}
             style={{ '--lift': lift } as React.CSSProperties}
             role="img"
             aria-label={`Зар ${value}${used ? ', изигран' : ''}`}

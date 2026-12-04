@@ -1818,6 +1818,17 @@ code, kbd, samp { font-family: var(--font-mono); }
     background: var(--text-on-light);
 }
 
+/* The dark player's dice: the wood of their checkers, light pips, and a pale
+   edge so the cube keeps its shape on the dark felt. The light player's are
+   the cream die above. Whose throw it is reads from the colour alone. */
+.die--black .die__face,
+.die--black.die--numeric {
+    background: linear-gradient(160deg, #4a2f1b, #1d1109);
+    box-shadow: inset 0 0 0 1px rgba(242, 228, 204, .45);
+    color: #f2e4cc;
+}
+.die--black .die__pip { background: #f2e4cc; }
+
 /* A die already played this turn: set down beside the live one — smaller,
    sunk and dim — so which of the two is spent reads at a glance. Върни
    brings it back up. Faded alone it was easy to miss on the dark felt. */

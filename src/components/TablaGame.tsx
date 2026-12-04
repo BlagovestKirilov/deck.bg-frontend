@@ -683,6 +683,7 @@ const TablaGame: React.FC = () => {
                         mine={state.openingMine}
                         opponent={state.openingOpponent}
                         opponentName={opponentName}
+                        myColor={myColor}
                         onReady={setOpeningReady}
                         onDone={() => closeOpening(state.gameId)}
                     />
@@ -746,14 +747,18 @@ const TablaGame: React.FC = () => {
                 <div className={`tabla-actions ${showOpening ? 'tabla-actions--opening' : ''}`}>
                     {state.die1 != null && state.die2 != null && (
                         <>
+                            {/* The thrower's dice, in the thrower's colour: the
+                                one on turn threw them. */}
                             <Die
                                 value={state.die1}
+                                color={state.isOnTurn ? myColor : otherColor}
                                 {...diceRoll.dice[0]}
                                 // A die still in the air has not been spent yet.
                                 used={!diceRoll.airborne && !state.remainingDice.includes(state.die1)}
                             />
                             <Die
                                 value={state.die2}
+                                color={state.isOnTurn ? myColor : otherColor}
                                 {...diceRoll.dice[1]}
                                 used={
                                     diceRoll.airborne
