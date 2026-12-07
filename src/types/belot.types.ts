@@ -40,6 +40,8 @@ export interface BelotSeatView {
     cardsLeft: number;
     /** Turns the table has had to play for them this game; the third gives it away. */
     missedTurns: number;
+    /** The computer plays this seat: marked at the table. */
+    bot?: boolean;
 }
 
 /** How a game ended early: given up, or left to run out. */

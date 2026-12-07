@@ -24,8 +24,12 @@ interface Table {
     noTable: boolean;
     /** Asked to be seated, and the answer has not come back yet. */
     searching: boolean;
-    /** Find a table: the one this player already has, or one short of four. */
-    startSearch: () => void;
+    /**
+     * Find a table: the one this player already has, or one short of four.
+     * With `ask`, that is asked in place of the search once the socket is up -
+     * a table with the computer at it.
+     */
+    startSearch: (ask?: () => Promise<unknown>) => void;
     /** Set when the server refused — the game is not on offer to this account. */
     unavailable: boolean;
 }
@@ -85,9 +89,12 @@ export function useBelotTable(username: string): Table {
         if (response.data && !hasState.current && !closedByUs.current) receive(response.data);
     }, [receive]);
 
+    /** What to ask for in place of a search: a table with the computer at it. */
+    const askRef = useRef<(() => Promise<unknown>) | null>(null);
+
     const search = useCallback(() => {
         asked.current = true;
-        belotService.search().catch((error) => {
+        (askRef.current ?? belotService.search)().catch((error) => {
             asked.current = false;
             setSearching(false);
             // 404 is the server saying belot is not on offer to this
@@ -96,7 +103,8 @@ export function useBelotTable(username: string): Table {
         });
     }, []);
 
-    const startSearch = useCallback(() => {
+    const startSearch = useCallback((ask?: () => Promise<unknown>) => {
+        askRef.current = ask ?? null;
         setSearching(true);
         if (clientRef.current?.connected) {
             search();
