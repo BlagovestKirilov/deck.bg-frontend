@@ -74,6 +74,9 @@ const LADDER: { kind: BelotBidKind; contract: BelotContract | null; multiplier?:
 /** Under this many seconds the clock is the thing to look at, so it turns red. */
 const URGENT_SECONDS = 6;
 
+/** How long a table waits for players before filling it with computers is offered. */
+const BOT_OFFER_SECONDS = 15;
+
 /**
  * How many times a player's time may run out in one game: the third gives
  * their pair's game away. The server's rule (BelotService.MISSED_TURNS_TO_FORFEIT);
@@ -542,8 +545,22 @@ const BelotGame: React.FC = () => {
                     rule="Двама срещу двама. Първата двойка до 151 точки печели."
                     Art={BelotArt}
                     isSearching={searching || !!state}
-                    onStart={startSearch}
+                    onStart={() => startSearch()}
                     onBack={() => navigate('/')}
+                    practice={{
+                        label: 'Тренирай срещу компютъра',
+                        note: 'Без ранг, за упражнение.',
+                        // Through the search, so the socket is up before the
+                        // table is announced on it.
+                        onPick: () => startSearch(() => belotService.searchBot(false)),
+                    }}
+                    fallback={{
+                        afterSeconds: BOT_OFFER_SECONDS,
+                        title: 'Масата не се запълва',
+                        text: 'Да запълним свободните места с компютри? Играта не се брои за ранга.',
+                        label: 'Запълни',
+                        onPick: () => { void belotService.searchBot(true).catch(() => undefined); },
+                    }}
                     startLabel="Намери маса"
                     searchingText={seated > 0 ? `Търсим играчи… ${seated} от 4 на масата` : 'Търсим играчи…'}
                 />
@@ -888,6 +905,13 @@ const Opponent: React.FC<{
         <Fan cards={dealing ? 0 : Math.min(seat?.cardsLeft ?? 0, given ?? Infinity)} />
         <div className="belot__plate" data-reaction-anchor={seat?.username}>
             <span className="belot__who">
+                {/* The computer is marked where its name is: nobody should
+                    take it for a person. */}
+                {seat?.bot && (
+                    <span className="belot__bot" title="Компютър" aria-hidden="true">
+                        <Icon name="bot" size={16} />
+                    </span>
+                )}
                 <span className="belot__name">{seat?.username ?? 'свободно'}</span>
                 {seat && !state.play && state.dealerSeat === seat.seat && <Dealer />}
                 {seat && toAct === seat.seat && (

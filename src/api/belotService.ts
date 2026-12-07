@@ -15,6 +15,13 @@ export const belotService = {
     search: () => apiClient.post('/belot/search'),
 
     /**
+     * A table with the computer at it: practice - you and three computers -
+     * or, with `fill`, the table you are waiting at with its free seats taken
+     * by computers. Neither counts for the rank. The state is the answer.
+     */
+    searchBot: (fill: boolean) => apiClient.post('/belot/search-bot', null, { params: { fill } }),
+
+    /**
      * This seat's view: 200 with it, also sent on the socket, or 204 at no
      * table. A server from before the view was in the answer says 202 and
      * sends it on the socket only.

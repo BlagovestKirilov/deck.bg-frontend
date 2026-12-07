@@ -538,6 +538,9 @@
 .belot__seat--left .belot__name,
 .belot__seat--right .belot__name { color: var(--text-2); }
 
+/* The computer's mark, before its name. */
+.belot__bot { display: inline-grid; place-items: center; flex: none; color: var(--gold); }
+
 /* Whose turn it is, said with a ring as well as a colour. */
 .belot__seat.is-turn .belot__plate {
     box-shadow: inset 0 0 0 2px var(--gold), var(--glow-gold);
