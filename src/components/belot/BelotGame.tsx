@@ -130,6 +130,9 @@ function buzz(pattern: number | number[]) {
 /** Long enough for the last card of a packet to finish turning face up. */
 const DEAL_MS = 1200;
 
+/** A call and where in the auction it was made: the same word twice is two calls. */
+type HeardCall = BelotBidView & { at: number };
+
 /** One thing a seat said, for as long as it is being said. */
 type Heard = { key: string; seat: BelotSeatName; word: string };
 
@@ -516,8 +519,8 @@ const BelotGame: React.FC = () => {
     }, [takenKey, hasTable]);
 
     const lastCalls = useMemo(() => {
-        const bySeat = new Map<BelotSeatName, BelotBidView>();
-        state?.bidding?.said.forEach((bid) => bySeat.set(bid.seat, bid));
+        const bySeat = new Map<BelotSeatName, HeardCall>();
+        state?.bidding?.said.forEach((bid, at) => bySeat.set(bid.seat, { ...bid, at }));
         return bySeat;
     }, [state]);
 
@@ -888,7 +891,7 @@ const Opponent: React.FC<{
     taking: boolean;
     /** Whether that trick is the last of the hand. */
     last: boolean;
-    lastCall?: BelotBidView;
+    lastCall?: HeardCall;
     announced?: string[];
     state: BelotState;
 }> = ({ place, seat, toAct, dealing, given, taking, last, lastCall, announced, state }) => (
@@ -932,10 +935,12 @@ const Opponent: React.FC<{
  * are something said at the table.
  */
 const SeatBubble: React.FC<{
-    lastCall?: BelotBidView;
+    lastCall?: HeardCall;
     announced?: string[];
 }> = ({ lastCall, announced }) => {
-    if (lastCall) return <CallChip bid={lastCall} />;
+    // Keyed on its place in the auction, so a second pass from the same seat
+    // is a new bubble and is seen being said, not the old one left standing.
+    if (lastCall) return <CallChip key={lastCall.at} bid={lastCall} />;
     return <Announced said={announced} />;
 };
 
