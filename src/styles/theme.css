@@ -1325,6 +1325,13 @@ code, kbd, samp { font-family: var(--font-mono); }
     rotate: 10deg;
     vertical-align: middle;
 }
+/* A call at the belot table, as it is said. On `scale`, not `transform`: the
+   bubble is placed by its transform. */
+@keyframes call-said {
+    0% { opacity: 0; scale: 0.6; }
+    60% { opacity: 1; scale: 1.14; }
+    100% { opacity: 1; scale: 1; }
+}
 @keyframes reaction-pop {
     0% { opacity: 0; transform: scale(0.4); }
     12% { opacity: 1; transform: scale(1.18); }

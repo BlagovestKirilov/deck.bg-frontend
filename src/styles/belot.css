@@ -969,6 +969,8 @@
    is shown for (ANNOUNCED_FOR_MS in BelotGame). `scale` rather than
    `transform`, which the seat already uses to put the bubble in place. */
 .belot__said--announce { animation: announce-life 3500ms var(--ease-out); }
+/* A call lands as it is said - each one, so a second pass is seen as one. */
+.belot__said:not(.belot__said--announce) { animation: call-said var(--dur-slow) var(--ease-out) both; }
 
 /* ---- what you may call ----
 
