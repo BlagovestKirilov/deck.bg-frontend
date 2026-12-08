@@ -19,10 +19,12 @@ export const userService = {
     },
     changePassword: async (currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> => {
         try {
-            await apiClient.post('/user/change-password', {
-                currentPassword,
-                newPassword
-            });
+            const { data } = await apiClient.post<{ token?: string; refreshToken?: string } | ''>(
+                '/user/change-password', { currentPassword, newPassword });
+            // Changing the password ends every session from before it, this
+            // one included: the answer carries the pair that replaces it.
+            if (data && data.token) localStorage.setItem('token', data.token);
+            if (data && data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
             return { success: true, message: 'Паролата е променена успешно!' };
         } catch (error: any) {
             if (error.response?.status === 400) {
