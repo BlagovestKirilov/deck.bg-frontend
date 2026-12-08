@@ -162,6 +162,9 @@ const AuthPage: React.FC = () => {
             return 'Потребителското име или имейлът е зает.';
         }
 
+        // Asked too often, or too many wrong passwords for this account.
+        if (status === 429) return 'Твърде много опити. Опитай отново след 15 минути.';
+
         if (msg === 'Username or password is incorrect.') return 'Невалидно потребителско име или парола.';
 
         if (msg === 'Validation Error') {
