@@ -1242,6 +1242,9 @@ const SantaseGame: React.FC = () => {
 
         // Disable STOMP auto-reconnect to avoid conflicts with manual reconnection
         client.reconnect_delay = 0;
+        // The default prints every frame to the console - the sign-in frame
+        // with the token in it, and every card dealt.
+        client.debug = () => undefined;
 
         // Set a timeout to detect failed connection attempts
         // If connection doesn't succeed within 3 seconds, treat it as failure

@@ -159,7 +159,7 @@ const AuthPage: React.FC = () => {
             if (d.includes('email') || (d.includes("'") && details?.includes('@'))) return 'Имейлът вече е зает.';
             if (d.includes('username') || (d.includes("'") && !details?.includes('@')))
                 return 'Потребителското име е заето.';
-            return 'Потребителското име или имейлът е зает.';
+            return 'Потребителското име е заето.';
         }
 
         // Asked too often, or too many wrong passwords for this account.
@@ -211,7 +211,7 @@ const AuthPage: React.FC = () => {
                 tone: 'success',
                 text: isLogin
                     ? 'Влязохте успешно!'
-                    : 'Успешна регистрация! Изпратихме линк за потвърждение на вашия имейл.',
+                    : 'Готово! Провери имейла си — ако е нов за нас, там те чака линк за потвърждение.',
             });
         } catch (err: any) {
             const raw = err?.response?.data
