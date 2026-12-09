@@ -1,3 +1,5 @@
+import MatchIntro from './lobby/MatchIntro';
+import { useMatchIntro } from '../hooks/useMatchIntro';
 import React, {useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import SockJS from 'sockjs-client';
@@ -29,6 +31,7 @@ import { SantaseArt } from './lobby/GameArt';
 import { SUIT_COLOR, SUIT_ON_DARK } from '../styles/tokens';
 import { isSoundOn, playCardSound, playDealSound, playSound, playTrickTakenSound, setSoundOn } from '../utils/sounds';
 import { buzzTimeUp } from '../utils/vibrate';
+import { missedTurnsLeft } from '../utils/missedTurns';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -389,6 +392,15 @@ const SantaseGame: React.FC = () => {
     const [turnTimeRemaining, setTurnTimeRemaining] = useState<number>(20);
     const [isInWarningPhase, setIsInWarningPhase] = useState<boolean>(false);
     const [showInactivityPopup, setShowInactivityPopup] = useState<boolean>(false);
+    // Turns run out in this game, as this screen has counted them. The
+    // server keeps the real count but sends it only with the next state, so
+    // the card adds the one it has just reported; the larger of the two is
+    // shown, and a new game starts again from nought.
+    const [missedHere, setMissedHere] = useState<{ gameId: string | null; count: number }>({ gameId: null, count: 0 });
+    const missedTurns = Math.max(
+        gameState?.inactivityCount ?? 0,
+        missedHere.gameId === (gameState?.gameId ?? null) ? missedHere.count : 0,
+    );
     // Your time ran out and the game waits for Continue: the one buzz.
     useEffect(() => {
         if (showInactivityPopup) buzzTimeUp();
@@ -447,6 +459,7 @@ const SantaseGame: React.FC = () => {
     const retryAttemptRef = useRef<number>(0);
     const connectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const username = user?.username || "Играч";
+    const intro = useMatchIntro(gameState?.gameId, isSearching);
 
     // The cut and the deal of each new hand, and the two cards drawn after
     // every trick, played out on the table. While a deal is shown, its cards
@@ -513,6 +526,11 @@ const SantaseGame: React.FC = () => {
     const handleInactivityTimeout = async () => {
         try {
             await gameService.inactivity();
+            const gameId = gameState?.gameId ?? null;
+            setMissedHere((was) => ({
+                gameId,
+                count: Math.max(was.gameId === gameId ? was.count : 0, gameState?.inactivityCount ?? 0) + 1,
+            }));
             // Success - show popup for Continue with 10 second countdown
             // Don't increment count yet - it will be incremented when user clicks Continue
             setIsInWarningPhase(true);
@@ -1525,7 +1543,23 @@ const SantaseGame: React.FC = () => {
     const startSearch = (ask?: () => Promise<unknown>) => {
         if (isSearching) return;
         setIsSearching(true);
+        // Still connected from a search that was stopped: ask again on the
+        // same socket. A new one would close the old, and the server answers
+        // a closed socket by taking its player off the queue - late enough,
+        // on a slow transport, to take this new search off with it.
+        if (stompClient.current?.connected && !gameIdRef.current) {
+            (ask ?? gameService.searchGame)().catch(() => setIsSearching(false));
+            return;
+        }
         connectWebSocket(false, false, ask);
+    };
+
+    const cancelSearch = () => {
+        if (gameIdRef.current) return;
+        setIsSearching(false);
+        // A game found a moment before still arrives on the search topic, and
+        // is joined as usual.
+        gameService.cancelSearch().catch(() => undefined);
     };
 
     const handlePlayCard = async (card: Card) => {
@@ -1632,7 +1666,20 @@ const SantaseGame: React.FC = () => {
 
     return (
         <div style={styles.table}>
-
+            {intro.show && gameState && (
+                <MatchIntro
+                    line="срещу"
+                    onDone={intro.done}
+                    players={[
+                        {
+                            name: gameState.firstPlayerUsername === username ? gameState.secondPlayerUsername : gameState.firstPlayerUsername,
+                            place: 'top',
+                            note: gameState.opponentBot ? 'компютър' : undefined,
+                        },
+                        { name: username, place: 'bottom', you: true },
+                    ]}
+                />
+            )}
 
             {/* Connection lost: a blocking layer, because no move can land while offline */}
             {gameState && !isConnected && (
@@ -1657,6 +1704,7 @@ const SantaseGame: React.FC = () => {
                         Art={SantaseArt}
                         isSearching={isSearching}
                         onStart={() => startSearch()}
+                        onCancel={cancelSearch}
                         onBack={() => navigate('/')}
                         practice={{
                             label: 'Тренирай срещу компютъра',
@@ -2175,7 +2223,7 @@ const SantaseGame: React.FC = () => {
                 dismissible by scrim or Escape. */}
             {showInactivityPopup && gameState && (
                 <Modal
-                    title="Още ли сте тук?"
+                    title="Още ли си тук?"
                     width="narrow"
                     className="lobby sheet urgent"
                     dismissOnScrim={false}
@@ -2195,8 +2243,13 @@ const SantaseGame: React.FC = () => {
                             {turnTimeRemaining}
                         </div>
                         <p className="sheet__text" style={{ textAlign: 'center' }}>
-                            Времето за хода изтече. Продължете, иначе играта се брои за загубена.
+                            Натисни „Продължи“, иначе губиш играта.
                         </p>
+                        {missedTurns > 0 && (
+                            <p className="sheet__text" style={{ textAlign: 'center' }}>
+                                {missedTurnsLeft(missedTurns)}
+                            </p>
+                        )}
                     </div>
                 </Modal>
             )}

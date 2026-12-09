@@ -1,3 +1,5 @@
+import MatchIntro from './lobby/MatchIntro';
+import { useMatchIntro } from '../hooks/useMatchIntro';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
@@ -23,6 +25,7 @@ import GamePrelude from './lobby/GamePrelude';
 import { TablaArt } from './lobby/GameArt';
 import { isSoundOn, playDiceSound, setSoundOn } from '../utils/sounds';
 import { buzzTimeUp } from '../utils/vibrate';
+import { missedTurnsLeft } from '../utils/missedTurns';
 
 /** What the badge's colour is called aloud; the badge itself is decoration. */
 const COLOR_LABEL: Record<CheckerColor, string> = { white: 'белите', black: 'черните' };
@@ -142,6 +145,7 @@ const TablaGame: React.FC = () => {
         getInitialState: tablaService.getInitialState,
         getActiveGame: tablaService.getActiveGame,
         surrender: tablaService.surrender,
+        cancelSearch: tablaService.cancelSearch,
     }), []);
 
     const onState = useCallback((next: TablaState) => {
@@ -155,7 +159,8 @@ const TablaGame: React.FC = () => {
     }, []);
 
     const session = useGameSession<TablaState>({ gameKey: 'tabla', username, api, onState });
-    const { state, isConnected, isSearching, isResuming, startSearch, leaveGame, finishAndReturn } = session;
+    const { state, isConnected, isSearching, isResuming, startSearch, cancelSearch, leaveGame, finishAndReturn } = session;
+    const intro = useMatchIntro(state?.gameId, isSearching);
 
     // Read again for each game: on only where it was turned on in this one.
     useEffect(() => {
@@ -563,6 +568,7 @@ const TablaGame: React.FC = () => {
                     Art={TablaArt}
                     isSearching={isSearching}
                     onStart={() => startSearch()}
+                    onCancel={cancelSearch}
                     onBack={() => navigate('/')}
                     practice={{
                         label: 'Тренирай срещу компютъра',
@@ -604,6 +610,16 @@ const TablaGame: React.FC = () => {
 
     return (
         <main style={tableStyle}>
+            {intro.show && (
+                <MatchIntro
+                    line="срещу"
+                    onDone={intro.done}
+                    players={[
+                        { name: opponentName, place: 'top', note: state.opponentBot ? 'компютър' : undefined },
+                        { name: username, place: 'bottom', you: true },
+                    ]}
+                />
+            )}
             {!isConnected && (
                 <div className="blocking" role="alert" aria-live="assertive">
                     <span className="spinner spinner--lg" style={{ color: 'var(--accent)' }} />
@@ -884,7 +900,7 @@ const TablaGame: React.FC = () => {
 
             {inWarning && !state.winnerUsername && (
                 <Modal
-                    title="Още ли сте тук?"
+                    title="Още ли си тук?"
                     width="narrow"
                     className="lobby sheet urgent"
                     dismissOnScrim={false}
@@ -904,7 +920,13 @@ const TablaGame: React.FC = () => {
                             {secondsLeft}
                         </div>
                         <p className="sheet__text" style={{ textAlign: 'center' }}>
-                            Времето за хода изтече. Продължете, иначе играта се брои за загубена.
+                            Натисни „Продължи“, иначе губиш играта.
+                        </p>
+                        {/* The server counts this timeout and pushes the table
+                            straight after, so the count may lag the card by a
+                            moment - never below the one that raised it. */}
+                        <p className="sheet__text" style={{ textAlign: 'center' }}>
+                            {missedTurnsLeft(Math.max(state.inactivityCount ?? 0, 1))}
                         </p>
                     </div>
                 </Modal>

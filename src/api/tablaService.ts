@@ -8,6 +8,8 @@ import { ActiveGameResponse } from '../types/game.types';
  */
 export const tablaService = {
     searchGame: () => apiClient.post('/tabla/search'),
+    /** Leaves the queue. */
+    cancelSearch: () => apiClient.post('/tabla/cancel-search'),
 
     /**
      * A game against the computer: practice, which counts for nothing, or -

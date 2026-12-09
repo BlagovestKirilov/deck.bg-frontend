@@ -30,6 +30,8 @@ interface Table {
      * a table with the computer at it.
      */
     startSearch: (ask?: () => Promise<unknown>) => void;
+    /** Gets up from the table still filling, or stops asking for one. */
+    cancelSearch: () => void;
     /** Set when the server refused — the game is not on offer to this account. */
     unavailable: boolean;
 }
@@ -69,9 +71,17 @@ export function useBelotTable(username: string): Table {
     const waiting = useRef(false);
     // Asked to sit down, and no table has come back yet.
     const asked = useRef(false);
+    // The player stopped the search. A table still filling that arrives after
+    // it - a search answered just as they stopped - is not shown, and they
+    // are got up from it again.
+    const stopped = useRef(false);
 
     // Every view of the table, from the socket or from an answer, lands here.
     const receive = useCallback((next: BelotState) => {
+        if (stopped.current && next.status === 'WAITING') {
+            belotService.leave().catch(() => undefined);
+            return;
+        }
         hasState.current = true;
         waiting.current = next.status === 'WAITING';
         if (!waiting.current) asked.current = false;
@@ -104,6 +114,7 @@ export function useBelotTable(username: string): Table {
     }, []);
 
     const startSearch = useCallback((ask?: () => Promise<unknown>) => {
+        stopped.current = false;
         askRef.current = ask ?? null;
         setSearching(true);
         if (clientRef.current?.connected) {
@@ -112,6 +123,20 @@ export function useBelotTable(username: string): Table {
             searchWhenConnected.current = true;
         }
     }, [search]);
+
+    const cancelSearch = useCallback(() => {
+        // Only a table still filling, or none yet: a game under way is left
+        // by surrendering, never from here.
+        if (hasState.current && !waiting.current) return;
+        stopped.current = true;
+        searchWhenConnected.current = false;
+        asked.current = false;
+        waiting.current = false;
+        hasState.current = false;
+        setSearching(false);
+        setState(null);
+        belotService.leave().catch(() => undefined);
+    }, []);
 
     const connect = useCallback(async () => {
         if (!username || closedByUs.current) return;
@@ -213,5 +238,5 @@ export function useBelotTable(username: string): Table {
         return () => document.removeEventListener('visibilitychange', onVisible);
     }, []);
 
-    return { state, isConnected, noTable, searching, startSearch, unavailable };
+    return { state, isConnected, noTable, searching, startSearch, cancelSearch, unavailable };
 }

@@ -6,6 +6,9 @@ export const gameService = {
     searchGame: () =>
         apiClient.post('/santase/search'),
 
+    /** Leaves the queue. */
+    cancelSearch: () => apiClient.post('/santase/cancel-search'),
+
     /**
      * A game against the computer: practice, which counts for nothing, or -
      * `ranked`, offered after a search nobody answered - one that counts for

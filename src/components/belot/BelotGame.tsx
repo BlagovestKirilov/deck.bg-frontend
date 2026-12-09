@@ -1,3 +1,5 @@
+import MatchIntro, { type IntroPlace } from '../lobby/MatchIntro';
+import { useMatchIntro } from '../../hooks/useMatchIntro';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../../context/AuthContext';
@@ -40,6 +42,7 @@ import { useAuctionHold } from './useAuctionHold';
 import '../../styles/belot.css';
 
 import { buzzTimeUp } from '../../utils/vibrate';
+import { belotHurry, playedForYou } from '../../utils/missedTurns';
 
 /** Play runs counter-clockwise, so the seat after yours sits to your right. */
 const ORDER: BelotSeatName[] = ['NORTH', 'WEST', 'SOUTH', 'EAST'];
@@ -194,7 +197,7 @@ const BelotGame: React.FC = () => {
     const { user } = useAuthContext();
     const username = user?.username ?? '';
 
-    const { state: live, noTable, searching, startSearch, unavailable } = useBelotTable(username);
+    const { state: live, noTable, searching, startSearch, cancelSearch, unavailable } = useBelotTable(username);
     // The bidding's last word stays on the table a moment before the hand goes on.
     const state = useAuctionHold(live);
 
@@ -402,6 +405,12 @@ const BelotGame: React.FC = () => {
         return byPlace;
     }, [state]);
 
+    // A table that has just filled after a search here: who sits where.
+    const intro = useMatchIntro(
+        state && state.status !== 'WAITING' ? state.gameId : null,
+        searching || state?.status === 'WAITING',
+    );
+
     // What each seat has announced this hand, kept at the seat that announced
     // it — a терца is called out from a chair, not printed on the table.
     const announced = useMemo(() => state ? announcementsBySeat(state) : new Map(), [state]);
@@ -556,6 +565,7 @@ const BelotGame: React.FC = () => {
                     Art={BelotArt}
                     isSearching={searching || !!state}
                     onStart={() => startSearch()}
+                    onCancel={cancelSearch}
                     onBack={() => navigate('/')}
                     practice={{
                         label: 'Тренирай срещу компютъра',
@@ -612,6 +622,21 @@ const BelotGame: React.FC = () => {
 
     return (
         <main className="screen belot">
+            {intro.show && state.yourSeat && (
+                <MatchIntro
+                    line="Играта започва"
+                    onDone={intro.done}
+                    players={(['partner', 'left', 'right', 'you'] as Place[]).flatMap((place) => {
+                        const seat = seats.get(place);
+                        if (!seat) return [];
+                        const at: Record<Place, IntroPlace> = { partner: 'top', left: 'left', right: 'right', you: 'bottom' };
+                        const note = place === 'you' ? undefined
+                            : place === 'partner' ? (seat.bot ? 'партньор, компютър' : 'партньор')
+                            : seat.bot ? 'компютър' : undefined;
+                        return [{ name: seat.username, place: at[place], note, you: place === 'you' }];
+                    })}
+                />
+            )}
             {/* The sheet on the left where it is kept at a table, and the one
                 way off the table on the right. There is no third thing up
                 here: leaving a hand of belot is conceding it, and a door
@@ -867,7 +892,7 @@ const BelotGame: React.FC = () => {
 
             {missedNote !== null && state.status !== 'FINISHED' && (
                 <div key={missedNote} className="game-toast" role="status">
-                    Ботът изигра вместо теб. Пропуснати ходове: {missedNote} от {MISSED_TURNS_TO_FORFEIT}.
+                    {playedForYou(missedNote)}
                 </div>
             )}
 
@@ -1018,9 +1043,9 @@ const Hurry: React.FC<{ secondsLeft: number; missed: number; friendly: boolean }
             <p className="sheet__text">
                 {lastTime
                     ? friendly
-                        ? 'Ако не изиграеш, играта е загубена.'
-                        : 'Ако не изиграеш, играта е загубена, а загубата ти тежи двойно за ранга.'
-                    : `Ако не изиграеш, ботът ще изиграе вместо теб. Пропуснати: ${missed} от ${MISSED_TURNS_TO_FORFEIT} — третият губи играта.`}
+                        ? 'Изиграй сега. Ако пропуснеш и този ход, губиш играта.'
+                        : 'Изиграй сега. Ако пропуснеш и този ход, губиш играта и двойно точки за ранга.'
+                    : belotHurry(missed)}
             </p>
         </div>
     );

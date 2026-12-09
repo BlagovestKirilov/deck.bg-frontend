@@ -1,0 +1,128 @@
+/* =====================================================================
+   The match intro — who is at the table, between the search and the game.
+   The names arrive from the edges their seats are on and, as the felt
+   lifts, carry on to them: the table under it puts them in the same place.
+   ===================================================================== */
+
+.match-intro {
+    --intro-in: 460ms;
+    --intro-shift: clamp(28px, 7vw, 56px);
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(var(--sp-6), 6dvh, var(--sp-10));
+    padding: calc(var(--sp-6) + var(--sa-top)) calc(var(--sp-5) + var(--sa-right))
+             calc(var(--sp-6) + var(--sa-bottom)) calc(var(--sp-5) + var(--sa-left));
+    background: var(--felt);
+    font-family: var(--lobby-body);
+    color: var(--text-1);
+    cursor: pointer;
+    user-select: none;
+    transition: opacity var(--dur-slow) var(--ease-out);
+}
+.match-intro.is-leaving { opacity: 0; pointer-events: none; }
+
+.match-intro__player {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-1);
+    max-width: 100%;
+    text-align: center;
+    animation: intro-arrive var(--intro-in) var(--ease-out) both;
+    transition: transform var(--dur-slow) var(--ease-out);
+}
+.match-intro__player--top    { order: 1; --from-x: 0; --from-y: calc(-1 * var(--intro-shift)); }
+.match-intro__player--bottom { order: 3; --from-x: 0; --from-y: var(--intro-shift); animation-delay: 90ms; }
+.match-intro__player--left   { --from-x: calc(-1 * var(--intro-shift)); --from-y: 0; animation-delay: 45ms; }
+.match-intro__player--right  { --from-x: var(--intro-shift); --from-y: 0; animation-delay: 135ms; }
+/* Leaving, each name keeps going the way it came in — to its seat. */
+.match-intro.is-leaving .match-intro__player { transform: translate(var(--from-x), var(--from-y)); }
+
+.match-intro__name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--lobby-display);
+    font-size: clamp(2.6rem, 13vw, 4.4rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+}
+/* The opponent is the news; your own name is the quieter of the two. */
+.match-intro__player.is-you .match-intro__name { color: var(--text-2); }
+.match-intro__note { font-size: var(--fs-sm); font-weight: 600; color: var(--text-3); }
+
+/* The seam between the two sides of the table: a line drawn out from the
+   middle, with the word on it. */
+.match-intro__line {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    width: min(100%, 320px);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    color: var(--text-2);
+    white-space: nowrap;
+    order: 2;
+}
+.match-intro__line::before,
+.match-intro__line::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.4;
+    animation: intro-seam var(--intro-in) var(--ease-out) 120ms both;
+}
+.match-intro__line::before { transform-origin: right; }
+.match-intro__line::after  { transform-origin: left; }
+.match-intro__line span { animation: intro-fade var(--intro-in) var(--ease-out) 160ms both; }
+
+/* Four at a table: a compass, as they will sit. */
+.match-intro--four {
+    display: grid;
+    /* As wide as a table, not the window: on a laptop the two at the sides
+       stay within reach of the middle. */
+    grid-template-columns: minmax(0, 280px) minmax(0, 280px);
+    justify-content: center;
+    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-areas:
+        ".      ."
+        "top    top"
+        "left   right"
+        "bottom bottom"
+        "line   line";
+    align-items: center;
+    justify-items: center;
+    row-gap: clamp(var(--sp-5), 5dvh, var(--sp-10));
+    column-gap: var(--sp-4);
+}
+.match-intro--four .match-intro__name { font-size: clamp(1.9rem, 9vw, 3.2rem); }
+.match-intro--four .match-intro__player--top    { grid-area: top; }
+.match-intro--four .match-intro__player--left   { grid-area: left; justify-self: start; align-items: flex-start; text-align: left; }
+.match-intro--four .match-intro__player--right  { grid-area: right; justify-self: end; align-items: flex-end; text-align: right; }
+.match-intro--four .match-intro__player--bottom { grid-area: bottom; }
+.match-intro--four .match-intro__line { grid-area: line; align-self: start; }
+
+@keyframes intro-arrive {
+    from { opacity: 0; transform: translate(var(--from-x), var(--from-y)); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes intro-seam {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+}
+@keyframes intro-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .match-intro.is-leaving .match-intro__player { transform: none; }
+}
