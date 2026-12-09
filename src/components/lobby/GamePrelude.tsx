@@ -11,6 +11,11 @@ interface GamePreludeProps {
     Art: React.FC;
     isSearching: boolean;
     onStart: () => void;
+    /**
+     * Stops the search. Given, the start button turns into "Спри търсенето"
+     * while it is on - same place, same size, so nothing on the screen moves.
+     */
+    onCancel?: () => void;
     onBack: () => void;
     /** Anything the player settles before the clock starts (табла's checker colour). */
     children?: React.ReactNode;
@@ -56,6 +61,24 @@ function useSearchedFor(isSearching: boolean, seconds: number | undefined): bool
     return long;
 }
 
+/** Seconds since the search started, counting while it is on; 0 when it is not. */
+function useSearchClock(isSearching: boolean): number {
+    const [seconds, setSeconds] = useState(0);
+    useEffect(() => {
+        setSeconds(0);
+        if (!isSearching) return undefined;
+        const started = Date.now();
+        const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+        return () => window.clearInterval(timer);
+    }, [isSearching]);
+    return seconds;
+}
+
+/** 0:07, 1:23 - minutes and seconds, as a stopwatch shows them. */
+function clock(seconds: number): string {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 /**
  * The screen before a game: the game lying on the table, and one button that
  * finds someone to play.
@@ -64,10 +87,11 @@ function useSearchedFor(isSearching: boolean, seconds: number | undefined): bool
  * that differs between them comes in as props.
  */
 const GamePrelude: React.FC<GamePreludeProps> = ({
-    title, rule, Art, isSearching, onStart, onBack, children,
+    title, rule, Art, isSearching, onStart, onCancel, onBack, children,
     startLabel = 'Намери противник', searchingText = 'Търсим противник…', practice, fallback,
 }) => {
     const waitedLong = useSearchedFor(isSearching, fallback?.afterSeconds);
+    const searchedFor = useSearchClock(isSearching);
     // Turned down once in this search: not asked again until the next one.
     const [declined, setDeclined] = useState(false);
     useEffect(() => {
@@ -93,21 +117,39 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
 
             {children}
 
-            <Button
-                variant="primary"
-                size="lg"
-                block
-                loading={isSearching}
-                onClick={onStart}
-                className="prelude__start"
-            >
-                {startLabel}
-            </Button>
+            {isSearching && onCancel ? (
+                <Button
+                    variant="ghost"
+                    size="lg"
+                    block
+                    onClick={onCancel}
+                    className="prelude__start prelude__stop"
+                >
+                    Спри търсенето
+                </Button>
+            ) : (
+                <Button
+                    variant="primary"
+                    size="lg"
+                    block
+                    loading={isSearching}
+                    onClick={onStart}
+                    className="prelude__start"
+                >
+                    {startLabel}
+                </Button>
+            )}
 
             {/* Always rendered, so the line is reserved and nothing jumps when
-                the search starts; empty until then. */}
+                the search starts; empty until then. The clock is not read
+                out every second - only the words are announced. */}
             <p className="prelude__status" role="status">
-                {isSearching ? searchingText : ''}
+                {isSearching && (
+                    <>
+                        {searchingText}
+                        <span className="prelude__clock tabular" aria-hidden="true">{clock(searchedFor)}</span>
+                    </>
+                )}
             </p>
 
             {/* Quieter than finding a person, and gone once a search is on. */}

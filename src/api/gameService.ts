@@ -6,6 +6,9 @@ export const gameService = {
     searchGame: () =>
         apiClient.post('/santase/search'),
 
+    /** Leaves the queue. */
+    cancelSearch: () => apiClient.post('/santase/cancel-search'),
+
     /**
      * A game against the computer: practice, which counts for nothing, or -
      * `ranked`, offered after a search nobody answered - one that counts for
@@ -51,6 +54,9 @@ export const gameService = {
     /** A reaction to the table; both players see it. */
     react: (reaction: ReactionCode) =>
         apiClient.post('/santase/react', { reaction }),
+
+    /** This screen is connected and has shown who is playing whom. */
+    ready: () => apiClient.post('/santase/ready'),
 
     inactivity: () =>
         apiClient.post('/santase/inactivity'),

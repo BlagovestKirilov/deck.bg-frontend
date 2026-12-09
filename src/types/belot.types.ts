@@ -45,7 +45,7 @@ export interface BelotSeatView {
 }
 
 /** How a game ended early: given up, or left to run out. */
-export type BelotForfeit = 'SURRENDER' | 'INACTIVITY';
+export type BelotForfeit = 'SURRENDER' | 'INACTIVITY' | 'NO_SHOW';
 
 export interface BelotBidView {
     seat: BelotSeatName;
@@ -182,7 +182,11 @@ export interface BelotState {
     status: BelotGameStatus;
     /** A private table of friends: it moves no rating. Absent from servers before it was sent. */
     friendly?: boolean;
-    /** Who took the game, once a pair passes 151. */
+    /** The game waits for everyone to be at the table: the intro is up and no clock runs. Absent from servers before it was sent. */
+    starting?: boolean;
+    /** Who did not come to the table in time, which ended the game before it began. Absent or null when everyone came. */
+    noShow?: string[] | null;
+    /** Who took the game, once a pair passes 151 - or the pair that was all there when someone did not come. Null for a table nobody won. */
     winnerTeam: BelotTeam | null;
     /** How the game ended early, if it did; null for one played to its end. */
     forfeit: BelotForfeit | null;

@@ -46,6 +46,8 @@ export const belotService = {
      * its own deadline has not passed.
      */
     timeout: () => apiClient.post('/belot/timeout'),
+    /** This screen is connected and has shown who sits where. */
+    ready: () => apiClient.post('/belot/ready'),
 
     /** Cut the deck at this card, counted from the top, when it is yours to cut. */
     cut: (at: number) => apiClient.post('/belot/cut', { at }),

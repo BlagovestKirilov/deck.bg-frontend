@@ -30,8 +30,12 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
     // it as a win, so "you lost" over "it counts as a win" would contradict
     // itself. The heading says only that it is over.
     const partnerGaveUp = !won && !!state.forfeit && !!state.forfeitedBy && state.forfeitedBy !== you;
-    const verdict = won ? 'Спечелихте' : partnerGaveUp ? 'Играта приключи' : 'Загубихте';
-    const reason = forfeitReason(state, you, won);
+    // Someone did not come to the table: the game ended before the first
+    // cut, so it has no score, and only the pair that was all there won it.
+    const noShow = state.forfeit === 'NO_SHOW' ? noShowSaid(state, you, won) : null;
+    const verdict = noShow ? noShow.verdict
+        : won ? 'Спечелихте' : partnerGaveUp ? 'Играта приключи' : 'Загубихте';
+    const reason = noShow ? noShow.reason : forfeitReason(state, you, won);
 
     // Who sat on each side, you first on yours: the game was played against
     // two people, and a result that names them reads like that game rather
@@ -42,7 +46,7 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
         .sort((one, other) => Number(other === you) - Number(one === you));
     const usNames = team(ourTeam);
     const themNames = team(ourTeam === 'NORTH_SOUTH' ? 'EAST_WEST' : 'NORTH_SOUTH');
-    const versus = partnerGaveUp ? null : versusLine(usNames, themNames, you, won);
+    const versus = partnerGaveUp || noShow ? null : versusLine(usNames, themNames, you, won);
 
     return (
         <Modal
@@ -77,7 +81,7 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
             )}
             {/* The two columns of the sheet, closed: the last thing a player
                 sees is the shape they have been reading all game. */}
-            <p className="game-result__score">
+            {!noShow && <p className="game-result__score">
                 <span className="game-result__side game-result__side--ours">
                     <span className="game-result__points">{ours}</span>
                     <Names names={usNames} />
@@ -87,7 +91,7 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
                     <span className="game-result__points">{theirs}</span>
                     <Names names={themNames} />
                 </span>
-            </p>
+            </p>}
         </Modal>
     );
 };
@@ -110,6 +114,36 @@ function versusLine(us: string[], them: string[], you: string | null, won: boole
     const ours = you ? `Ти и ${partner}` : us.join(' и ');
     if (you) return won ? `${ours} победихте ${theirs}` : `${ours} загубихте от ${theirs}`;
     return won ? `${ours} победиха ${theirs}` : `${ours} загубиха от ${theirs}`;
+}
+
+/**
+ * A table someone did not come to, said to each of the four in their own
+ * terms. The pair that was all there won; everyone else - whoever did not
+ * come and their partner - is given nothing. With someone missing from both
+ * pairs, nobody won.
+ */
+function noShowSaid(state: BelotState, you: string | null, won: boolean): { verdict: string; reason: string } {
+    const absent = state.noShow ?? (state.forfeitedBy ? [state.forfeitedBy] : []);
+    const others = absent.filter((name) => name !== you);
+    const who = others.join(' и ');
+    const came = others.length === 1 ? 'не влезе' : 'не влязоха';
+
+    if (won) {
+        return {
+            verdict: 'Спечелихте',
+            reason: `${who} ${came} в играта — победата е ваша.`,
+        };
+    }
+    if (!state.winnerTeam) {
+        return {
+            verdict: 'Играта е отменена',
+            reason: 'Не всички влязоха в играта навреме. Не се брои за никого.',
+        };
+    }
+    if (you && absent.includes(you)) {
+        return { verdict: 'Играта приключи', reason: 'Не влезе в играта навреме. Не ти се брои загуба.' };
+    }
+    return { verdict: 'Играта приключи', reason: `${who} ${came} в играта навреме. Не ти се брои загуба.` };
 }
 
 /**

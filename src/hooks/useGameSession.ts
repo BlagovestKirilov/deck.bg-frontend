@@ -21,6 +21,8 @@ interface GameApi {
     /** 200 with the game's id when the player is in one, 204 when not (202: the id comes on the search topic). */
     getActiveGame: () => Promise<{ status: number; data?: ActiveGameResponse | '' }>;
     surrender: () => Promise<unknown>;
+    /** Leaves the queue. */
+    cancelSearch: () => Promise<unknown>;
 }
 
 interface Options<S> {
@@ -45,6 +47,8 @@ interface Session<S> {
      * the socket has to be up before it is sent.
      */
     startSearch: (ask?: () => Promise<unknown>) => void;
+    /** Stops a search; the socket stays up, so starting again is one request. */
+    cancelSearch: () => void;
     /** Surrender, tear down, return to the lobby. */
     leaveGame: () => Promise<void>;
     /** Tear down without surrendering — the game already ended. */
@@ -310,8 +314,24 @@ export function useGameSession<S extends MinimalState>(
         if (isSearching || gameIdRef.current) return;
         askRef.current = ask ?? null;
         setIsSearching(true);
+        // Still connected from a search that was stopped: ask again on the
+        // same socket. A new one would close the old, and the server answers
+        // a closed socket by taking its player off the queue - late enough,
+        // on a slow transport, to take this new search off with it.
+        if (clientRef.current?.connected && searchSubRef.current) {
+            (ask ?? apiRef.current.searchGame)().catch(() => setIsSearching(false));
+            return;
+        }
         void connect(false);
     }, [connect, isSearching]);
+
+    const cancelSearch = useCallback(() => {
+        if (gameIdRef.current) return;
+        setIsSearching(false);
+        // A game found a moment before still arrives on the search topic, and
+        // is joined as usual.
+        apiRef.current.cancelSearch().catch(() => undefined);
+    }, []);
 
     const finishAndReturn = useCallback(() => {
         teardown();
@@ -364,5 +384,5 @@ export function useGameSession<S extends MinimalState>(
 
     useEffect(() => teardown, [teardown]);
 
-    return { state, isConnected, isSearching, isResuming, startSearch, leaveGame, finishAndReturn };
+    return { state, isConnected, isSearching, isResuming, startSearch, cancelSearch, leaveGame, finishAndReturn };
 }

@@ -122,6 +122,10 @@ export interface TablaState {
     opponentBot?: boolean;
     /** The game counts for nobody's rank: a challenge between friends, or practice against the computer. */
     friendly?: boolean;
+    /** The game waits for everyone to be at the table: the intro is up and no clock runs. Absent from servers before it was sent. */
+    starting?: boolean;
+    /** Who did not come to the table in time, which ended the game before it began. Absent when everyone came. */
+    noShow?: string[];
     /** Only present once the game is over. */
     serverSeed?: string;
 }
