@@ -20,7 +20,6 @@
     background: var(--felt);
     font-family: var(--lobby-body);
     color: var(--text-1);
-    cursor: pointer;
     user-select: none;
     transition: opacity var(--dur-slow) var(--ease-out);
 }
@@ -62,9 +61,9 @@
    middle, with the word on it. */
 .match-intro__line {
     display: flex;
+    width: min(100%, 360px);
     align-items: center;
     gap: var(--sp-3);
-    width: min(100%, 320px);
     font-size: var(--fs-lg);
     font-weight: 600;
     color: var(--text-2);
@@ -83,6 +82,26 @@
 .match-intro__line::before { transform-origin: right; }
 .match-intro__line::after  { transform-origin: left; }
 .match-intro__line span { animation: intro-fade var(--intro-in) var(--ease-out) 160ms both; }
+/* Waiting for the others: the seam burns down to the word over the time
+   they have left to come, and goes the colour of a clock running out. */
+.match-intro__line.is-waiting { color: var(--warning); }
+.match-intro__line.is-waiting::before,
+.match-intro__line.is-waiting::after {
+    opacity: 0.7;
+    animation: intro-burn var(--wait-left, 7000ms) linear both;
+}
+
+/* What happens to whoever does not come: said once, small, under the seam. */
+.match-intro__warn {
+    order: 2;
+    max-width: min(100%, 320px);
+    margin: calc(-1 * clamp(var(--sp-4), 4dvh, var(--sp-8))) 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    text-align: center;
+    color: var(--text-2);
+    animation: intro-fade var(--intro-in) var(--ease-out) both;
+}
 
 /* Four at a table: a compass, as they will sit. */
 .match-intro--four {
@@ -91,13 +110,14 @@
        stay within reach of the middle. */
     grid-template-columns: minmax(0, 280px) minmax(0, 280px);
     justify-content: center;
-    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-rows: 1fr auto auto auto auto 1fr;
     grid-template-areas:
         ".      ."
         "top    top"
         "left   right"
         "bottom bottom"
-        "line   line";
+        "line   line"
+        "warn   warn";
     align-items: center;
     justify-items: center;
     row-gap: clamp(var(--sp-5), 5dvh, var(--sp-10));
@@ -109,6 +129,7 @@
 .match-intro--four .match-intro__player--right  { grid-area: right; justify-self: end; align-items: flex-end; text-align: right; }
 .match-intro--four .match-intro__player--bottom { grid-area: bottom; }
 .match-intro--four .match-intro__line { grid-area: line; align-self: start; }
+.match-intro--four .match-intro__warn { grid-area: warn; align-self: start; margin-top: calc(-1 * var(--sp-3)); }
 
 @keyframes intro-arrive {
     from { opacity: 0; transform: translate(var(--from-x), var(--from-y)); }
@@ -118,6 +139,10 @@
     from { transform: scaleX(0); }
     to   { transform: scaleX(1); }
 }
+@keyframes intro-burn {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+}
 @keyframes intro-fade {
     from { opacity: 0; }
     to   { opacity: 1; }
@@ -125,4 +150,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .match-intro.is-leaving .match-intro__player { transform: none; }
+    .match-intro__line.is-waiting::before,
+    .match-intro__line.is-waiting::after { animation: none; }
 }

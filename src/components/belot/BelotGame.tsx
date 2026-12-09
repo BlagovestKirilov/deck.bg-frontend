@@ -197,7 +197,7 @@ const BelotGame: React.FC = () => {
     const { user } = useAuthContext();
     const username = user?.username ?? '';
 
-    const { state: live, noTable, searching, startSearch, cancelSearch, unavailable } = useBelotTable(username);
+    const { state: live, isConnected, noTable, searching, startSearch, cancelSearch, unavailable } = useBelotTable(username);
     // The bidding's last word stays on the table a moment before the hand goes on.
     const state = useAuctionHold(live);
 
@@ -406,10 +406,7 @@ const BelotGame: React.FC = () => {
     }, [state]);
 
     // A table that has just filled after a search here: who sits where.
-    const intro = useMatchIntro(
-        state && state.status !== 'WAITING' ? state.gameId : null,
-        searching || state?.status === 'WAITING',
-    );
+    const intro = useMatchIntro(state?.gameId, state?.starting);
 
     // What each seat has announced this hand, kept at the seat that announced
     // it — a терца is called out from a chair, not printed on the table.
@@ -625,6 +622,11 @@ const BelotGame: React.FC = () => {
             {intro.show && state.yourSeat && (
                 <MatchIntro
                     line="Играта започва"
+                    waitingLine="Чакаме играчите…"
+                    waitingNote="Ако някой не влезе до 10 секунди, двойката му губи играта."
+                    starting={!!state.starting}
+                    connected={isConnected}
+                    onReady={belotService.ready}
                     onDone={intro.done}
                     players={(['partner', 'left', 'right', 'you'] as Place[]).flatMap((place) => {
                         const seat = seats.get(place);
@@ -898,7 +900,7 @@ const BelotGame: React.FC = () => {
 
             {/* After the last hand's own count, not over it: the game is won on
                 that hand, and the count is how. */}
-            {state.status === 'FINISHED' && state.winnerTeam && !sheetOpen && !handResult && !closing && (
+            {state.status === 'FINISHED' && (state.winnerTeam || state.forfeit === 'NO_SHOW') && !sheetOpen && !handResult && !closing && (
                 <BelotResult
                     state={state}
                     ourTeam={ourTeam}

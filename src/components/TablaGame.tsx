@@ -1,4 +1,5 @@
 import MatchIntro from './lobby/MatchIntro';
+import { noShowWords } from './lobby/noShow';
 import { useMatchIntro } from '../hooks/useMatchIntro';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -160,7 +161,7 @@ const TablaGame: React.FC = () => {
 
     const session = useGameSession<TablaState>({ gameKey: 'tabla', username, api, onState });
     const { state, isConnected, isSearching, isResuming, startSearch, cancelSearch, leaveGame, finishAndReturn } = session;
-    const intro = useMatchIntro(state?.gameId, isSearching);
+    const intro = useMatchIntro(state?.gameId, state?.starting);
 
     // Read again for each game: on only where it was turned on in this one.
     useEffect(() => {
@@ -603,6 +604,10 @@ const TablaGame: React.FC = () => {
     const canUndo = state.isOnTurn && state.pendingHops.length > 0;
     const canRoll = state.isOnTurn && state.die1 == null;
     const iWon = state.winnerUsername === username;
+    // Someone did not come to the table: the game ended before the opening
+    // throw, and is told as that rather than as a game won or lost.
+    const noShow = noShowWords(state.noShow, username, opponentName, !!state.friendly);
+    const looksWon = noShow ? noShow.won : iWon;
     // The badges follow how the checkers are painted on *this* screen, not the
     // canonical sides: both players may have chosen white for themselves, and a
     // badge that disagreed with the board would be worse than no badge.
@@ -613,6 +618,11 @@ const TablaGame: React.FC = () => {
             {intro.show && (
                 <MatchIntro
                     line="срещу"
+                    waitingLine="Чакаме противника…"
+                    waitingNote="Ако не влезе до 10 секунди, победата е твоя."
+                    starting={!!state.starting}
+                    connected={isConnected}
+                    onReady={tablaService.ready}
                     onDone={intro.done}
                     players={[
                         { name: opponentName, place: 'top', note: state.opponentBot ? 'компютър' : undefined },
@@ -937,11 +947,11 @@ const TablaGame: React.FC = () => {
                     // The outcome belongs in the largest text on the dialog.
                     // "Играта приключи" was identical whether you had won or
                     // lost, leaving a single body line to carry the result.
-                    title={iWon ? 'Победа!' : 'Загуба'}
+                    title={noShow ? noShow.title : iWon ? 'Победа!' : 'Загуба'}
                     // The game is over, so this is the lobby talking, not the
                     // table: same card the sign-in and the logout are printed
                     // on. modal--result keeps the title centred over the mark.
-                    className={`lobby sheet result modal--result ${iWon ? '' : 'modal--loss'}`}
+                    className={`lobby sheet result modal--result ${looksWon ? '' : 'modal--loss'}`}
                     width="narrow"
                     dismissOnScrim={false}
                     actions={
@@ -951,9 +961,17 @@ const TablaGame: React.FC = () => {
                     }
                 >
                     <div className="result__body">
-                        <span className={`result__mark ${iWon ? 'result__mark--win' : 'result__mark--loss'}`}>
-                            <Icon name={iWon ? 'trophy' : 'flag'} size="50%" />
+                        <span className={`result__mark ${looksWon ? 'result__mark--win' : 'result__mark--loss'}`}>
+                            <Icon name={looksWon ? 'trophy' : 'flag'} size="50%" />
                         </span>
+
+                        {noShow && (
+                            <>
+                                <p className="result__line">{noShow.line}</p>
+                                <p className="result__note">{noShow.note}</p>
+                            </>
+                        )}
+                        {!noShow && (<>
 
                         {/* The title says whether you won; this line says
                             against whom, or how it ended. A result with no
@@ -975,7 +993,7 @@ const TablaGame: React.FC = () => {
                                     : 'Игра срещу компютъра: брои се за ранга.'}
                             </p>
                         )}
-
+                        </>)}
                     </div>
                 </Modal>
             )}

@@ -44,6 +44,8 @@ export const tablaService = {
     react: (reaction: ReactionCode) => apiClient.post('/tabla/react', { reaction }),
 
     inactivity: () => apiClient.post('/tabla/inactivity'),
+    /** This screen is connected and has shown who is playing whom. */
+    ready: () => apiClient.post('/tabla/ready'),
 
     extendTime: () => apiClient.post('/tabla/extend-time'),
 };

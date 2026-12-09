@@ -43,6 +43,10 @@ export interface GameState {
     opponentBot?: boolean;
     /** The game counts for nobody's rank: a challenge between friends, or practice against the computer. */
     friendly?: boolean;
+    /** The game waits for everyone to be at the table: the intro is up and no clock runs. Absent from servers before it was sent. */
+    starting?: boolean;
+    /** Who did not come to the table in time, which ended the game before it began. Absent when everyone came. */
+    noShow?: string[];
     /** The deal's deck waits to be cut by the player on turn, who leads it; nothing may be played yet. */
     awaitingCut?: boolean;
     /** Where it was cut, once it is. */

@@ -55,6 +55,9 @@ export const gameService = {
     react: (reaction: ReactionCode) =>
         apiClient.post('/santase/react', { reaction }),
 
+    /** This screen is connected and has shown who is playing whom. */
+    ready: () => apiClient.post('/santase/ready'),
+
     inactivity: () =>
         apiClient.post('/santase/inactivity'),
 

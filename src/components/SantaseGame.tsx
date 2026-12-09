@@ -1,4 +1,5 @@
 import MatchIntro from './lobby/MatchIntro';
+import { noShowWords } from './lobby/noShow';
 import { useMatchIntro } from '../hooks/useMatchIntro';
 import React, {useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
@@ -459,7 +460,7 @@ const SantaseGame: React.FC = () => {
     const retryAttemptRef = useRef<number>(0);
     const connectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const username = user?.username || "Играч";
-    const intro = useMatchIntro(gameState?.gameId, isSearching);
+    const intro = useMatchIntro(gameState?.gameId, gameState?.starting);
 
     // The cut and the deal of each new hand, and the two cards drawn after
     // every trick, played out on the table. While a deal is shown, its cards
@@ -1669,6 +1670,11 @@ const SantaseGame: React.FC = () => {
             {intro.show && gameState && (
                 <MatchIntro
                     line="срещу"
+                    waitingLine="Чакаме противника…"
+                    waitingNote="Ако не влезе до 10 секунди, победата е твоя."
+                    starting={!!gameState.starting}
+                    connected={isConnected}
+                    onReady={gameService.ready}
                     onDone={intro.done}
                     players={[
                         {
@@ -2154,17 +2160,21 @@ const SantaseGame: React.FC = () => {
                         const myScore = isFirstPlayerMe ? gameState.firstPlayerResult : gameState.secondPlayerResult;
                         const theirScore = isFirstPlayerMe ? gameState.secondPlayerResult : gameState.firstPlayerResult;
                         const opponentName = isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername;
+                        // Someone did not come to the table: the game ended
+                        // before a card was dealt, so there is no score to show.
+                        const noShow = noShowWords(gameState.noShow, username, opponentName, !!gameState.friendly);
+                        const looksWon = noShow ? noShow.won : iWon;
 
                         return (
                             <Modal
                                 // Same wording as табла, and in the same case:
                                 // the two result dialogs disagreed on both.
-                                title={iWon ? 'Победа!' : 'Загуба'}
+                                title={noShow ? noShow.title : iWon ? 'Победа!' : 'Загуба'}
                                 // The game is over, so this is the lobby
                                 // talking, not the table: same card the sign-in
                                 // and the logout are printed on. modal--result
                                 // keeps the title centred over the mark.
-                                className={`lobby sheet result modal--result ${iWon ? '' : 'modal--loss'}`}
+                                className={`lobby sheet result modal--result ${looksWon ? '' : 'modal--loss'}`}
                                 width="narrow"
                                 dismissOnScrim={false}
                                 actions={
@@ -2176,9 +2186,17 @@ const SantaseGame: React.FC = () => {
                                 <div className="result__body">
                                     {/* icon + wording both carry the outcome, so it reads
                                         the same in grayscale or to a screen reader */}
-                                    <span className={`result__mark ${iWon ? 'result__mark--win' : 'result__mark--loss'}`}>
-                                        <Icon name={iWon ? 'trophy' : 'flag'} size="50%"/>
+                                    <span className={`result__mark ${looksWon ? 'result__mark--win' : 'result__mark--loss'}`}>
+                                        <Icon name={looksWon ? 'trophy' : 'flag'} size="50%"/>
                                     </span>
+
+                                    {noShow && (
+                                        <>
+                                            <p className="result__line">{noShow.line}</p>
+                                            <p className="result__note">{noShow.note}</p>
+                                        </>
+                                    )}
+                                    {!noShow && (<>
 
                                     {/* The title carries the outcome; this line
                                         says against whom, or how it ended. Same
@@ -2211,6 +2229,7 @@ const SantaseGame: React.FC = () => {
                                             <div className={`tabular result__score-num ${iWon ? '' : 'result__score-num--won'}`}>{theirScore}</div>
                                         </div>
                                     </div>
+                                    </>)}
                                 </div>
                             </Modal>
                         );
