@@ -27,7 +27,8 @@ import { SantaseDealOverlay, useSantaseDeal } from './santase/SantaseDeal';
 import { useDrawFlights } from './santase/useDrawFlights';
 import { SantaseArt } from './lobby/GameArt';
 import { SUIT_COLOR, SUIT_ON_DARK } from '../styles/tokens';
-import { isSoundOn, playCardSound, playDealSound, playSound, playTrickTakenSound, setSoundOn } from '../utils/sounds';
+import { isSoundOn, playCardSound, playDealSound, playSound, playTrickTakenSound, setSoundOn } from '../utils/sounds';
+import { buzzTimeUp } from '../utils/vibrate';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -388,6 +389,10 @@ const SantaseGame: React.FC = () => {
     const [turnTimeRemaining, setTurnTimeRemaining] = useState<number>(20);
     const [isInWarningPhase, setIsInWarningPhase] = useState<boolean>(false);
     const [showInactivityPopup, setShowInactivityPopup] = useState<boolean>(false);
+    // Your time ran out and the game waits for Continue: the one buzz.
+    useEffect(() => {
+        if (showInactivityPopup) buzzTimeUp();
+    }, [showInactivityPopup]);
     const turnTimerRef = useRef<NodeJS.Timeout | null>(null);
     // The countdown as the interval reads it. The interval decides what
     // happens at nought from this, not from inside a state update: React may

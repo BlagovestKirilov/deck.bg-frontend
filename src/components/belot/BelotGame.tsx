@@ -39,6 +39,8 @@ import { sortedHand } from './handOrder';
 import { useAuctionHold } from './useAuctionHold';
 import '../../styles/belot.css';
 
+import { buzzTimeUp } from '../../utils/vibrate';
+
 /** Play runs counter-clockwise, so the seat after yours sits to your right. */
 const ORDER: BelotSeatName[] = ['NORTH', 'WEST', 'SOUTH', 'EAST'];
 
@@ -84,6 +86,9 @@ const BOT_OFFER_SECONDS = 15;
  */
 const MISSED_TURNS_TO_FORFEIT = 3;
 
+/** How long "played for you" stays up: the length of its .game-toast animation. */
+const MISSED_NOTE_MS = 3000;
+
 /** From how many seconds left your own turn warns you, as santase's does. */
 const HURRY_SECONDS = 10;
 
@@ -117,15 +122,6 @@ const LAST_SWEEP_STARTS_MS = 1800;
  * hand is locked here for the same time so the refusal is never met.
  */
 const TRICK_TAKEN_MS = 1600;
-
-/** A vibration, where the device has one and the browser allows it. */
-function buzz(pattern: number | number[]) {
-    try {
-        navigator.vibrate?.(pattern);
-    } catch {
-        // Refused before any tap on the page, or not offered at all: no buzz.
-    }
-}
 
 /** Long enough for the last card of a packet to finish turning face up. */
 const DEAL_MS = 1200;
@@ -210,17 +206,28 @@ const BelotGame: React.FC = () => {
     // than on its next pass, which left the clock standing at 0. Once per
     // deadline, from every screen — the first to arrive is acted on and the
     // others find nothing left to do.
-    // A buzz when the table turns to you, and again with five seconds left.
-    // On a phone the screen is often not being looked at when the turn comes
-    // round. Android only: iOS browsers do not vibrate, and it is skipped
-    // where it is not offered.
     const myTurn = !!state?.yourSeat && state.turn?.seat === state.yourSeat;
+
+    // A turn the table played for you: said for a moment, with the count,
+    // so someone who looked away comes back knowing how close the third is.
+    // Not on the third - that one ends the game, and the result says so.
+    const myMissed = state?.seats.find((taken) => taken.seat === state.yourSeat)?.missedTurns ?? 0;
+    const seenMissed = useRef<number | null>(null);
+    const [missedNote, setMissedNote] = useState<number | null>(null);
     useEffect(() => {
-        if (myTurn) buzz(60);
-    }, [myTurn, state?.turn?.deadline]);
+        // Nothing to compare with until the table is known: opening a game
+        // with a turn already missed is not a turn missed just now.
+        if (!state?.yourSeat) return;
+        const before = seenMissed.current;
+        seenMissed.current = myMissed;
+        if (before === null || myMissed <= before || state?.status === 'FINISHED') return;
+        setMissedNote(myMissed);
+    }, [myMissed, state?.status, state?.yourSeat]);
     useEffect(() => {
-        if (myTurn && secondsLeft === 5) buzz([40, 60, 40]);
-    }, [myTurn, secondsLeft]);
+        if (missedNote === null) return undefined;
+        const done = window.setTimeout(() => setMissedNote(null), MISSED_NOTE_MS);
+        return () => window.clearTimeout(done);
+    }, [missedNote]);
 
     const timedOut = useRef<string | null>(null);
     const deadline = state?.turn?.deadline ?? null;
@@ -854,8 +861,14 @@ const BelotGame: React.FC = () => {
                 <Hurry
                     friendly={!!state.friendly}
                     secondsLeft={secondsLeft}
-                    missed={state.seats.find((taken) => taken.seat === state.yourSeat)?.missedTurns ?? 0}
+                    missed={myMissed}
                 />
+            )}
+
+            {missedNote !== null && state.status !== 'FINISHED' && (
+                <div key={missedNote} className="game-toast" role="status">
+                    Ботът изигра вместо теб. Пропуснати ходове: {missedNote} от {MISSED_TURNS_TO_FORFEIT}.
+                </div>
             )}
 
             {/* After the last hand's own count, not over it: the game is won on
@@ -988,6 +1001,9 @@ const Fan: React.FC<{ cards: number }> = ({ cards }) => (
  * a count of the times left — the last time says it is the last.
  */
 const Hurry: React.FC<{ secondsLeft: number; missed: number; friendly: boolean }> = ({ secondsLeft, missed, friendly }) => {
+    // Belot has no Continue - the table plays for you at nought - so the one
+    // buzz comes when this clock shows: once per turn, as it mounts.
+    useEffect(() => buzzTimeUp(), []);
     const lastTime = missed >= MISSED_TURNS_TO_FORFEIT - 1;
     return (
         <div className="lobby sheet urgent belot__hurry" role="status">
@@ -1004,7 +1020,7 @@ const Hurry: React.FC<{ secondsLeft: number; missed: number; friendly: boolean }
                     ? friendly
                         ? 'Ако не изиграеш, играта е загубена.'
                         : 'Ако не изиграеш, играта е загубена, а загубата ти тежи двойно за ранга.'
-                    : 'Ако не изиграеш, ботът ще изиграе вместо теб.'}
+                    : `Ако не изиграеш, ботът ще изиграе вместо теб. Пропуснати: ${missed} от ${MISSED_TURNS_TO_FORFEIT} — третият губи играта.`}
             </p>
         </div>
     );

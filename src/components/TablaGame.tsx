@@ -21,7 +21,8 @@ import TurnBar from './ui/TurnBar';
 import ClockChip from './ui/ClockChip';
 import GamePrelude from './lobby/GamePrelude';
 import { TablaArt } from './lobby/GameArt';
-import { isSoundOn, playDiceSound, setSoundOn } from '../utils/sounds';
+import { isSoundOn, playDiceSound, setSoundOn } from '../utils/sounds';
+import { buzzTimeUp } from '../utils/vibrate';
 
 /** What the badge's colour is called aloud; the badge itself is decoration. */
 const COLOR_LABEL: Record<CheckerColor, string> = { white: 'белите', black: 'черните' };
@@ -107,6 +108,10 @@ const TablaGame: React.FC = () => {
     const [showResult, setShowResult] = useState(false);
     /** True while the "still there?" prompt is up and its own clock is running. */
     const [inWarning, setInWarning] = useState(false);
+    // Your time ran out and the game waits for Continue: the one buzz.
+    useEffect(() => {
+        if (inWarning) buzzTimeUp();
+    }, [inWarning]);
     /**
      * The game whose opening roll has already been shown. The server keeps
      * sending the opening for the whole of the starter's first turn, so a
