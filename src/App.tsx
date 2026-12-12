@@ -15,6 +15,7 @@ import AccountDeletionInfo from './components/AccountDeletionInfo';
 import ConfirmDeletion from './components/ConfirmDeletion';
 import DeletionSuccess from './components/DeletionSuccess';
 import NotFound from './components/NotFound';
+import RulesPage from './components/rules/RulesPage';
 import AdminPage from './components/admin/AdminPage';
 import { FriendsProvider } from './context/FriendsContext';
 import './index.css';
@@ -33,6 +34,8 @@ const App: React.FC = () => {
             <FriendsProvider>
             <Routes>
                 <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/rules" element={<RulesPage />} />
+                <Route path="/rules/:game" element={<RulesPage />} />
                 <Route path="/delete-account" element={<AccountDeletionInfo />} />
                 <Route path="/confirmation-success" element={<ConfirmationSuccess />} />
                 <Route path="/invalid" element={<ConfirmationInvalid />} />

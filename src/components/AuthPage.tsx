@@ -452,6 +452,7 @@ const AuthPage: React.FC = () => {
             </div>
 
                 <footer className="welcome__foot lobby-auth__legal">
+                    <Link to="/rules">Правила</Link>
                     <Link to="/privacy">Поверителност</Link>
                     <Link to="/delete-account">Изтриване на профил</Link>
                 </footer>

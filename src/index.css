@@ -3,3 +3,4 @@
    under .lobby so the game tables never pick it up. */
 @import './styles/theme.css';
 @import './styles/lobby.css';
+@import './styles/rules.css';

@@ -105,12 +105,12 @@ export const BelotArt: React.FC = () => (
 
 /* ---- Табла ---- */
 
-const WOOD_FRAME = '#5b3519';
-const WOOD_FIELD = '#c79a63';
-const POINT_DARK = '#3e2210';
-const POINT_LIGHT = '#ecd6ad';
-const CHECKER_LIGHT = '#f4efe4';
-const CHECKER_DARK = '#2a1c12';
+export const WOOD_FRAME = '#5b3519';
+export const WOOD_FIELD = '#c79a63';
+export const POINT_DARK = '#3e2210';
+export const POINT_LIGHT = '#ecd6ad';
+export const CHECKER_LIGHT = '#f4efe4';
+export const CHECKER_DARK = '#2a1c12';
 
 const FIELD_X = 18;
 const FIELD_W = 124;

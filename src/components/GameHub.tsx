@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
 import { userService } from '../api/userService';
 import { takeUnavailableNote } from '../api/unavailable';
@@ -190,6 +190,10 @@ const GameHub: React.FC = () => {
                         </li>
                     ))}
                 </ul>
+
+                <p className="hub__foot">
+                    <Link to="/rules">Правила на игрите</Link>
+                </p>
             </div>
 
             {showProfile && <ProfilePage username={username} onClose={() => setShowProfile(false)} />}

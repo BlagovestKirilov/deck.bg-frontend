@@ -560,6 +560,14 @@
     color: var(--text-1);
 }
 
+.hub__foot {
+    margin-top: var(--sp-8);
+    text-align: center;
+    font-size: var(--fs-sm);
+}
+.hub__foot a { color: var(--text-2); font-weight: 600; }
+.hub__foot a:hover { color: var(--text-1); }
+
 .hub__games {
     display: grid;
     grid-template-columns: 1fr;
