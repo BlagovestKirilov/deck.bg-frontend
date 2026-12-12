@@ -76,11 +76,13 @@ test.describe('public screens load without throwing', () => {
 
     /**
      * The reset page validates its token against the API before showing the
-     * form. With no backend the validation fails, and failing shut — onto the
-     * invalid-link screen rather than a usable password form — is the behaviour
-     * worth pinning.
+     * form. A link the server turns down fails shut — onto the invalid-link
+     * screen rather than a usable password form. (No answer at all is the
+     * server being down, which says so instead: the link may be fine.)
      */
     test('reset password fails shut when the link cannot be validated', async ({ page }) => {
+        await page.route('http://localhost:8080/auth/forgot-password/verify**', (route) =>
+            route.fulfill({ status: 400, json: { status: 400, message: 'invalid' } }));
         await page.goto(`/reset-password?token=${TOKEN}`);
         await expect(page).toHaveURL(/\/invalid$/);
     });

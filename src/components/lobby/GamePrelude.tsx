@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import Button from '../ui/Button';
 import Icon from '../ui/Icon';
 import Modal from '../ui/Modal';
+import { useSiteStatus } from '../../context/SiteStatusContext';
+import MaintenanceScreen from '../MaintenanceScreen';
 
 interface GamePreludeProps {
     title: string;
@@ -98,6 +101,12 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
         if (!isSearching) setDeclined(false);
     }, [isSearching]);
     const asking = waitedLong && !declined && !!fallback;
+    // No new game while the site is closed or down: the maintenance screen,
+    // as on every other screen. A game being played never comes here.
+    // An admin goes to the update tab instead, where the site is opened.
+    const { covered, toAdmin } = useSiteStatus();
+    if (toAdmin) return <Navigate to="/admin/update" replace />;
+    if (covered) return <MaintenanceScreen />;
     return (
     <div className="lobby prelude">
         <nav className="prelude__bar">

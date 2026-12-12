@@ -9,6 +9,7 @@ import Note from '../ui/Note';
 import StatusScreen from '../ui/StatusScreen';
 import AdminGames from './AdminGames';
 import AdminPlayers from './AdminPlayers';
+import AdminUpdate from './AdminUpdate';
 import '../../styles/admin.css';
 
 type Status = 'loading' | 'ready' | 'forbidden' | 'failed';
@@ -82,6 +83,7 @@ const AdminPage: React.FC = () => {
                 <nav className="admin-tabs" aria-label="Раздели">
                     <NavLink to="/admin/games" className="admin-tab">Игри</NavLink>
                     <NavLink to="/admin/players" className="admin-tab">Потребители</NavLink>
+                    <NavLink to="/admin/update" className="admin-tab">Обновяване</NavLink>
                 </nav>
 
                 {status === 'failed' && (
@@ -130,6 +132,20 @@ const AdminPage: React.FC = () => {
                                     {/* Only once the server has let this account in: the
                                         list is asked for after the games answer. */}
                                     {status === 'ready' && <AdminPlayers />}
+                                </section>
+                            }
+                        />
+                        <Route
+                            path="update"
+                            element={
+                                <section className="admin__section" aria-labelledby="admin-update">
+                                    <h2 id="admin-update" className="sr-only">Обновяване</h2>
+                                    <p className="admin__lead">
+                                        Преди да обновиш, затвори сайта и изчакай започнатите игри да свършат.
+                                        Тогава рестартът не прекъсва никого. Сайтът се отваря само когато ти го
+                                        отвориш.
+                                    </p>
+                                    {status === 'ready' && <AdminUpdate />}
                                 </section>
                             }
                         />

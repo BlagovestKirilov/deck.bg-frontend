@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { rememberedUsername } from '../context/AuthContext';
 import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import { authService } from '../api/authService';
+import { troubleOf } from '../api/serverTrouble';
 import Button from './ui/Button';
 import Field from './ui/Field';
 import Note from './ui/Note';
@@ -45,7 +46,7 @@ const AuthPage: React.FC = () => {
     });
     const [forgotEmail, setForgotEmail] = useState('');
     const [errors, setErrors] = useState<Errors>({});
-    const [formMessage, setFormMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+    const [formMessage, setFormMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
     const [isForgotLoading, setIsForgotLoading] = useState(false);
 
     const { performAction, isLoading, error: serverError } = useAuth();
@@ -215,6 +216,14 @@ const AuthPage: React.FC = () => {
                     : 'Готово! Провери имейла си — ако е нов за нас, там те чака линк за потвърждение.',
             });
         } catch (err: any) {
+            // The server's trouble, not the player's: down, or closed for an update.
+            const trouble = troubleOf(err);
+            if (trouble) {
+                // Said calmly, as news rather than an error: to the player the
+                // site is being looked after, nothing is wrong.
+                setFormMessage({ tone: 'info', text: trouble });
+                return;
+            }
             const raw = err?.response?.data
                 ? JSON.stringify({
                       message: err.response.data.message,
@@ -255,7 +264,12 @@ const AuthPage: React.FC = () => {
             });
             setForgotEmail('');
         } catch (err: any) {
-            const message: string = err.response?.data?.message || '';
+            const trouble = troubleOf(err);
+            if (trouble) {
+                setFormMessage({ tone: 'info', text: trouble });
+                return;
+            }
+            const message: string = err.response?.data?.message ?? '';
             setFormMessage({ tone: 'error', text: message || 'Грешка при изпращане на имейл.' });
         } finally {
             setIsForgotLoading(false);
@@ -457,6 +471,7 @@ const AuthPage: React.FC = () => {
                     <Link to="/delete-account">Изтриване на профил</Link>
                 </footer>
             </div>
+
         </main>
     );
 };

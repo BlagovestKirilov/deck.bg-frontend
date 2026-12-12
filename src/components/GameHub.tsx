@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
 import { userService } from '../api/userService';
-import { takeUnavailableNote } from '../api/unavailable';
+import { firstTime, takeUnavailableNote } from '../api/unavailable';
 import { rankIn, remember as rememberRank } from '../api/rankBaseline';
 import { belotService } from '../api/belotService';
 import { useAvailableServices } from '../hooks/useAvailableServices';
+import { useNewVersion } from '../hooks/useNewVersion';
 import { GameKey, GameStats } from '../types/user.types';
 import { BelotProfile } from '../types/belot.types';
 import { RankMedal, rankName } from './RankBadge';
@@ -17,6 +18,9 @@ import ProfilePage from './ProfilePage';
 import { GAMES } from './lobby/gameCatalogue';
 import { useFriendsContext } from '../context/FriendsContext';
 import FriendsPanel from './friends/FriendsPanel';
+
+/** Set once this tab has offered the newer build. */
+const VERSION_SEEN = 'versionNoticeSeen';
 
 /**
  * Picks a game. Deliberately a dumb picker: each game keeps its own lobby, so
@@ -43,6 +47,12 @@ const GameHub: React.FC = () => {
     // yet — the first visit in a browser — and then every card is drawn, since
     // the server turns away anything it is not offering anyway.
     const { services } = useAvailableServices();
+    const newVersion = useNewVersion();
+    // A newer build, offered once per tab; a reload picks it up anyway.
+    const [versionNotice, setVersionNotice] = useState(false);
+    useEffect(() => {
+        if (newVersion && firstTime(VERSION_SEEN)) setVersionNotice(true);
+    }, [newVersion]);
     const offered = Array.isArray(services)
         ? GAMES.filter((game) => services.includes(game.key))
         : GAMES;
@@ -164,6 +174,18 @@ const GameHub: React.FC = () => {
                     <p className="hub__hello">Здравей, {username}</p>
                     <h1 className="hub__title">Избери игра</h1>
                 </header>
+
+                {/* One popup at a time. */}
+                {versionNotice && !turnedAwayFrom && (
+                    <Toast
+                        tone="info"
+                        ms={9000}
+                        onDone={() => setVersionNotice(false)}
+                        action={{ label: 'Зареди', onClick: () => window.location.reload() }}
+                    >
+                        Има нова версия на DECK.bg.
+                    </Toast>
+                )}
 
                 {turnedAwayFrom && (
                     <Toast tone="warning" onDone={() => setTurnedAwayFrom(null)}>

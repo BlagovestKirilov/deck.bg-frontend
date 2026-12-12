@@ -91,3 +91,22 @@ export interface AdminPlayerDetail {
     account: AdminPlayerRow;
     games: AdminGameDetail[];
 }
+
+/** One game's numbers while an update waits. Mirrors MaintenanceGameCount. */
+export interface MaintenanceGameCount {
+    code: GameKey;
+    playing: number;
+    searching: number;
+}
+
+/** Whether new games are stopped before an update. Mirrors MaintenanceStatus. */
+export interface MaintenanceStatus {
+    stopped: boolean;
+    /** ISO moment they were stopped; null while games may start. */
+    since: string | null;
+    /** Games still being played, every game together. */
+    playing: number;
+    /** Players still waiting for an opponent. */
+    searching: number;
+    games: MaintenanceGameCount[];
+}

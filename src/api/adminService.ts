@@ -5,6 +5,7 @@ import {
     AdminPlayerDetail,
     AdminPlayerPage,
     AdminPlayerRow,
+    MaintenanceStatus,
     PlayerQuery,
     Scope,
     ServiceState,
@@ -49,6 +50,14 @@ export const adminService = {
     player: (username: string, signal?: AbortSignal) =>
         apiClient.get<AdminPlayerDetail>(`/admin/players/${encodeURIComponent(username)}`, { signal })
             .then((response) => response.data),
+
+    /** Whether new games are stopped before an update, and how many are still being played. */
+    maintenance: (signal?: AbortSignal) =>
+        apiClient.get<MaintenanceStatus>('/admin/maintenance', { signal }).then((response) => response.data),
+
+    /** Stops new games before an update, or lets them start again. */
+    setMaintenance: (stopped: boolean) =>
+        apiClient.put<MaintenanceStatus>('/admin/maintenance', { stopped }).then((response) => response.data),
 
     setScope: (username: string, scope: Scope) =>
         apiClient.put<AdminPlayerRow>(`/admin/players/${encodeURIComponent(username)}/scope`, { scope })

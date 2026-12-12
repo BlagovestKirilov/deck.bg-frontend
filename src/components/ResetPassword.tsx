@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authService } from '../api/authService';
+import { troubleOf } from '../api/serverTrouble';
 import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import Button from './ui/Button';
 import Field from './ui/Field';
@@ -26,7 +27,7 @@ const ResetPassword: React.FC = () => {
 
     const [form, setForm] = useState({ newPassword: '', confirmPassword: '' });
     const [errors, setErrors] = useState<Errors>({});
-    const [banner, setBanner] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+    const [banner, setBanner] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isValidatingLink, setIsValidatingLink] = useState(true);
 
@@ -55,6 +56,14 @@ const ResetPassword: React.FC = () => {
                 await authService.validateLink(token);
                 setIsValidatingLink(false);
             } catch (err) {
+                // Down, or closed for an update: the link may be fine, so it
+                // is not called invalid. The form stays, and says why.
+                const trouble = troubleOf(err);
+                if (trouble) {
+                    setBanner({ tone: 'info', text: trouble });
+                    setIsValidatingLink(false);
+                    return;
+                }
                 navigate('/invalid');
             }
         };
@@ -108,7 +117,10 @@ const ResetPassword: React.FC = () => {
             setTimeout(() => navigate('/'), 2000);
         } catch (err: any) {
             const message: string = err.response?.data?.message || '';
-            if (message === 'New password must be different.') {
+            const trouble = troubleOf(err);
+            if (trouble) {
+                setBanner({ tone: 'info', text: trouble });
+            } else if (message === 'New password must be different.') {
                 setErrors({ newPassword: 'Новата парола трябва да е различна от текущата парола.' });
                 newPwRef.current?.focus();
             } else {

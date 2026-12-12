@@ -400,3 +400,160 @@
 .admin-recent__result { font-weight: 700; white-space: nowrap; }
 .admin-recent__result--won  { color: var(--success); }
 .admin-recent__result--lost { color: var(--danger-bright); }
+
+/* ---------------------------------------------------------------------
+   Updating the site. The count of games still being played is the page:
+   set as large as the hub's title, it falls as the games end, and at
+   nothing it turns gold — the go-ahead. Beside it, the three steps in
+   their order, the one being done marked.
+   --------------------------------------------------------------------- */
+
+.update {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--sp-6);
+    align-items: start;
+}
+@media (min-width: 860px) {
+    .update { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+
+.update__board {
+    padding: clamp(18px, 4vw, 28px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 18px;
+    background: rgba(0, 0, 0, 0.18);
+    transition: border-color var(--dur-slow) var(--ease-out), background-color var(--dur-slow) var(--ease-out);
+}
+.update--ready .update__board {
+    border-color: var(--line-gold);
+    background: var(--gold-wash);
+}
+
+.update__state {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-2);
+}
+.update__dot {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--success);
+}
+.update__dot--stopped { background: var(--warning); }
+
+.update__count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--sp-3);
+    margin: var(--sp-4) 0 var(--sp-1);
+}
+.update__number {
+    font-family: var(--lobby-display);
+    font-size: clamp(4rem, 18vw, 6.5rem);
+    font-weight: 800;
+    line-height: 0.9;
+    color: var(--text-1);
+    transition: color var(--dur-slow) var(--ease-out);
+}
+.update--ready .update__number { color: var(--gold-bright); }
+.update__label {
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--text-2);
+}
+.update--ready .update__label { color: var(--gold-bright); }
+.update__searching {
+    font-size: var(--fs-sm);
+    color: var(--text-3);
+}
+
+.update__games {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--sp-2);
+    margin: var(--sp-5) 0 0;
+    padding: 0;
+    list-style: none;
+}
+.update__game {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2);
+    border-radius: var(--r-md);
+    background: rgba(255, 255, 255, 0.035);
+}
+.update__art {
+    flex: 0 0 auto;
+    width: 48px;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 60%, #1d5333, #0c2817);
+}
+.update__art > svg { display: block; width: 100%; height: 100%; }
+.update__game-name {
+    flex: 1 1 auto;
+    font-weight: 600;
+    color: var(--text-2);
+}
+.update__game-count {
+    font-family: var(--lobby-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-1);
+}
+
+.update__action { margin-top: var(--sp-5); }
+
+/* The steps: a real order, so numbered. Done ones take a check, the one
+   being done a gold ring. */
+.update__steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-5);
+    margin: 0;
+    padding: var(--sp-2) 0 0;
+    list-style: none;
+}
+.update__step {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: var(--sp-3);
+    color: var(--text-3);
+}
+.update__mark {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    font-family: var(--lobby-display);
+    font-weight: 800;
+    color: var(--text-3);
+}
+.update__step--now .update__mark { border-color: var(--gold); color: var(--gold-bright); }
+.update__step--done .update__mark { border-color: var(--success); background: var(--success); color: var(--ink); }
+.update__step-body { display: flex; flex-direction: column; gap: var(--sp-1); padding-top: 4px; }
+.update__step-title {
+    font-family: var(--lobby-display);
+    font-size: clamp(1.2rem, 4.6vw, 1.4rem);
+    font-weight: 800;
+    line-height: 1.1;
+}
+.update__step--now .update__step-title { color: var(--text-1); }
+.update__step--done .update__step-title { color: var(--text-2); }
+.update__step-text {
+    max-width: 46ch;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-body);
+}
+.update__step--now .update__step-text { color: var(--text-2); }

@@ -286,6 +286,8 @@
 
 .play-card .note--error   { background: var(--suit-red-wash); border-left-color: var(--suit-red); color: #8e1a22; }
 .play-card .note--success { background: var(--felt-ink-wash); border-left-color: var(--felt-ink); color: var(--felt-ink); }
+/* News, not an error: maintenance is said in the card's own ink. */
+.play-card .note--info    { background: var(--felt-ink-wash); border-left-color: var(--felt-ink); color: var(--ink); }
 
 .play-card .btn--primary {
     background: var(--felt-ink);
@@ -1786,3 +1788,80 @@ button.mini-table__chair:hover { background: var(--felt-ink-wash); }
 /* Practice against the computer, under the main button: a quieter way in. */
 .prelude__practice { display: flex; flex-direction: column; gap: var(--sp-1); width: 100%; text-align: center; }
 .prelude__practice-note { margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
+
+/* =====================================================================
+   Maintenance (MaintenanceScreen): the table being tidied, not broken.
+   One thing moves - a deck being cut - and everything else is still.
+   ===================================================================== */
+
+.maint {
+    align-items: center;
+    text-align: center;
+}
+/* The mark sits on top, out of the flow, so the hand of cards and the words
+   are centred on the whole screen rather than on what is left below it. */
+.maint .lobby-auth__bar {
+    position: absolute;
+    top: calc(var(--sp-6) + var(--sa-top));
+    left: 0;
+    right: 0;
+    text-align: center;
+}
+/* Over a screen that was already open: it covers everything, the felt and all. */
+.maint--over {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-blocking);
+    overflow-y: auto;
+}
+.maint__body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-4);
+    width: 100%;
+    max-width: 34rem;
+    margin: auto;
+    padding: var(--sp-6) var(--sp-4);
+}
+.maint__deck {
+    --maint-card: clamp(72px, 20vw, 104px);
+    position: relative;
+    width: var(--maint-card);
+    height: calc(var(--maint-card) * 103 / 71);
+    /* Room for the open fan above and to the sides, so nothing below moves. */
+    margin: calc(var(--maint-card) * 0.5) auto var(--sp-6);
+}
+.maint__card {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-md);
+    box-shadow: var(--sh-2);
+    /* Held at the bottom, as a hand of cards is. */
+    transform-origin: 50% 120%;
+    animation: maint-fan 4.2s var(--ease-out) infinite;
+}
+.maint__title {
+    margin: 0;
+    font-family: var(--lobby-display);
+    font-size: clamp(2.6rem, 11vw, 4.5rem);
+    font-weight: 800;
+    line-height: 0.95;
+    color: var(--text-1);
+}
+.maint__lead {
+    margin: 0;
+    max-width: 28ch;
+    font-size: var(--fs-lg);
+    line-height: 1.5;
+    color: var(--text-1);
+    text-wrap: balance;
+}
+.maint__note {
+    margin: 0;
+    min-height: 1.5em;
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+}

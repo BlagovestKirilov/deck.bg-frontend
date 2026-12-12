@@ -18,6 +18,7 @@ import NotFound from './components/NotFound';
 import RulesPage from './components/rules/RulesPage';
 import AdminPage from './components/admin/AdminPage';
 import { FriendsProvider } from './context/FriendsContext';
+import { SiteGate } from './context/SiteStatusContext';
 import './index.css';
 
 /**
@@ -30,6 +31,9 @@ const App: React.FC = () => {
 
     return (
         <div style={shellStyle}>
+            {/* Nothing is shown, and nothing asks the server, until it says the
+                site may be used. */}
+            <SiteGate>
             {/* Friends for every screen: a challenge reaches a player wherever they are. */}
             <FriendsProvider>
             <Routes>
@@ -72,6 +76,7 @@ const App: React.FC = () => {
                 <Route path="*" element={<NotFound />} />
             </Routes>
             </FriendsProvider>
+            </SiteGate>
         </div>
     );
 };
