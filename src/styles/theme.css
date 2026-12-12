@@ -822,6 +822,14 @@ code, kbd, samp { font-family: var(--font-mono); }
 }
 .choice:disabled .choice__option { cursor: progress; opacity: 0.6; }
 
+/* The language switch's short form, БГ | EN: two narrow pills that still
+   meet the tap size across. */
+.lang-switch--short .choice__option {
+    min-width: var(--tap);
+    padding-inline: var(--sp-2);
+    letter-spacing: 0.02em;
+}
+
 /* =====================================================================
    Long-form document pages (privacy policy, deletion info)
    ===================================================================== */

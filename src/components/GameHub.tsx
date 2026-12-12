@@ -18,6 +18,7 @@ import ProfilePage from './ProfilePage';
 import { GAMES } from './lobby/gameCatalogue';
 import { useFriendsContext } from '../context/FriendsContext';
 import FriendsPanel from './friends/FriendsPanel';
+import { adoptLanguage, useLanguage } from '../i18n';
 
 /** Set once this tab has offered the newer build. */
 const VERSION_SEEN = 'versionNoticeSeen';
@@ -28,6 +29,7 @@ const VERSION_SEEN = 'versionNoticeSeen';
  */
 const GameHub: React.FC = () => {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const { user, logout } = useAuthContext();
     const [showProfile, setShowProfile] = useState(false);
     // The way to the admin page. Only shown, never trusted: the page asks the
@@ -78,6 +80,9 @@ const GameHub: React.FC = () => {
                 if (controller.signal.aborted) return;
                 setStats(profile.stats ?? {});
                 setIsAdmin(profile.role === 'ADMIN');
+                // The account's language wins over this device's: it is what
+                // the player chose last, wherever they chose it.
+                adoptLanguage(profile.language);
 
                 // The rank each game screen will compare against when a game of
                 // its own ends. Recorded here because this profile is already in
@@ -114,7 +119,7 @@ const GameHub: React.FC = () => {
     return (
         <main className="screen screen--flow lobby" style={{ alignItems: 'flex-start' }}>
             <div className="hub">
-                <nav className="hub-nav" aria-label="Профил">
+                <nav className="hub-nav" aria-label={t('hub.navLabel')}>
                     <Brand home />
                     <div className="hub-nav__actions">
                         {isAdmin && (
@@ -124,9 +129,9 @@ const GameHub: React.FC = () => {
                                 icon="userCog"
                                 className="btn--icon-on-phone"
                                 onClick={() => navigate('/admin')}
-                                aria-label="Админ"
+                                aria-label={t('hub.admin')}
                             >
-                                Админ
+                                {t('hub.admin')}
                             </Button>
                         )}
                         {/* Friends, with how many requests wait for an answer. */}
@@ -137,9 +142,9 @@ const GameHub: React.FC = () => {
                                 icon="users"
                                 className="btn--icon-on-phone"
                                 onClick={() => setShowFriends(true)}
-                                aria-label={waiting ? `Приятели, ${waiting} чакат отговор` : 'Приятели'}
+                                aria-label={waiting ? t('hub.friendsWaiting', { count: waiting }) : t('hub.friends')}
                             >
-                                Приятели
+                                {t('hub.friends')}
                             </Button>
                             {waiting > 0 && <span className="hub-nav__count tabular" aria-hidden="true">{waiting}</span>}
                         </span>
@@ -150,7 +155,7 @@ const GameHub: React.FC = () => {
                             size="sm"
                             icon="user"
                             onClick={() => setShowProfile(true)}
-                            aria-label={`Отвори профила на ${username}`}
+                            aria-label={t('hub.openProfile', { username })}
                         >
                             <span className="truncate" style={{ maxWidth: '12ch', fontWeight: 700 }}>
                                 {username}
@@ -163,16 +168,16 @@ const GameHub: React.FC = () => {
                             icon="logout"
                             className="btn--icon-on-phone"
                             onClick={() => setConfirmLogout(true)}
-                            aria-label="Изход от профила"
+                            aria-label={t('hub.logoutLabel')}
                         >
-                            Изход
+                            {t('hub.logout')}
                         </Button>
                     </div>
                 </nav>
 
                 <header className="hub__head">
-                    <p className="hub__hello">Здравей, {username}</p>
-                    <h1 className="hub__title">Избери игра</h1>
+                    <p className="hub__hello">{t('hub.hello', { username })}</p>
+                    <h1 className="hub__title">{t('hub.title')}</h1>
                 </header>
 
                 {/* One popup at a time. */}
@@ -181,16 +186,17 @@ const GameHub: React.FC = () => {
                         tone="info"
                         ms={9000}
                         onDone={() => setVersionNotice(false)}
-                        action={{ label: 'Зареди', onClick: () => window.location.reload() }}
+                        action={{ label: t('hub.reload'), onClick: () => window.location.reload() }}
                     >
-                        Има нова версия на DECK.bg.
+                        {t('hub.newVersion')}
                     </Toast>
                 )}
 
                 {turnedAwayFrom && (
                     <Toast tone="warning" onDone={() => setTurnedAwayFrom(null)}>
-                        {GAMES.find((game) => game.key === turnedAwayFrom)?.title ?? turnedAwayFrom} не е
-                        достъпна в момента. Опитай по-късно.
+                        {t('hub.unavailable', {
+                            game: GAMES.find((game) => game.key === turnedAwayFrom)?.title ?? turnedAwayFrom,
+                        })}
                     </Toast>
                 )}
 
@@ -214,7 +220,7 @@ const GameHub: React.FC = () => {
                 </ul>
 
                 <p className="hub__foot">
-                    <Link to="/rules">Правила на игрите</Link>
+                    <Link to="/rules">{t('hub.rules')}</Link>
                 </p>
             </div>
 
@@ -231,19 +237,19 @@ const GameHub: React.FC = () => {
 
             {confirmLogout && (
                 <Modal
-                    title="Изход от профила"
+                    title={t('hub.logoutTitle')}
                     width="narrow"
                     className="lobby sheet"
                     onClose={() => setConfirmLogout(false)}
                     actions={
                         <>
-                            <Button variant="ghost" onClick={() => setConfirmLogout(false)}>Остани</Button>
+                            <Button variant="ghost" onClick={() => setConfirmLogout(false)}>{t('hub.stay')}</Button>
                             {/* Primary, not danger: signing out loses nothing. */}
-                            <Button variant="primary" onClick={logout}>Изход</Button>
+                            <Button variant="primary" onClick={logout}>{t('hub.logout')}</Button>
                         </>
                     }
                 >
-                    <p className="sheet__text">Следващия път ще трябва да влезеш с името и паролата си.</p>
+                    <p className="sheet__text">{t('hub.logoutText')}</p>
                 </Modal>
             )}
         </main>
@@ -258,6 +264,7 @@ const GameHub: React.FC = () => {
  * for separately, but it is the same ladder, so it reads the same on the card.
  */
 const GameRecord: React.FC<{ stats: GameStats }> = ({ stats }) => {
+    const { tc } = useLanguage();
     const { rank, placementGamesRemaining } = stats;
     const inPlacement = placementGamesRemaining > 0;
 
@@ -265,7 +272,7 @@ const GameRecord: React.FC<{ stats: GameStats }> = ({ stats }) => {
         <span className="hub-record">
             <RankMedal rank={rank} size="small" />
             {inPlacement
-                ? `Още ${placementGamesRemaining} ${placementGamesRemaining === 1 ? 'игра' : 'игри'} до ранг`
+                ? tc('ranks.gamesToRank', placementGamesRemaining)
                 : rankName(rank)}
         </span>
     );

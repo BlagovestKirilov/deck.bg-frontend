@@ -13,6 +13,8 @@ import Brand from './ui/Brand';
 import FeltDrift from './lobby/FeltDrift';
 import CardIndex from './lobby/CardIndex';
 import { GAMES } from './lobby/gameCatalogue';
+import LanguageSwitch from './ui/LanguageSwitch';
+import { useLanguage } from '../i18n';
 
 type Mode = 'login' | 'register' | 'forgot';
 
@@ -37,6 +39,7 @@ const PASSWORD_RE = /^[A-Za-z0-9!@#$%^&*()_+=\-.,?]+$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const AuthPage: React.FC = () => {
+    const { t, language } = useLanguage();
     const [mode, setMode] = useState<Mode>('login');
     // Signing in starts with the last name used on this device already filled,
     // so it pairs with the password the browser offers. Registration starts
@@ -48,6 +51,9 @@ const AuthPage: React.FC = () => {
     const [errors, setErrors] = useState<Errors>({});
     const [formMessage, setFormMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
     const [isForgotLoading, setIsForgotLoading] = useState(false);
+    // The name just registered: the card's button now leads to signing in
+    // with it, rather than offering to make the same profile again.
+    const [registeredAs, setRegisteredAs] = useState<string | null>(null);
 
     const { performAction, isLoading, error: serverError } = useAuth();
 
@@ -68,12 +74,14 @@ const AuthPage: React.FC = () => {
     // Switching mode is a fresh start: no stale values, errors or banners.
     useEffect(() => {
         setForm({
-            username: mode === 'login' ? rememberedUsername() : '',
+            username: mode === 'login' ? (registeredAs ?? rememberedUsername()) : '',
             password: '', confirmPassword: '', email: '',
         });
         setForgotEmail('');
         setErrors({});
         setFormMessage(null);
+        if (mode !== 'register') setRegisteredAs(null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- registeredAs is read once, on the way to login
     }, [mode]);
 
     /* ---------------------------------------------------------------
@@ -84,21 +92,21 @@ const AuthPage: React.FC = () => {
         const next: Errors = {};
         const { username, password, confirmPassword, email } = form;
 
-        if (!username) next.username = 'Потребителското име не може да бъде празно.';
+        if (!username) next.username = t('auth.error.usernameEmpty');
         else if (username.length < 4 || username.length > 20)
-            next.username = 'Потребителското име трябва да е между 4 и 20 символа.';
-        else if (!USERNAME_RE.test(username)) next.username = 'Само латински букви и цифри.';
+            next.username = t('auth.error.usernameSize');
+        else if (!USERNAME_RE.test(username)) next.username = t('auth.error.usernameChars');
 
-        if (!password) next.password = 'Паролата не може да бъде празна.';
+        if (!password) next.password = t('password.empty');
         else if (password.length < 5 || password.length > 50)
-            next.password = 'Паролата трябва да бъде между 5 и 50 символа.';
-        else if (!PASSWORD_RE.test(password)) next.password = 'Паролата съдържа неразрешени символи.';
+            next.password = t('password.size');
+        else if (!PASSWORD_RE.test(password)) next.password = t('password.chars');
 
         if (isRegister) {
-            if (!email) next.email = 'Имейлът не може да бъде празен.';
-            else if (!EMAIL_RE.test(email)) next.email = 'Невалиден имейл адрес.';
+            if (!email) next.email = t('auth.error.emailEmpty');
+            else if (!EMAIL_RE.test(email)) next.email = t('auth.error.emailInvalid');
 
-            if (password && password !== confirmPassword) next.confirmPassword = 'Паролите не съвпадат!';
+            if (password && password !== confirmPassword) next.confirmPassword = t('password.mismatch');
         }
 
         return next;
@@ -158,31 +166,31 @@ const AuthPage: React.FC = () => {
             msg?.toLowerCase().includes('already in use')
         ) {
             const d = details?.toLowerCase() || '';
-            if (d.includes('email') || (d.includes("'") && details?.includes('@'))) return 'Имейлът вече е зает.';
+            if (d.includes('email') || (d.includes("'") && details?.includes('@'))) return t('auth.error.emailTaken');
             if (d.includes('username') || (d.includes("'") && !details?.includes('@')))
-                return 'Потребителското име е заето.';
-            return 'Потребителското име е заето.';
+                return t('auth.error.usernameTaken');
+            return t('auth.error.usernameTaken');
         }
 
         // Asked too often, or too many wrong passwords for this account.
-        if (status === 429) return 'Твърде много опити. Опитай отново след 15 минути.';
+        if (status === 429) return t('auth.error.tooMany');
 
-        if (msg === 'Username or password is incorrect.') return 'Невалидно потребителско име или парола.';
+        if (msg === 'Username or password is incorrect.') return t('auth.error.badLogin');
 
         if (msg === 'Validation Error') {
             if (details.includes('username')) {
                 if (details.includes('between 5 and 20'))
-                    return 'Потребителското име трябва да е между 5 и 20 символа.';
-                if (details.includes('only letters and digits')) return 'Само латински букви и цифри.';
+                    return t('auth.error.usernameSizeServer');
+                if (details.includes('only letters and digits')) return t('auth.error.usernameChars');
             }
             if (
                 details.includes('password') &&
                 (details.includes('between 5 and 50') || details.includes('between 5 and 20'))
             )
-                return 'Паролата трябва да бъде между 5 и 50 символа.';
-            return 'Невалидни данни.';
+                return t('password.size');
+            return t('auth.error.invalid');
         }
-        return 'Невалидно потребителско име или парола.';
+        return t('auth.error.badLogin');
     };
 
     const onChange = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -191,6 +199,8 @@ const AuthPage: React.FC = () => {
         // Clear this field's error as soon as the user starts fixing it.
         setErrors((prev) => (prev[key as FieldKey] ? { ...prev, [key]: undefined } : prev));
         setFormMessage(null);
+        // Typing again is a new registration, so the button makes one again.
+        setRegisteredAs(null);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -207,14 +217,14 @@ const AuthPage: React.FC = () => {
             await performAction(isLogin ? 'login' : 'register', {
                 username: form.username,
                 password: form.password,
-                ...(isLogin ? {} : { email: form.email }),
+                // A new account starts in the language the page is in now.
+                ...(isLogin ? {} : { email: form.email, language }),
             });
             setFormMessage({
                 tone: 'success',
-                text: isLogin
-                    ? 'Влязохте успешно!'
-                    : 'Готово! Провери имейла си — ако е нов за нас, там те чака линк за потвърждение.',
+                text: isLogin ? t('auth.signedIn') : t('auth.registered'),
             });
+            if (!isLogin) setRegisteredAs(form.username);
         } catch (err: any) {
             // The server's trouble, not the player's: down, or closed for an update.
             const trouble = troubleOf(err);
@@ -231,7 +241,7 @@ const AuthPage: React.FC = () => {
                       details: err.response.data.details,
                   })
                 : serverError;
-            setFormMessage({ tone: 'error', text: mapServerError(raw) || 'Възникна грешка. Опитайте отново.' });
+            setFormMessage({ tone: 'error', text: mapServerError(raw) || t('common.retry') });
         }
     };
 
@@ -239,12 +249,12 @@ const AuthPage: React.FC = () => {
         e.preventDefault();
 
         if (!forgotEmail) {
-            setErrors({ forgotEmail: 'Имейлът не може да бъде празен.' });
+            setErrors({ forgotEmail: t('auth.error.emailEmpty') });
             forgotRef.current?.focus();
             return;
         }
         if (!EMAIL_RE.test(forgotEmail)) {
-            setErrors({ forgotEmail: 'Невалиден имейл адрес.' });
+            setErrors({ forgotEmail: t('auth.error.emailInvalid') });
             forgotRef.current?.focus();
             return;
         }
@@ -260,7 +270,7 @@ const AuthPage: React.FC = () => {
             // addresses are registered. So neither does this message.
             setFormMessage({
                 tone: 'success',
-                text: 'Ако има профил с този имейл, изпратихме линк за нова парола.',
+                text: t('auth.forgotSent'),
             });
             setForgotEmail('');
         } catch (err: any) {
@@ -270,18 +280,14 @@ const AuthPage: React.FC = () => {
                 return;
             }
             const message: string = err.response?.data?.message ?? '';
-            setFormMessage({ tone: 'error', text: message || 'Грешка при изпращане на имейл.' });
+            setFormMessage({ tone: 'error', text: message || t('auth.forgotFailed') });
         } finally {
             setIsForgotLoading(false);
         }
     };
 
-    const title = isForgot ? 'Забравена парола' : isRegister ? 'Нов профил' : 'Вход';
-    const sub = isForgot
-        ? 'Ще ти изпратим линк за нова парола на имейла от регистрацията.'
-        : isLogin
-          ? 'С профила си в DECK.bg.'
-          : 'Един профил за всички игри.';
+    const title = t(`auth.cardTitle.${mode}`);
+    const sub = t(`auth.cardSub.${mode}`);
 
     return (
         <main className="screen screen--flow lobby lobby-auth">
@@ -290,6 +296,7 @@ const AuthPage: React.FC = () => {
             <div className={`welcome welcome--${mode}`}>
                 <header className="welcome__bar">
                     <Brand tone="felt" size="lg" />
+                    <LanguageSwitch className="welcome__lang" />
                 </header>
 
                 {/* One column beside the card on a wide screen; on a phone it
@@ -298,17 +305,16 @@ const AuthPage: React.FC = () => {
                 <div className="welcome__room">
                 <section className="welcome__pitch" aria-labelledby="welcome-title">
                     <h1 id="welcome-title" className="welcome__title">
-                        Белот, сантасе и табла онлайн
+                        {t('auth.pitchTitle')}
                     </h1>
                     <p className="welcome__lead">
-                        Играй срещу истински хора, с приятели или срещу компютъра.
-                        Всяка класирана победа вдига ранга ти.
+                        {t('auth.pitchLead')}
                     </p>
                 </section>
 
                 {/* The games themselves, lying on the cloth: what is played
                     here, shown before anyone is asked for a name. */}
-                <ul className="welcome__games" aria-label="Игрите">
+                <ul className="welcome__games" aria-label={t('auth.gamesLabel')}>
                     {GAMES.map(({ key, title, tagline, Art }) => (
                         <li key={key} className="welcome-game">
                             <span className="welcome-game__art"><Art /></span>
@@ -334,7 +340,7 @@ const AuthPage: React.FC = () => {
                         <form onSubmit={handleSubmit} noValidate className="play-card__form">
                             <Field
                                 ref={usernameRef}
-                                label="Потребителско име"
+                                label={t('auth.username')}
                                 name="username"
                                 value={form.username}
                                 onChange={onChange('username')}
@@ -343,17 +349,17 @@ const AuthPage: React.FC = () => {
                                 autoCapitalize="none"
                                 autoCorrect="off"
                                 spellCheck={false}
-                                placeholder="Потребителско име"
+                                placeholder={t('auth.username')}
                                 enterKeyHint={enterHint(0)}
                                 onKeyDown={onFieldKeyDown(0)}
-                                hint={isRegister ? '4–20 символа, латински букви и цифри.' : undefined}
+                                hint={isRegister ? t('auth.usernameHint') : undefined}
                                 required
                             />
 
                             {isRegister && (
                                 <Field
                                     ref={emailRef}
-                                    label="Имейл"
+                                    label={t('auth.email')}
                                     name="email"
                                     type="email"
                                     inputMode="email"
@@ -363,7 +369,7 @@ const AuthPage: React.FC = () => {
                                     autoComplete="email"
                                     autoCapitalize="none"
                                     placeholder="example@mail.com"
-                                    hint="Само за потвърждение и за нова парола."
+                                    hint={t('auth.emailHint')}
                                     enterKeyHint={enterHint(1)}
                                     onKeyDown={onFieldKeyDown(1)}
                                     required
@@ -372,7 +378,7 @@ const AuthPage: React.FC = () => {
 
                             <Field
                                 ref={passwordRef}
-                                label="Парола"
+                                label={t('auth.password')}
                                 name="password"
                                 type="password"
                                 value={form.password}
@@ -388,7 +394,7 @@ const AuthPage: React.FC = () => {
                             {isRegister && (
                                 <Field
                                     ref={confirmRef}
-                                    label="Повтори паролата"
+                                    label={t('auth.repeatPassword')}
                                     name="confirmPassword"
                                     type="password"
                                     value={form.confirmPassword}
@@ -403,15 +409,27 @@ const AuthPage: React.FC = () => {
 
                             {formMessage && <Note tone={formMessage.tone}>{formMessage.text}</Note>}
 
-                            <Button type="submit" variant="primary" size="lg" block loading={isLoading}>
-                                {isLogin ? 'Влез' : 'Създай профил'}
-                            </Button>
+                            {isRegister && registeredAs ? (
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    size="lg"
+                                    block
+                                    onClick={() => setMode('login')}
+                                >
+                                    {t('auth.goToSignIn')}
+                                </Button>
+                            ) : (
+                                <Button type="submit" variant="primary" size="lg" block loading={isLoading}>
+                                    {isLogin ? t('auth.signIn') : t('auth.createAccount')}
+                                </Button>
+                            )}
                         </form>
                     ) : (
                         <form onSubmit={handleForgotSubmit} noValidate className="play-card__form">
                             <Field
                                 ref={forgotRef}
-                                label="Имейл"
+                                label={t('auth.email')}
                                 name="forgotEmail"
                                 type="email"
                                 inputMode="email"
@@ -432,7 +450,7 @@ const AuthPage: React.FC = () => {
                             {formMessage && <Note tone={formMessage.tone}>{formMessage.text}</Note>}
 
                             <Button type="submit" variant="primary" size="lg" block loading={isForgotLoading}>
-                                Изпрати линк
+                                {t('auth.sendLink')}
                             </Button>
                         </form>
                     )}
@@ -440,24 +458,24 @@ const AuthPage: React.FC = () => {
                     <footer className="play-card__foot">
                         {isLogin && (
                             <button type="button" className="btn btn--link" onClick={() => setMode('forgot')}>
-                                Забравена парола?
+                                {t('auth.forgotLink')}
                             </button>
                         )}
 
                         {isForgot ? (
                             <button type="button" className="btn btn--link" onClick={() => setMode('login')}>
                                 <Icon name="arrowLeft" size={16} />
-                                Обратно към вход
+                                {t('auth.backToLogin')}
                             </button>
-                        ) : (
+                        ) : registeredAs ? null : (
                             <p className="play-card__switch">
-                                {isLogin ? 'Нямаш профил?' : 'Вече имаш профил?'}
+                                {isLogin ? t('auth.noAccount') : t('auth.haveAccount')}
                                 <button
                                     type="button"
                                     className="btn btn--link"
                                     onClick={() => setMode(isLogin ? 'register' : 'login')}
                                 >
-                                    {isLogin ? 'Създай профил' : 'Влез'}
+                                    {isLogin ? t('auth.createAccount') : t('auth.signIn')}
                                 </button>
                             </p>
                         )}
@@ -466,9 +484,9 @@ const AuthPage: React.FC = () => {
             </div>
 
                 <footer className="welcome__foot lobby-auth__legal">
-                    <Link to="/rules">Правила</Link>
-                    <Link to="/privacy">Поверителност</Link>
-                    <Link to="/delete-account">Изтриване на профил</Link>
+                    <Link to="/rules">{t('auth.legalRules')}</Link>
+                    <Link to="/privacy">{t('auth.legalPrivacy')}</Link>
+                    <Link to="/delete-account">{t('auth.legalDelete')}</Link>
                 </footer>
             </div>
 

@@ -94,3 +94,40 @@ test.describe('public screens load without throwing', () => {
         ).toBeVisible();
     });
 });
+
+test.describe('language', () => {
+    /**
+     * Bulgarian unless the visitor picks English; the pick switches the page at
+     * once, survives a reload, and goes with a registration.
+     */
+    test('the sign-in screen switches to English and stays there', async ({ page }) => {
+        await page.goto('/');
+        await expect(page.getByRole('heading', { name: 'Вход', level: 2 })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
+
+        await page.getByRole('button', { name: 'English' }).click();
+        await expect(page.getByRole('heading', { name: 'Sign in', level: 2 })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+        await page.reload();
+        await expect(page.getByRole('heading', { name: 'Sign in', level: 2 })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('a registration carries the language it was made in', async ({ page }) => {
+        let sent: unknown = null;
+        await page.route('http://localhost:8080/auth/register', async (route) => {
+            sent = route.request().postDataJSON();
+            await route.fulfill({ json: { status: 'OK', message: 'ok' } });
+        });
+        await page.goto('/');
+        await page.getByRole('button', { name: 'English' }).click();
+        await page.getByRole('button', { name: 'Create profile' }).click();
+        await page.getByLabel('Username').fill('petko91');
+        await page.getByLabel('Email').fill('petko@example.com');
+        await page.getByLabel(/^Password/).fill('secret12');
+        await page.getByLabel('Repeat the password').fill('secret12');
+        await page.getByRole('button', { name: 'Create profile' }).click();
+        await expect.poll(() => sent).toMatchObject({ username: 'petko91', language: 'en' });
+    });
+});

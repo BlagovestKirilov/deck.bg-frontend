@@ -12,6 +12,8 @@ import GameStatsCard from './GameStatsCard';
 import { belotService } from '../api/belotService';
 import { servicesService } from '../api/servicesService';
 import { BelotProfile } from '../types/belot.types';
+import LanguageSwitch from './ui/LanguageSwitch';
+import { adoptLanguage, useLanguage } from '../i18n';
 
 interface ProfilePageProps {
     username: string;
@@ -24,6 +26,7 @@ const PASSWORD_RE = /^[A-Za-z0-9!@#$%^&*()_+=\-.,?]+$/;
 
 const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const { logout } = useAuthContext();
 
     const [profile, setProfile] = useState<ProfileResponse | null>(null);
@@ -62,10 +65,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                 setIsLoading(true);
                 setError(null);
                 const data = await userService.getProfile(controller.signal);
-                if (!controller.signal.aborted) setProfile(data);
+                if (!controller.signal.aborted) {
+                    setProfile(data);
+                    adoptLanguage(data.language);
+                }
             } catch (err: any) {
                 if (!controller.signal.aborted && err.name !== 'CanceledError' && !err.message?.includes('canceled')) {
-                    setError('Неуспешно зареждане на профила.');
+                    setError(t('profile.loadFailed'));
                     console.error('Error fetching profile:', err);
                 }
             } finally {
@@ -113,8 +119,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
     const gameCards: { key: GameKey; title: string; stats: GameStats }[] =
         profile
             ? ([
-                  { key: 'SANTASE' as const, title: 'Сантасе' },
-                  { key: 'TABLA' as const, title: 'Табла' },
+                  { key: 'SANTASE' as const, title: t('games.SANTASE.title') },
+                  { key: 'TABLA' as const, title: t('games.TABLA.title') },
               ]
                   .map((game) => {
                       const stats = profile.stats?.[game.key]
@@ -153,7 +159,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                 }, 1000);
             }
         } catch (err) {
-            setResendMessage({ tone: 'error', text: 'Грешка при изпращане на имейл. Моля опитайте отново.' });
+            setResendMessage({ tone: 'error', text: t('profile.emailFailed') });
             console.error('Error resending email:', err);
         } finally {
             setIsResendingEmail(false);
@@ -166,16 +172,16 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
         const next: PasswordErrors = {};
         const { currentPassword, newPassword, confirmPassword } = passwordForm;
 
-        if (!currentPassword) next.currentPassword = 'Текущата парола не може да бъде празна.';
+        if (!currentPassword) next.currentPassword = t('profile.currentEmpty');
 
-        if (!newPassword) next.newPassword = 'Новата парола не може да бъде празна.';
+        if (!newPassword) next.newPassword = t('profile.newEmpty');
         else if (newPassword.length < 5 || newPassword.length > 50)
-            next.newPassword = 'Паролата трябва да бъде между 5 и 50 символа.';
-        else if (!PASSWORD_RE.test(newPassword)) next.newPassword = 'Паролата съдържа неразрешени символи.';
+            next.newPassword = t('password.size');
+        else if (!PASSWORD_RE.test(newPassword)) next.newPassword = t('password.chars');
         else if (newPassword === currentPassword)
-            next.newPassword = 'Новата парола трябва да е различна от текущата.';
+            next.newPassword = t('profile.sameAsCurrent');
 
-        if (newPassword && newPassword !== confirmPassword) next.confirmPassword = 'Паролите не съвпадат!';
+        if (newPassword && newPassword !== confirmPassword) next.confirmPassword = t('password.mismatch');
 
         return next;
     };
@@ -215,7 +221,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                 setPasswordBanner({ tone: 'error', text: result.message });
             }
         } catch (err) {
-            setPasswordBanner({ tone: 'error', text: 'Грешка при промяна на паролата. Моля опитайте отново.' });
+            setPasswordBanner({ tone: 'error', text: t('profile.passwordFailed') });
             console.error('Error changing password:', err);
         } finally {
             setIsChangingPassword(false);
@@ -233,17 +239,17 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
 
     const handleDeleteAccount = async () => {
         if (!deletePassword) {
-            setDeleteError('Паролата не може да бъде празна.');
+            setDeleteError(t('password.empty'));
             deletePwRef.current?.focus();
             return;
         }
         if (deletePassword.length < 5 || deletePassword.length > 50) {
-            setDeleteError('Паролата трябва да бъде между 5 и 50 символа.');
+            setDeleteError(t('password.size'));
             deletePwRef.current?.focus();
             return;
         }
         if (!PASSWORD_RE.test(deletePassword)) {
-            setDeleteError('Паролата съдържа неразрешени символи.');
+            setDeleteError(t('password.chars'));
             deletePwRef.current?.focus();
             return;
         }
@@ -260,7 +266,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                 setDeleteError(result.message);
             }
         } catch (err) {
-            setDeleteError('Грешка при изтриване на акаунта. Моля опитайте отново.');
+            setDeleteError(t('profile.deleteFailed'));
             console.error('Error deleting account:', err);
         } finally {
             setIsDeletingAccount(false);
@@ -271,7 +277,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
 
     return (
         <>
-            <Modal title="Профил" width="wide" onClose={onClose}>
+            <Modal title={t('profile.title')} width="wide" onClose={onClose}>
                 {isLoading ? (
                     <div className="lobby profile">
                         {/* Skeletons reserve the real layout so nothing jumps when data lands */}
@@ -285,7 +291,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                             <div className="skeleton" style={{ height: 156 }} />
                             <div className="skeleton" style={{ height: 156 }} />
                         </div>
-                        <span className="sr-only">Зареждане на профила…</span>
+                        <span className="sr-only">{t('profile.loading')}</span>
                     </div>
                 ) : error ? (
                     <Note tone="error">{error}</Note>
@@ -305,7 +311,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                                         }`}
                                     >
                                         <Icon name={profile.isEmailConfirmed ? 'checkCircle' : 'xCircle'} size={15} />
-                                        {profile.isEmailConfirmed ? 'Имейлът е потвърден' : 'Имейлът не е потвърден'}
+                                        {profile.isEmailConfirmed ? t('profile.emailConfirmed') : t('profile.emailNotConfirmed')}
                                     </span>
 
                                     {!profile.isEmailConfirmed && !emailSent && (
@@ -315,7 +321,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                                             disabled={isResendingEmail}
                                             onClick={handleResendEmail}
                                         >
-                                            {isResendingEmail ? 'Изпращане…' : 'Изпрати имейл за потвърждение'}
+                                            {isResendingEmail ? t('profile.sending') : t('profile.sendConfirmation')}
                                         </button>
                                     )}
                                 </p>
@@ -330,12 +336,19 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                             {gameCards.map((game) => (
                                 <GameStatsCard key={game.key} title={game.title} stats={game.stats} />
                             ))}
-                            {belot && <GameStatsCard title="Белот" stats={belot} />}
+                            {belot && <GameStatsCard title={t('games.BELOT.title')} stats={belot} />}
+                        </div>
+
+                        {/* Kept on the account: another device and the emails
+                            follow it. */}
+                        <div className="profile__lang">
+                            <LanguageSwitch variant="full" />
+                            <p className="profile__lang-hint">{t('profile.languageHint')}</p>
                         </div>
 
                         <div className="profile__actions">
                             <Button variant="secondary" icon="lock" onClick={openPasswordChange}>
-                                Промени парола
+                                {t('profile.changePassword')}
                             </Button>
 
                             <button
@@ -347,7 +360,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                                     setShowDeleteConfirm(true);
                                 }}
                             >
-                                Изтрий акаунт
+                                {t('profile.deleteAccount')}
                             </button>
                         </div>
                     </div>
@@ -357,7 +370,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
             {/* ---- change password ---- */}
             {showPasswordChange && (
                 <Modal
-                    title="Промяна на парола"
+                    title={t('profile.passwordTitle')}
                     onClose={() => setShowPasswordChange(false)}
                     width="narrow"
                     dismissOnScrim={false}
@@ -365,7 +378,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                     <form onSubmit={handleChangePassword} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
                         <Field
                             ref={currentPwRef}
-                            label="Текуща парола"
+                            label={t('profile.currentPassword')}
                             name="currentPassword"
                             type="password"
                             autoComplete="current-password"
@@ -377,20 +390,20 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                         />
                         <Field
                             ref={newPwRef}
-                            label="Нова парола"
+                            label={t('profile.newPassword')}
                             name="newPassword"
                             type="password"
                             autoComplete="new-password"
                             value={passwordForm.newPassword}
                             onChange={onPasswordChange('newPassword')}
                             error={passwordErrors.newPassword}
-                            hint="5–50 символа, латиница и цифри."
+                            hint={t('profile.newPasswordHint')}
                             placeholder="••••••••"
                             required
                         />
                         <Field
                             ref={confirmPwRef}
-                            label="Потвърди новата парола"
+                            label={t('profile.confirmPassword')}
                             name="confirmPassword"
                             type="password"
                             autoComplete="new-password"
@@ -404,7 +417,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                         {passwordBanner && <Note tone={passwordBanner.tone}>{passwordBanner.text}</Note>}
 
                         <Button type="submit" variant="primary" block loading={isChangingPassword}>
-                            Промени парола
+                            {t('profile.changePassword')}
                         </Button>
                     </form>
                 </Modal>
@@ -413,7 +426,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
             {/* ---- delete account confirmation ---- */}
             {showDeleteConfirm && (
                 <Modal
-                    title="Изтриване на акаунт"
+                    title={t('profile.deleteTitle')}
                     tone="danger"
                     width="narrow"
                     onClose={() => setShowDeleteConfirm(false)}
@@ -421,27 +434,26 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                     actions={
                         <>
                             <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>
-                                Отказ
+                                {t('common.cancel')}
                             </Button>
                             <Button variant="danger" loading={isDeletingAccount} onClick={handleDeleteAccount}>
-                                Изтрий акаунт
+                                {t('profile.deleteAccount')}
                             </Button>
                         </>
                     }
                 >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
                         <Note tone="warning">
-                            Това действие е необратимо. Всички ваши данни — статистика, ранг и история на игрите — ще
-                            бъдат премахнати завинаги.
+                            {t('profile.deleteWarning')}
                         </Note>
 
                         <p style={{ color: 'var(--text-2)', fontSize: 'var(--fs-sm)' }}>
-                            За да продължите, въведете паролата си. Ще получите имейл за потвърждение на изтриването.
+                            {t('profile.deleteText')}
                         </p>
 
                         <Field
                             ref={deletePwRef}
-                            label="Парола"
+                            label={t('auth.password')}
                             type="password"
                             autoComplete="current-password"
                             value={deletePassword}
@@ -460,7 +472,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
             {/* ---- deletion email sent ---- */}
             {showDeleteSuccess && (
                 <Modal
-                    title="Имейл изпратен"
+                    title={t('profile.deleteSentTitle')}
                     width="narrow"
                     dismissOnScrim={false}
                     actions={
@@ -472,7 +484,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                                 navigate('/');
                             }}
                         >
-                            Разбрах
+                            {t('common.gotIt')}
                         </Button>
                     }
                 >
@@ -481,8 +493,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                             <Icon name="mail" size="48%" />
                         </span>
                         <p style={{ color: 'var(--text-2)' }}>
-                            Изпратихме ви имейл за потвърждение на изтриването на акаунта. Моля, проверете пощата си и
-                            следвайте инструкциите.
+                            {t('profile.deleteSentText')}
                         </p>
                     </div>
                 </Modal>

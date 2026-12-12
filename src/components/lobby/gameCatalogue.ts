@@ -1,6 +1,7 @@
 import React from 'react';
 import { GameKey } from '../../types/user.types';
 import { BelotArt, SantaseArt, TablaArt } from './GameArt';
+import { t } from '../../i18n';
 
 /** The games, as the hub and the admin page draw them: name, rule, picture, way in. */
 export interface GameCard {
@@ -13,25 +14,30 @@ export interface GameCard {
     path: string;
 }
 
+/**
+ * Title and tagline are read from the language files each time they are drawn
+ * (getters), so every screen that lists the games follows the language without
+ * a second list per language.
+ */
 export const GAMES: GameCard[] = [
     {
         key: 'BELOT',
-        title: 'Белот',
-        tagline: 'Двама срещу двама, до 151',
+        get title() { return t('games.BELOT.title'); },
+        get tagline() { return t('games.BELOT.tagline'); },
         Art: BelotArt,
         path: '/play/belot',
     },
     {
         key: 'SANTASE',
-        title: 'Сантасе',
-        tagline: 'Първият до 66 точки печели',
+        get title() { return t('games.SANTASE.title'); },
+        get tagline() { return t('games.SANTASE.tagline'); },
         Art: SantaseArt,
         path: '/play/santase',
     },
     {
         key: 'TABLA',
-        title: 'Табла',
-        tagline: 'Изведи всички пулове пръв',
+        get title() { return t('games.TABLA.title'); },
+        get tagline() { return t('games.TABLA.tagline'); },
         Art: TablaArt,
         path: '/play/tabla',
     },

@@ -28,4 +28,7 @@ export interface ProfileResponse {
 
     /** USER or ADMIN. Absent on older servers, which have no admins. */
     role?: 'USER' | 'ADMIN';
+
+    /** The language this account reads the site in. Absent on older servers. */
+    language?: 'bg' | 'en';
 }

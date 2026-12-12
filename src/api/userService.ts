@@ -1,5 +1,6 @@
 import apiClient from './apiClient';
 import {ProfileResponse} from '../types/user.types';
+import {t} from '../i18n';
 
 export const userService = {
     getProfile: async (signal?: AbortSignal): Promise<ProfileResponse> => {
@@ -9,10 +10,10 @@ export const userService = {
     resendEmail: async (): Promise<{ success: boolean; message: string }> => {
         try {
             await apiClient.post('/user/confirm-email');
-            return { success: true, message: 'Имейлът е изпратен успешно!' };
+            return { success: true, message: t('profile.emailSent') };
         } catch (error: any) {
             if (error.response?.status === 400) {
-                return { success: false, message: 'Имейлът вече е потвърден.' };
+                return { success: false, message: t('profile.alreadyConfirmed') };
             }
             throw error;
         }
@@ -25,14 +26,14 @@ export const userService = {
             // one included: the answer carries the pair that replaces it.
             if (data && data.token) localStorage.setItem('token', data.token);
             if (data && data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
-            return { success: true, message: 'Паролата е променена успешно!' };
+            return { success: true, message: t('profile.passwordChanged') };
         } catch (error: any) {
             if (error.response?.status === 400) {
                 const errorMessage = error.response?.data?.message || '';
                 if (errorMessage === 'Username or password is incorrect.') {
-                    return { success: false, message: 'Текущата парола е неправилна.' };
+                    return { success: false, message: t('profile.currentWrong') };
                 }
-                return { success: false, message: 'Неуспешна промяна на паролата.' };
+                return { success: false, message: t('profile.passwordNotChanged') };
             }
             throw error;
         }
@@ -54,10 +55,10 @@ export const userService = {
     sendUserDeletionEmail: async (password: string): Promise<{ success: boolean; message: string }> => {
         try {
             await apiClient.post('/user/delete-user', { password });
-            return { success: true, message: 'Имейл за изтриване на акаунта е изпратен успешно!' };
+            return { success: true, message: t('profile.deleteEmailSent') };
         } catch (error: any) {
             if (error.response?.status === 400) {
-                return { success: false, message: 'Грешна парола.' };
+                return { success: false, message: t('profile.wrongPassword') };
             }
             throw error;
         }
