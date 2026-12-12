@@ -21,17 +21,21 @@ interface Props {
  * red an error would wear — the only difference is which number is larger.
  */
 const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
-    const won = state.winnerTeam === ourTeam;
+    const you = state.seats.find((seat) => seat.seat === state.yourSeat)?.username ?? null;
+    // A table someone never came to is won by everyone who did come — your
+    // partner staying away is not held against you.
+    const won = state.forfeit === 'NO_SHOW'
+        ? cameToNoShow(state, you)
+        : state.winnerTeam === ourTeam;
     const ours = ourTeam === 'NORTH_SOUTH' ? state.northSouthScore : state.eastWestScore;
     const theirs = ourTeam === 'NORTH_SOUTH' ? state.eastWestScore : state.northSouthScore;
 
-    const you = state.seats.find((seat) => seat.seat === state.yourSeat)?.username ?? null;
     // Your partner gave the game away: the table is lost, but your record takes
     // it as a win, so "you lost" over "it counts as a win" would contradict
     // itself. The heading says only that it is over.
     const partnerGaveUp = !won && !!state.forfeit && !!state.forfeitedBy && state.forfeitedBy !== you;
     // Someone did not come to the table: the game ended before the first
-    // cut, so it has no score, and only the pair that was all there won it.
+    // cut, so it has no score, and everyone who came won it.
     const noShow = state.forfeit === 'NO_SHOW' ? noShowSaid(state, you, won) : null;
     const verdict = noShow ? noShow.verdict
         : won ? 'Спечелихте' : partnerGaveUp ? 'Играта приключи' : 'Загубихте';
@@ -122,28 +126,35 @@ function versusLine(us: string[], them: string[], you: string | null, won: boole
  * come and their partner - is given nothing. With someone missing from both
  * pairs, nobody won.
  */
+function absentOf(state: BelotState): string[] {
+    return state.noShow ?? (state.forfeitedBy ? [state.forfeitedBy] : []);
+}
+
+/** You were at the table when the others were waited for, and someone was not. */
+function cameToNoShow(state: BelotState, you: string | null): boolean {
+    const absent = absentOf(state);
+    return !!you && absent.length > 0 && !absent.includes(you);
+}
+
 function noShowSaid(state: BelotState, you: string | null, won: boolean): { verdict: string; reason: string } {
-    const absent = state.noShow ?? (state.forfeitedBy ? [state.forfeitedBy] : []);
+    const absent = absentOf(state);
     const others = absent.filter((name) => name !== you);
     const who = others.join(' и ');
     const came = others.length === 1 ? 'не влезе' : 'не влязоха';
+    const yourSeat = state.seats.find((seat) => seat.seat === state.yourSeat);
+    const partnerMissing = !!yourSeat && state.seats.some((seat) =>
+        seat.team === yourSeat.team && seat.username !== you && absent.includes(seat.username));
 
-    if (won) {
-        return {
-            verdict: 'Спечелихте',
-            reason: `${who} ${came} в играта — победата е ваша.`,
-        };
+    if (won && partnerMissing) {
+        return { verdict: 'Победа', reason: `${who} ${came} в играта — победата ти се брои.` };
     }
-    if (!state.winnerTeam) {
-        return {
-            verdict: 'Играта е отменена',
-            reason: 'Не всички влязоха в играта навреме. Не се брои за никого.',
-        };
+    if (won) {
+        return { verdict: 'Спечелихте', reason: `${who} ${came} в играта — победата е ваша.` };
     }
     if (you && absent.includes(you)) {
         return { verdict: 'Играта приключи', reason: 'Не влезе в играта навреме. Не ти се брои загуба.' };
     }
-    return { verdict: 'Играта приключи', reason: `${who} ${came} в играта навреме. Не ти се брои загуба.` };
+    return { verdict: 'Играта е отменена', reason: 'Никой не влезе в играта навреме. Не се брои за никого.' };
 }
 
 /**

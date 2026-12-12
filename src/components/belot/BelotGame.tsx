@@ -623,7 +623,7 @@ const BelotGame: React.FC = () => {
                 <MatchIntro
                     line="Играта започва"
                     waitingLine="Чакаме играчите…"
-                    waitingNote="Ако някой не влезе до 10 секунди, двойката му губи играта."
+                    waitingNote="Ако някой не влезе до 10 секунди, печелят всички, които са влезли."
                     starting={!!state.starting}
                     connected={isConnected}
                     onReady={belotService.ready}
