@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { BelotDealRow, BelotState, BelotTeam } from '../../types/belot.types';
-import { ContractMark } from './ContractMark';
+import { ContractMark, contractWord } from './ContractMark';
+import { t } from '../../i18n';
 
 /** How long the count stays up before the table carries on without it. */
 const SHOWN_FOR_SECONDS = 8;
@@ -10,14 +11,7 @@ const SHOWN_FOR_SECONDS = 8;
 /** What капо adds, on top of the cards (the backend's `CardPoints.CAPOT`). */
 const CAPOT_POINTS = 90;
 
-const CALL_WORD: Record<BelotDealRow['contract'], string> = {
-    CLUBS: 'СПАТИЯ',
-    DIAMONDS: 'КАРО',
-    HEARTS: 'КУПА',
-    SPADES: 'ПИКА',
-    NO_TRUMPS: 'БЕЗ КОЗ',
-    ALL_TRUMPS: 'ВСИЧКО КОЗ',
-};
+
 
 interface Props {
     row: BelotDealRow;
@@ -86,13 +80,13 @@ const BelotHandResult: React.FC<Props> = ({ row, state, ourTeam, onClose }) => {
 
     return (
         <Modal
-            label="Резултат от ръката"
+            label={t('belot.handResult')}
             closeButton={false}
             initialFocus="dialog"
             width="narrow"
             className="hand-result"
             onClose={onClose}
-            actions={<Button variant="ghost" onClick={onClose}>Продължи</Button>}
+            actions={<Button variant="ghost" onClick={onClose}>{t('game.continue')}</Button>}
         >
             <div className="hand-result__body">
                 {/* The call as it was made at the table: the same white
@@ -100,38 +94,38 @@ const BelotHandResult: React.FC<Props> = ({ row, state, ourTeam, onClose }) => {
                 <p className="hand-result__called">
                     <span className="belot__said hand-result__contract">
                         <ContractMark contract={row.contract} />
-                        {CALL_WORD[row.contract]}
+                        {contractWord(row.contract).toUpperCase()}
                     </span>
                     {row.doubling !== 'NONE' && (
                         <span className={`belot__said belot__said--${row.doubling.toLowerCase()}`}>
-                            {row.doubling === 'CONTRA' ? 'Контра' : 'Реконтра'}
+                            {row.doubling === 'CONTRA' ? t('belot.contraCall') : t('belot.recontraCall')}
                         </span>
                     )}
-                    {declarer && <span className="hand-result__by">от {declarer}</span>}
+                    {declarer && <span className="hand-result__by">{t('belot.by', { name: declarer })}</span>}
                 </p>
 
                 <div className="hand-result__grid">
                     <span aria-hidden="true" />
-                    <span className="hand-result__head">ние</span>
-                    <span className="hand-result__head hand-result__head--theirs">вие</span>
+                    <span className="hand-result__head">{t('belot.we')}</span>
+                    <span className="hand-result__head hand-result__head--theirs">{t('belot.you')}</span>
 
-                    <span className="hand-result__label">Обявявания</span>
+                    <span className="hand-result__label">{t('belot.declarations')}</span>
                     <span className="hand-result__cell">{ours.announced}</span>
                     <span className="hand-result__cell hand-result__cell--theirs">{theirs.announced}</span>
 
-                    <span className="hand-result__label">От ръце</span>
+                    <span className="hand-result__label">{t('belot.fromHands')}</span>
                     <span className="hand-result__cell">{ours.tricks}</span>
                     <span className="hand-result__cell hand-result__cell--theirs">{theirs.tricks}</span>
 
                     {row.capotBy && (
                         <>
-                            <span className="hand-result__label">Бонус капо</span>
+                            <span className="hand-result__label">{t('belot.capot')}</span>
                             <span className="hand-result__cell">{ours.capot}</span>
                             <span className="hand-result__cell hand-result__cell--theirs">{theirs.capot}</span>
                         </>
                     )}
 
-                    <span className="hand-result__label">Общо</span>
+                    <span className="hand-result__label">{t('belot.total')}</span>
                     <span className="hand-result__cell">{ours.total}</span>
                     <span className="hand-result__cell hand-result__cell--theirs">{theirs.total}</span>
 
@@ -140,7 +134,7 @@ const BelotHandResult: React.FC<Props> = ({ row, state, ourTeam, onClose }) => {
                         would be larger than the count above it with no reason. */}
                     {carriedIn > 0 && (
                         <>
-                            <span className="hand-result__label">Висящи</span>
+                            <span className="hand-result__label">{t('belot.hangingLabel')}</span>
                             <span className="hand-result__cell">{ours.carried}</span>
                             <span className="hand-result__cell hand-result__cell--theirs">
                                 {theirs.carried}
@@ -152,15 +146,15 @@ const BelotHandResult: React.FC<Props> = ({ row, state, ourTeam, onClose }) => {
                         the one set large and ruled off from the working above —
                         one rule across the whole width, not one per column. */}
                     <span className="hand-result__rule" aria-hidden="true" />
-                    <span className="hand-result__label hand-result__label--written">Записват се</span>
+                    <span className="hand-result__label hand-result__label--written">{t('belot.written')}</span>
                     <span className="hand-result__cell hand-result__cell--written">{ours.written}</span>
                     <span className="hand-result__cell hand-result__cell--written hand-result__cell--theirs">
                         {theirs.written}
                     </span>
                 </div>
 
-                {inside && <p className="hand-result__outcome">ВЪТРЕ</p>}
-                {hanging && <p className="hand-result__outcome hand-result__outcome--hanging">ВИСИ</p>}
+                {inside && <p className="hand-result__outcome">{t('belot.insideBig')}</p>}
+                {hanging && <p className="hand-result__outcome hand-result__outcome--hanging">{t('belot.hangsBig')}</p>}
                 {/* The time left as a fuse rather than a number: it is read at
                     a glance, and a ticking figure pulled the eye off the count. */}
                 <span
@@ -168,7 +162,7 @@ const BelotHandResult: React.FC<Props> = ({ row, state, ourTeam, onClose }) => {
                     style={{ '--shown-for': `${SHOWN_FOR_SECONDS}s` } as React.CSSProperties}
                     aria-hidden="true"
                 />
-                <p className="sr-only" aria-live="off">Следващата ръка след {left} секунди</p>
+                <p className="sr-only" aria-live="off">{t('belot.nextIn', { n: left })}</p>
             </div>
         </Modal>
     );

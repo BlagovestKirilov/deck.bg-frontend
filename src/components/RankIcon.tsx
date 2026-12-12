@@ -1,17 +1,10 @@
 import React from 'react';
 import { Rank } from '../types/user.types';
+import { t } from '../i18n';
 
 export const getRankLabel = (rank: Rank) => {
-  const map: Record<Rank, string> = {
-    UNRANKED: 'Без ранг',
-    BRONZE: 'БРОНЗ',
-    SILVER: 'СРЕБРО',
-    GOLD: 'ЗЛАТО',
-    PLATINUM: 'ПЛАТИНА',
-    DIAMOND: 'ДИАМАНТ',
-    LEGEND: 'ЛЕГЕНДА',
-  };
-  return map[rank] ?? String(rank).toLowerCase();
+  if (rank === 'UNRANKED') return t('ranks.UNRANKED');
+  return rank in RANK_IMAGES ? t(`ranks.${rank}`).toUpperCase() : String(rank).toLowerCase();
 };
 
 const RANK_IMAGES: Record<Rank, string> = {

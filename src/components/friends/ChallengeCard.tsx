@@ -6,6 +6,8 @@ import { Friends } from '../../hooks/useFriends';
 import { ChallengeView } from '../../types/friends.types';
 import { GAMES } from '../lobby/gameCatalogue';
 import { CountdownRing, useSecondsLeft } from './countdown';
+import { t, tc } from '../../i18n';
+import { Rich } from '../ui/Rich';
 
 const titleOf = (key: string) => GAMES.find((game) => game.key === key)?.title ?? key;
 
@@ -38,14 +40,14 @@ const Incoming: React.FC<{ challenge: ChallengeView; friends: Friends }> = ({ ch
 
     return (
         <Modal
-            title="Покана за игра"
+            title={t('challenge.title')}
             width="narrow"
             className="lobby sheet challenge"
             dismissOnScrim={false}
             onClose={decline}
             actions={
                 <>
-                    <Button variant="ghost" disabled={busy} onClick={decline}>Откажи</Button>
+                    <Button variant="ghost" disabled={busy} onClick={decline}>{t('friends.decline')}</Button>
                     <Button
                         variant="primary"
                         loading={busy}
@@ -58,17 +60,17 @@ const Incoming: React.FC<{ challenge: ChallengeView; friends: Friends }> = ({ ch
                             }
                         }}
                     >
-                        Играй
+                        {t('challenge.play')}
                     </Button>
                 </>
             }
         >
             <div className="challenge__body">
                 <p className="challenge__line">
-                    <strong>{challenge.from}</strong> те кани на {game}.
+                    <Rich text={t('challenge.invitesYou', { from: challenge.from, game })} />
                 </p>
-                <p className="challenge__note">Приятелска игра: не влияе на ранга.</p>
-                <div className="challenge__clock" role="timer" aria-label={`Остават ${seconds} секунди`}>
+                <p className="challenge__note">{t('challenge.friendly')}</p>
+                <div className="challenge__clock" role="timer" aria-label={tc('common.secondsLeft', seconds)}>
                     <span className="challenge__fuse" style={{ transform: `scaleX(${seconds / 60})` }} />
                 </div>
                 {error && <p className="friends__error" role="alert">{error}</p>}
@@ -87,12 +89,12 @@ const Outgoing: React.FC<{ challenge: ChallengeView; friends: Friends }> = ({ ch
         <div className="challenge-bar" role="status" aria-live="polite">
             <CountdownRing seconds={seconds} total={ANSWER_SECONDS} />
             <span className="challenge-bar__text">
-                <span className="challenge-bar__who">Чакаме <strong>{challenge.to}</strong></span>
-                <span className="challenge-bar__what">Покана за {titleOf(challenge.game)}</span>
+                <span className="challenge-bar__who"><Rich text={t('challenge.waiting', { to: challenge.to })} /></span>
+                <span className="challenge-bar__what">{t('challenge.inviteTo', { game: titleOf(challenge.game) })}</span>
             </span>
             <Button size="sm" variant="ghost"
                     onClick={() => void friends.act(() => friendService.cancelChallenge(challenge.id))}>
-                Оттегли
+                {t('friends.withdraw')}
             </Button>
         </div>
     );

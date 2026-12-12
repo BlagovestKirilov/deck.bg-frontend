@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import StatusScreen from './ui/StatusScreen';
+import { t } from '../i18n';
 
 const ConfirmationInvalid: React.FC = () => {
     const navigate = useNavigate();
@@ -9,9 +10,9 @@ const ConfirmationInvalid: React.FC = () => {
         <StatusScreen
             tone="error"
             icon="xCircle"
-            title="Невалиден линк"
-            message="Линкът е невалиден или е изтекъл."
-            actionLabel="Към сайта"
+            title={t('account.invalidTitle')}
+            message={t('account.invalidMessage')}
+            actionLabel={t('account.toSite')}
             onAction={() => navigate('/')}
         />
     );

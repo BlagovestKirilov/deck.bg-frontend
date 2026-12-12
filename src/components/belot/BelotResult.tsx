@@ -2,6 +2,7 @@ import React from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { BelotState, BelotTeam } from '../../types/belot.types';
+import { t, tc } from '../../i18n';
 
 interface Props {
     state: BelotState;
@@ -38,7 +39,7 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
     // cut, so it has no score, and everyone who came won it.
     const noShow = state.forfeit === 'NO_SHOW' ? noShowSaid(state, you, won) : null;
     const verdict = noShow ? noShow.verdict
-        : won ? 'Спечелихте' : partnerGaveUp ? 'Играта приключи' : 'Загубихте';
+        : won ? t('belot.won') : partnerGaveUp ? t('belot.over') : t('belot.lost');
     const reason = noShow ? noShow.reason : forfeitReason(state, you, won);
 
     // Who sat on each side, you first on yours: the game was played against
@@ -64,11 +65,11 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
                 // Another game here means the open queue, among strangers: a
                 // table of friends is gathered again from the friends list.
                 state.friendly ? (
-                    <Button variant={won ? 'gold' : 'secondary'} onClick={onLeave}>Към игрите</Button>
+                    <Button variant={won ? 'gold' : 'secondary'} onClick={onLeave}>{t('belot.toGames')}</Button>
                 ) : (
                     <>
-                        <Button variant="ghost" onClick={onLeave}>Към игрите</Button>
-                        <Button variant={won ? 'gold' : 'secondary'} onClick={onAgain}>Още една</Button>
+                        <Button variant="ghost" onClick={onLeave}>{t('belot.toGames')}</Button>
+                        <Button variant={won ? 'gold' : 'secondary'} onClick={onAgain}>{t('belot.again')}</Button>
                     </>
                 )
             }
@@ -79,8 +80,8 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
             {state.friendly && (
                 <p className="game-result__reason">
                     {state.seats.some((seat) => seat.bot)
-                        ? 'Игра с компютър на масата: не влияе на ранга.'
-                        : 'Приятелска игра: не влияе на ранга.'}
+                        ? t('belot.botTable')
+                        : t('belot.friendly')}
                 </p>
             )}
             {/* The two columns of the sheet, closed: the last thing a player
@@ -113,11 +114,12 @@ const Names: React.FC<{ names: string[] }> = ({ names }) => (
  * the side whose result this is.
  */
 function versusLine(us: string[], them: string[], you: string | null, won: boolean): string {
-    const theirs = them.join(' и ');
-    const partner = us.filter((name) => name !== you).join(' и ');
-    const ours = you ? `Ти и ${partner}` : us.join(' и ');
-    if (you) return won ? `${ours} победихте ${theirs}` : `${ours} загубихте от ${theirs}`;
-    return won ? `${ours} победиха ${theirs}` : `${ours} загубиха от ${theirs}`;
+    const and = t('belot.and');
+    const theirs = them.join(and);
+    const partner = us.filter((name) => name !== you).join(and);
+    const ours = you ? t('belot.youAnd', { partner }) : us.join(and);
+    if (you) return won ? t('belot.weBeat', { ours, theirs }) : t('belot.weLost', { ours, theirs });
+    return won ? t('belot.theyBeat', { ours, theirs }) : t('belot.theyLost', { ours, theirs });
 }
 
 /**
@@ -139,22 +141,21 @@ function cameToNoShow(state: BelotState, you: string | null): boolean {
 function noShowSaid(state: BelotState, you: string | null, won: boolean): { verdict: string; reason: string } {
     const absent = absentOf(state);
     const others = absent.filter((name) => name !== you);
-    const who = others.join(' и ');
-    const came = others.length === 1 ? 'не влезе' : 'не влязоха';
+    const who = others.join(t('belot.and'));
     const yourSeat = state.seats.find((seat) => seat.seat === state.yourSeat);
     const partnerMissing = !!yourSeat && state.seats.some((seat) =>
         seat.team === yourSeat.team && seat.username !== you && absent.includes(seat.username));
 
     if (won && partnerMissing) {
-        return { verdict: 'Победа', reason: `${who} ${came} в играта — победата ти се брои.` };
+        return { verdict: t('belot.win'), reason: tc('belot.noShowWinMine', others.length, { who }) };
     }
     if (won) {
-        return { verdict: 'Спечелихте', reason: `${who} ${came} в играта — победата е ваша.` };
+        return { verdict: t('belot.won'), reason: tc('belot.noShowWin', others.length, { who }) };
     }
     if (you && absent.includes(you)) {
-        return { verdict: 'Играта приключи', reason: 'Не влезе в играта навреме. Не ти се брои загуба.' };
+        return { verdict: t('belot.over'), reason: t('belot.noShowYou') };
     }
-    return { verdict: 'Играта е отменена', reason: 'Никой не влезе в играта навреме. Не се брои за никого.' };
+    return { verdict: t('belot.cancelled'), reason: t('belot.noShowNobody') };
 }
 
 /**
@@ -171,18 +172,18 @@ function forfeitReason(state: BelotState, you: string | null, won: boolean): str
 
     if (who === you) {
         const told = ranOut
-            ? 'Времето ти изтече три пъти и играта отиде при другите двама.'
-            : 'Предаде играта и тя отиде при другите двама.';
-        return state.friendly ? told : `${told} Загубата ти тежи двойно за ранга.`;
+            ? t('belot.youRanOut')
+            : t('belot.youGaveUp');
+        return state.friendly ? told : told + t('belot.doubleLoss');
     }
-    const what = ranOut ? `${who} не игра три пъти` : `${who} се предаде`;
+    const what = ranOut ? t('belot.theyRanOut', { who }) : t('belot.theyGaveUp', { who });
     // A friendly table keeps no record, so there is no win to be given.
-    if (state.friendly) return won ? `${what} — играта е ваша.` : `${what}.`;
+    if (state.friendly) return won ? t('belot.yours', { what }) : t('belot.plain', { what });
     // Their partner is told the one thing that matters to them: it does not
     // count against them, their record takes it as a win.
     return won
-        ? `${what} — играта е ваша.`
-        : `${what}. За теб играта се брои за победа.`;
+        ? t('belot.yours', { what })
+        : t('belot.countsWin', { what });
 }
 
 export default BelotResult;

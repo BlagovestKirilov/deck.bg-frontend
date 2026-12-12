@@ -7,17 +7,18 @@ import Button from '../ui/Button';
 import Icon from '../ui/Icon';
 import Note from '../ui/Note';
 import ConfirmChange, { PendingChange } from './ConfirmChange';
+import { language, t, tc } from '../../i18n';
 
 /** How often the count is asked for: often while it is being waited on. */
 const WATCHING_MS = 3000;
 const IDLE_MS = 15000;
 
 function gamesWord(count: number): string {
-    return count === 1 ? 'игра се играе' : 'игри се играят';
+    return tc('admin.gamesPlaying', count);
 }
 
 function timeOf(iso: string): string {
-    return new Date(iso).toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleTimeString(language() === 'en' ? 'en-GB' : 'bg-BG', { hour: '2-digit', minute: '2-digit' });
 }
 
 type Step = 'close' | 'wait' | 'deploy' | 'open';
@@ -32,27 +33,26 @@ function stepOf(status: MaintenanceStatus): Step {
     return status.playing > 0 ? 'wait' : 'deploy';
 }
 
-const STEPS: { key: Step; title: string; text: string }[] = [
+const STEPS: { key: Step; readonly title: string; readonly text: string }[] = [
     {
         key: 'close',
-        title: 'Затвори сайта',
-        text: 'Всички освен админите виждат екрана за профилактика. Започнатите игри се доиграват, после и '
-            + 'техните играчи го виждат. Ти влизаш през deck.bg/admin.',
+        get title() { return t('admin.step.close'); },
+        get text() { return t('admin.stepText.close'); },
     },
     {
         key: 'wait',
-        title: 'Изчакай започнатите игри',
-        text: 'Числото горе пада само, докато игрите свършват. Обикновено до 20 минути.',
+        get title() { return t('admin.step.wait'); },
+        get text() { return t('admin.stepText.wait'); },
     },
     {
         key: 'deploy',
-        title: 'Пусни обновяването',
-        text: 'В GitHub, Actions: първо бекенда, после фронтенда. Сайтът остава затворен и след рестарта.',
+        get title() { return t('admin.step.deploy'); },
+        get text() { return t('admin.stepText.deploy'); },
     },
     {
         key: 'open',
-        title: 'Отвори сайта',
-        text: 'Когато обновяването е готово и си проверил, че всичко работи. Дотогава никой друг не влиза.',
+        get title() { return t('admin.step.open'); },
+        get text() { return t('admin.stepText.open'); },
     },
 ];
 
@@ -78,7 +78,7 @@ const AdminUpdate: React.FC = () => {
             })
             .catch((error) => {
                 if (signal?.aborted || isSessionExpired(error)) return;
-                setFailed('Броят на игрите не се зареди. Опитва се отново.');
+                setFailed(t('admin.countFailed'));
             });
     }, []);
 
@@ -103,24 +103,23 @@ const AdminUpdate: React.FC = () => {
                 setFailed(null);
             })
             .catch(() => setFailed(next
-                ? 'Сайтът не е затворен. Опитай отново.'
-                : 'Сайтът не е отворен. Опитай отново.'))
+                ? t('admin.notClosed')
+                : t('admin.notOpened')))
             .finally(() => setBusy(false));
     };
 
     const ask = (next: boolean) => setPending(next
         ? {
-            title: 'Затвори сайта?',
-            text: 'Всички освен админите ще виждат екрана за профилактика, докато не го отвориш отново - и след '
-                + 'рестарт. Започнатите игри се доиграват.',
-            confirmLabel: 'Затвори сайта',
+            title: t('admin.closeAsk'),
+            text: t('admin.closeText'),
+            confirmLabel: t('admin.step.close'),
             danger: true,
             run: () => save(true),
         }
         : {
-            title: 'Отвори сайта?',
-            text: 'Играчите отново могат да влизат, да се регистрират и да започват игри.',
-            confirmLabel: 'Отвори сайта',
+            title: t('admin.openAsk'),
+            text: t('admin.openText'),
+            confirmLabel: t('admin.step.open'),
             run: () => save(false),
         });
 
@@ -138,23 +137,23 @@ const AdminUpdate: React.FC = () => {
                 <div className="update__board">
                     <p className="update__state">
                         <span className={`update__dot${stopped ? ' update__dot--stopped' : ''}`} aria-hidden="true" />
-                        {!status && 'Зарежда се…'}
-                        {status && !status.stopped && 'Сайтът е отворен.'}
-                        {status?.stopped && status.since && `Сайтът е затворен от ${timeOf(status.since)}.`}
+                        {!status && t('admin.loading')}
+                        {status && !status.stopped && t('admin.isOpen')}
+                        {status?.stopped && status.since && t('admin.closedSince', { time: timeOf(status.since) })}
                     </p>
 
                     <p className="update__count" aria-live="polite">
                         <span className="update__number tabular">{status ? status.playing : '–'}</span>
                         <span className="update__label">
                             {step === 'deploy'
-                                ? 'Няма започнати игри. Можеш да обновиш, после отвори сайта.'
+                                ? t('admin.noGames')
                                 : gamesWord(status?.playing ?? 0)}
                         </span>
                     </p>
 
                     {status && status.searching > 0 && (
                         <p className="update__searching">
-                            {status.searching === 1 ? '1 играч чака противник.' : `${status.searching} играчи чакат противник.`}
+                            {tc('admin.searching', status.searching)}
                         </p>
                     )}
 
@@ -177,11 +176,11 @@ const AdminUpdate: React.FC = () => {
                     <div className="update__action">
                         {stopped ? (
                             <Button variant="primary" disabled={busy || !status} onClick={() => ask(false)}>
-                                Отвори сайта
+                                {t('admin.step.open')}
                             </Button>
                         ) : (
                             <Button variant="danger" icon="lock" disabled={busy || !status} onClick={() => ask(true)}>
-                                Затвори сайта
+                                {t('admin.step.close')}
                             </Button>
                         )}
                     </div>
@@ -203,7 +202,7 @@ const AdminUpdate: React.FC = () => {
                                 <span className="update__step-body">
                                     <span className="update__step-title">
                                         {entry.title}
-                                        {isDone && <span className="sr-only"> (готово)</span>}
+                                        {isDone && <span className="sr-only">{t('admin.done')}</span>}
                                     </span>
                                     <span className="update__step-text">{entry.text}</span>
                                 </span>

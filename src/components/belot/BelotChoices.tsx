@@ -1,18 +1,15 @@
 import React from 'react';
 import { BelotAnnouncement, BelotDeclarationView, BelotRank, BelotSuit } from '../../types/belot.types';
 import Button from '../ui/Button';
+import { t, TKey } from '../../i18n';
 
 /** A carré by what it is four of, the way it is said at the table. */
-const CARRE_OF: Partial<Record<BelotRank, string>> = {
-    JACK: 'Каре валета',
-    NINE: 'Каре деветки',
-    ACE: 'Каре аса',
-    TEN: 'Каре десетки',
-    KING: 'Каре попове',
-    QUEEN: 'Каре дами',
-};
+const CARRE_RANKS: BelotRank[] = ['JACK', 'NINE', 'ACE', 'TEN', 'KING', 'QUEEN'];
+const carreOf = (rank: BelotRank): string =>
+    CARRE_RANKS.includes(rank) ? t(`belot.carre.${rank}` as TKey) : t('belot.kind.CARRE');
 
-const NAME: Record<string, string> = { TERZ: 'Терца', QUARTE: 'Кварта', QUINTE: 'Квинта' };
+const RUNS = ['TERZ', 'QUARTE', 'QUINTE'];
+const runName = (kind: string): string => (RUNS.includes(kind) ? t(`belot.run.${kind}` as TKey) : kind);
 
 /** 7 8 9 10 J Q K A: the order runs are read in. */
 const NATURAL: BelotRank[] = ['SEVEN', 'EIGHT', 'NINE', 'TEN', 'JACK', 'QUEEN', 'KING', 'ACE'];
@@ -101,22 +98,22 @@ export const DeclarePanel: React.FC<{
     const items = [...seen.values()].sort((one, other) => other.points - one.points);
 
     return (
-        <div className="belot-declare" role="group" aria-label="Избери обявяване">
-            <p className="belot-declare__title">Избери обявяване</p>
+        <div className="belot-declare" role="group" aria-label={t('belot.chooseDeclare')}>
+            <p className="belot-declare__title">{t('belot.chooseDeclare')}</p>
             {items.map((declaration) => (
                 <Row
                     key={keyOf(declaration)}
                     checked={ticked.has(keyOf(declaration))}
                     onToggle={() => onTick(keyOf(declaration))}
                     name={declaration.kind === 'CARRE'
-                        ? CARRE_OF[declaration.topRank] ?? 'Каре'
-                        : NAME[declaration.kind] ?? declaration.kind}
+                        ? carreOf(declaration.topRank)
+                        : runName(declaration.kind)}
                 >
                     <Cards declaration={declaration} />
                 </Row>
             ))}
             {belote && (
-                <Row checked={belote.say} onToggle={belote.onToggle} name="Белот">
+                <Row checked={belote.say} onToggle={belote.onToggle} name={t('belot.kind.BELOTE')}>
                     <span className="belot-declare__cards">
                         <span className={`belot-declare__suit belot-declare__suit--${
                             belote.suit === 'HEARTS' || belote.suit === 'DIAMONDS' ? 'red' : 'black'}`}>
@@ -125,7 +122,7 @@ export const DeclarePanel: React.FC<{
                     </span>
                 </Row>
             )}
-            <Button variant="gold" block onClick={onContinue}>Продължи</Button>
+            <Button variant="gold" block onClick={onContinue}>{t('game.continue')}</Button>
         </div>
     );
 };

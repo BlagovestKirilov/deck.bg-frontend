@@ -1,5 +1,6 @@
 import React from 'react';
 import StatusScreen from './ui/StatusScreen';
+import { t } from '../i18n';
 
 interface ErrorBoundaryState {
     failed: boolean;
@@ -34,11 +35,11 @@ class ErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBounda
             <StatusScreen
                 tone="error"
                 icon="warning"
-                title="Нещо се обърка"
-                message="Страницата не успя да се зареди. Презаредете, за да опитате отново."
-                actionLabel="Презареди"
+                title={t('errorPage.title')}
+                message={t('errorPage.message')}
+                actionLabel={t('errorPage.reload')}
                 onAction={() => window.location.reload()}
-                secondaryLabel="Към началната страница"
+                secondaryLabel={t('errorPage.home')}
                 onSecondary={() => window.location.assign('/')}
             />
         );

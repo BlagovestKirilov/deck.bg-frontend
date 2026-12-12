@@ -2,23 +2,25 @@ import React from 'react';
 import { BelotCard } from '../../types/belot.types';
 import { SUIT_COLOR } from '../../styles/tokens';
 import CardCentre from '../ui/CardCentre';
+import { t } from '../../i18n';
+import { cardName } from '../../utils/cardWords';
 
 const SUIT = {
-    SPADES: { symbol: '♠', color: SUIT_COLOR.black, name: 'пика' },
-    HEARTS: { symbol: '♥', color: SUIT_COLOR.red, name: 'купа' },
-    DIAMONDS: { symbol: '♦', color: SUIT_COLOR.red, name: 'каро' },
-    CLUBS: { symbol: '♣', color: SUIT_COLOR.black, name: 'спатия' },
+    SPADES: { symbol: '♠', color: SUIT_COLOR.black },
+    HEARTS: { symbol: '♥', color: SUIT_COLOR.red },
+    DIAMONDS: { symbol: '♦', color: SUIT_COLOR.red },
+    CLUBS: { symbol: '♣', color: SUIT_COLOR.black },
 } as const;
 
 const RANK = {
-    SEVEN: { glyph: '7', name: 'седмица' },
-    EIGHT: { glyph: '8', name: 'осмица' },
-    NINE: { glyph: '9', name: 'деветка' },
-    TEN: { glyph: '10', name: 'десетка' },
-    JACK: { glyph: 'J', name: 'вале' },
-    QUEEN: { glyph: 'Q', name: 'дама' },
-    KING: { glyph: 'K', name: 'поп' },
-    ACE: { glyph: 'A', name: 'асо' },
+    SEVEN: { glyph: '7' },
+    EIGHT: { glyph: '8' },
+    NINE: { glyph: '9' },
+    TEN: { glyph: '10' },
+    JACK: { glyph: 'J' },
+    QUEEN: { glyph: 'Q' },
+    KING: { glyph: 'K' },
+    ACE: { glyph: 'A' },
 } as const;
 
 type Size = 'hand' | 'table';
@@ -71,7 +73,7 @@ interface Props {
 const BelotCardFace: React.FC<Props> = ({ card, onPlay, muted = false, size = 'hand' }) => {
     const suit = SUIT[card.suit];
     const rank = RANK[card.rank];
-    const label = `${rank.name} ${suit.name}`;
+    const label = cardName(card.rank, card.suit);
     const scale = SIZE[size];
 
     const className = ['pcard', onPlay ? 'pcard--playable' : '', muted ? 'pcard--blocked' : '']
@@ -108,7 +110,7 @@ const BelotCardFace: React.FC<Props> = ({ card, onPlay, muted = false, size = 'h
     }
 
     return (
-        <button type="button" className={className} style={style} onClick={onPlay} aria-label={`Изиграй ${label}`}>
+        <button type="button" className={className} style={style} onClick={onPlay} aria-label={t('game.play', { card: label })}>
             {face}
         </button>
     );

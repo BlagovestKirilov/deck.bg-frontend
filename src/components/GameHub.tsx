@@ -12,6 +12,7 @@ import { BelotProfile } from '../types/belot.types';
 import { RankMedal, rankName } from './RankBadge';
 import Brand from './ui/Brand';
 import Button from './ui/Button';
+import Icon from './ui/Icon';
 import Modal from './ui/Modal';
 import Toast from './ui/Toast';
 import ProfilePage from './ProfilePage';
@@ -213,6 +214,9 @@ const GameHub: React.FC = () => {
                                     {key === 'BELOT'
                                         ? belot && <GameRecord stats={belot} />
                                         : stats?.[key] && <GameRecord stats={stats[key]!} />}
+                                </span>
+                                <span className="game-pick__go" aria-hidden="true">
+                                    <Icon name="chevronRight" size={22} />
                                 </span>
                             </button>
                         </li>

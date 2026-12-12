@@ -1,4 +1,5 @@
 import React from 'react';
+import { t, TKey } from '../../i18n';
 
 export interface LadderCard {
     rank: string;
@@ -34,9 +35,9 @@ const CardLadder: React.FC<CardLadderProps> = ({ caption, suit, cards }) => {
                             <span className="ladder__suit">{suit}</span>
                         </span>
                         <span className="ladder__points">
-                            <span className="sr-only">{RANK_NAME[rank] ?? rank}, </span>
+                            <span className="sr-only">{rankName(rank)}, </span>
                             {points}
-                            <span className="sr-only"> точки</span>
+                            <span className="sr-only">{t('rules.points')}</span>
                         </span>
                     </li>
                 ))}
@@ -45,15 +46,7 @@ const CardLadder: React.FC<CardLadderProps> = ({ caption, suit, cards }) => {
     );
 };
 
-const RANK_NAME: Record<string, string> = {
-    A: 'Асо',
-    K: 'Поп',
-    Q: 'Дама',
-    J: 'Вале',
-    '10': 'Десетка',
-    '9': 'Деветка',
-    '8': 'Осмица',
-    '7': 'Седмица',
-};
+const RANKS = ['A', 'K', 'Q', 'J', '10', '9', '8', '7'];
+const rankName = (rank: string): string => (RANKS.includes(rank) ? t(`rules.rank.${rank}` as TKey) : rank);
 
 export default CardLadder;

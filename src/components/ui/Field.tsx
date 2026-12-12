@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
 import Icon from './Icon';
+import { t } from '../../i18n';
 
 interface FieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'id'> {
     label: string;
@@ -60,7 +61,7 @@ const Field = React.forwardRef<HTMLInputElement, FieldProps>(
                             type="button"
                             className="field__affix"
                             onClick={() => setRevealed((v) => !v)}
-                            aria-label={revealed ? 'Скрий паролата' : 'Покажи паролата'}
+                            aria-label={revealed ? t('common.hidePassword') : t('common.showPassword')}
                             aria-pressed={revealed}
                             tabIndex={-1}
                         >

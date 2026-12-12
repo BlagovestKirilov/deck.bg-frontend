@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import Icon from './Icon';
 import { REACTIONS, ReactionCode, nextReactionAt, reactionOf } from '../../utils/reactions';
 import { ShownReaction } from '../../hooks/useReactionFeed';
+import { t } from '../../i18n';
 
 /**
  * Where the button stands: in the column of the table's way out (the round
@@ -114,7 +115,7 @@ export const ReactionButton: React.FC<{
             <button
                 type="button"
                 className="round-btn round-btn--quiet"
-                aria-label="Реакции"
+                aria-label={t('reactions.open')}
                 aria-expanded={open}
                 disabled={resting}
                 onClick={() => setOpen((shown) => !shown)}
@@ -122,7 +123,7 @@ export const ReactionButton: React.FC<{
                 <Icon name="smile" size={20} />
             </button>
             {open && (
-                <div className="reaction-tray" role="menu" aria-label="Изпрати реакция">
+                <div className="reaction-tray" role="menu" aria-label={t('reactions.send')}>
                     {REACTIONS.map((reaction) => (
                         <button
                             key={reaction.code}

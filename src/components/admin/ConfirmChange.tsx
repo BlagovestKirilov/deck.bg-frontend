@@ -1,6 +1,7 @@
 import React from 'react';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
+import { t } from '../../i18n';
 
 export interface PendingChange {
     /** The question, naming what changes: "Изключи Белот?", "Дай тест достъп на petko91?" */
@@ -30,7 +31,7 @@ const ConfirmChange: React.FC<{ change: PendingChange; onClose: () => void }> = 
         onClose={onClose}
         actions={
             <>
-                <Button variant="ghost" onClick={onClose}>Отказ</Button>
+                <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
                 <Button
                     variant={change.danger ? 'danger' : 'primary'}
                     onClick={() => {

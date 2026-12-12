@@ -7,6 +7,7 @@ import {
     WOOD_FIELD,
     WOOD_FRAME,
 } from '../lobby/GameArt';
+import { t } from '../../i18n';
 
 /**
  * Where the checkers stand when a game of табла starts, seen by the player
@@ -52,7 +53,7 @@ const TablaBoard: React.FC = () => (
         <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             role="img"
-            aria-label="Начална позиция: белите имат 2 пула на точка 24, 5 на 13, 3 на 8 и 5 на 6; черните стоят огледално."
+            aria-label={t('rules.boardLabel')}
         >
             <rect x="0" y="0" width={WIDTH} height={HEIGHT} rx="8" fill={WOOD_FRAME} />
             <rect x={LEFT_X} y={FIELD_TOP} width={HALF} height={FIELD_BOTTOM - FIELD_TOP} fill={WOOD_FIELD} />
@@ -96,8 +97,7 @@ const TablaBoard: React.FC = () => (
             })}
         </svg>
         <figcaption className="rules-board__caption">
-            Белите се движат от точка 24 към точка 1. Домът им е долу вдясно, точки 1–6.
-            Черните вървят обратно и се прибират горе вдясно.
+            {t('rules.boardCaption')}
         </figcaption>
     </figure>
 );

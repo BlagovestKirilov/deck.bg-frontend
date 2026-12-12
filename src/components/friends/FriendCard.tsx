@@ -5,11 +5,12 @@ import { RankMedal, rankName } from '../RankBadge';
 import { friendService } from '../../api/friendService';
 import { FriendRanksResponse, FriendView, GameRankView } from '../../types/friends.types';
 import { GAMES } from '../lobby/gameCatalogue';
+import { t, tc } from '../../i18n';
 
 const titleOf = (key: string) => GAMES.find((game) => game.key === key)?.title ?? key;
 
 /** What stands under a game's name: the games won in it. */
-const winsLine = (game: GameRankView) => `${game.wins} ${game.wins === 1 ? 'победа' : 'победи'}`;
+const winsLine = (game: GameRankView) => tc('friendCard.wins', game.wins);
 
 interface FriendCardProps {
     friend: FriendView;
@@ -41,8 +42,8 @@ const FriendCard: React.FC<FriendCardProps> = ({ friend, canInvite, onInvite, on
     }, [friend.username, attempt]);
 
     const status = friend.playing
-        ? `Играе ${titleOf(friend.playing)}`
-        : friend.online ? 'На линия' : 'Извън линия';
+        ? t('friends.playing', { game: titleOf(friend.playing) })
+        : friend.online ? t('friends.online') : t('friends.offline');
 
     return (
         <Modal
@@ -52,8 +53,8 @@ const FriendCard: React.FC<FriendCardProps> = ({ friend, canInvite, onInvite, on
             onClose={onClose}
             actions={
                 <>
-                    <Button variant="ghost" onClick={onClose}>Затвори</Button>
-                    <Button variant="primary" icon="play" disabled={!canInvite} onClick={onInvite}>Покани</Button>
+                    <Button variant="ghost" onClick={onClose}>{t('common.close')}</Button>
+                    <Button variant="primary" icon="play" disabled={!canInvite} onClick={onInvite}>{t('friends.invite')}</Button>
                 </>
             }
         >
@@ -62,22 +63,22 @@ const FriendCard: React.FC<FriendCardProps> = ({ friend, canInvite, onInvite, on
 
                 {failed ? (
                     <div className="friend-card__failed" role="alert">
-                        <p>Ранговете не се заредиха.</p>
+                        <p>{t('friendCard.failed')}</p>
                         <Button size="sm" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
-                            Опитай пак
+                            {t('common.tryAgain')}
                         </Button>
                     </div>
                 ) : !ranks ? (
                     <p className="friend-card__loading" role="status">
                         <span className="spinner" aria-hidden="true" />
-                        Зареждане на ранговете
+                        {t('friendCard.loading')}
                     </p>
                 ) : ranks.games.length === 0 ? (
                     <p className="friend-card__none">
-                        {friend.username} още няма ранг в нито една игра.
+                        {t('friendCard.none', { username: friend.username })}
                     </p>
                 ) : (
-                    <ul className="friend-card__games" aria-label={`Рангове на ${friend.username}`}>
+                    <ul className="friend-card__games" aria-label={t('friendCard.ranksOf', { username: friend.username })}>
                         {ranks.games.map((game) => (
                             <li key={game.game} className="friend-card__game">
                                 <RankMedal rank={game.rank} size="medium" alt="" />

@@ -343,7 +343,6 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                             follow it. */}
                         <div className="profile__lang">
                             <LanguageSwitch variant="full" />
-                            <p className="profile__lang-hint">{t('profile.languageHint')}</p>
                         </div>
 
                         <div className="profile__actions">

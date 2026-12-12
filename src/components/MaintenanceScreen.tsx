@@ -1,5 +1,6 @@
 import React from 'react';
 import Brand from './ui/Brand';
+import { t } from '../i18n';
 
 interface MaintenanceScreenProps {
     /** Laid over a screen that was already open, rather than standing alone. */
@@ -37,11 +38,11 @@ const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({ over = false }) =
                 ))}
             </div>
 
-            <h1 id="maint-title" className="maint__title">Разбъркваме тестето</h1>
+            <h1 id="maint-title" className="maint__title">{t('maintenance.title')}</h1>
             <p className="maint__lead">
-                DECK.bg е в профилактика. Връщаме картите на масата след няколко минути.
+                {t('maintenance.text')}
             </p>
-            <p className="maint__note">Страницата ще се отвори сама.</p>
+            <p className="maint__note">{t('maintenance.note')}</p>
         </div>
 
     </main>

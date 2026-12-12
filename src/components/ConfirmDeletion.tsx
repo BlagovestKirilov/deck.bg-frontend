@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { userService } from '../api/userService';
 import { REMEMBERED_USERNAME, useAuthContext } from '../context/AuthContext';
 import StatusScreen from './ui/StatusScreen';
+import { t } from '../i18n';
 
 /**
  * The page the account-deletion email links to.
@@ -54,13 +55,13 @@ const ConfirmDeletion: React.FC = () => {
         <StatusScreen
             tone="warning"
             icon="warning"
-            title="Изтриване на акаунт"
-            message="Това ще изтрие акаунта ви и всички ваши данни безвъзвратно. Действието не може да бъде отменено."
-            actionLabel="Изтрий акаунта"
+            title={t('account.deleteTitle')}
+            message={t('account.deleteMessage')}
+            actionLabel={t('account.deleteAction')}
             actionVariant="danger"
             actionLoading={busy}
             onAction={onConfirm}
-            secondaryLabel="Отказ"
+            secondaryLabel={t('common.cancel')}
             onSecondary={() => navigate('/')}
         />
     );

@@ -9,6 +9,7 @@ import { tablaService } from '../api/tablaService';
 import { belotService } from '../api/belotService';
 import { ChallengeView, FriendEvent, FriendsResponse, TableInviteView } from '../types/friends.types';
 import { GameKey } from '../types/user.types';
+import { t } from '../i18n';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -41,13 +42,13 @@ export const GAME_PATH: Record<GameKey, string> = {
 function noticeFor(event: FriendEvent): string | null {
     const who = event.from ?? '';
     switch (event.type) {
-        case 'CHALLENGE_DECLINED': return `${who} отказа поканата.`;
-        case 'CHALLENGE_CANCELLED': return 'Поканата за игра беше оттеглена.';
-        case 'CHALLENGE_EXPIRED': return 'Поканата за игра изтече.';
-        case 'ACCEPTED': return `${who} прие поканата за приятелство.`;
-        case 'TABLE_DECLINED': return `${who} отказа мястото на масата.`;
-        case 'TABLE_CANCELLED': return 'Масата за белот беше разтурена.';
-        case 'TABLE_EXPIRED': return 'Масата за белот не се събра навреме.';
+        case 'CHALLENGE_DECLINED': return t('notice.challengeDeclined', { who });
+        case 'CHALLENGE_CANCELLED': return t('notice.challengeCancelled');
+        case 'CHALLENGE_EXPIRED': return t('notice.challengeExpired');
+        case 'ACCEPTED': return t('notice.accepted', { who });
+        case 'TABLE_DECLINED': return t('notice.tableDeclined', { who });
+        case 'TABLE_CANCELLED': return t('notice.tableCancelled');
+        case 'TABLE_EXPIRED': return t('notice.tableExpired');
         default: return null;
     }
 }
@@ -238,7 +239,7 @@ export function useFriends(username: string): Friends {
             return null;
         } catch (error: any) {
             refresh();
-            return error?.response?.data?.message ?? 'Нещо се обърка. Опитайте отново.';
+            return error?.response?.data?.message ?? t('common.somethingWrong');
         }
     }, [refresh, take]);
 
@@ -249,7 +250,7 @@ export function useFriends(username: string): Friends {
             return null;
         } catch (error: any) {
             refresh();
-            return error?.response?.data?.message ?? 'Нещо се обърка. Опитайте отново.';
+            return error?.response?.data?.message ?? t('common.somethingWrong');
         }
     }, [refresh]);
 

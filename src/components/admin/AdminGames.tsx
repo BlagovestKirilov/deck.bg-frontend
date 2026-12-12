@@ -8,15 +8,16 @@ import Icon from '../ui/Icon';
 import Note from '../ui/Note';
 import Switch from '../ui/Switch';
 import ConfirmChange, { PendingChange } from './ConfirmChange';
+import { t } from '../../i18n';
 
 const SCOPES: { value: Scope; label: string }[] = [
-    { value: 'PUBLIC', label: 'Всички' },
-    { value: 'BETA', label: 'Тест' },
+    { value: 'PUBLIC', get label() { return t('admin.scopeAll'); } },
+    { value: 'BETA', get label() { return t('admin.scopeTest'); } },
 ];
 
 function stateLine(game: AdminGameSwitch): string {
-    if (game.state === 'OFF') return 'Затворена. Нови игри не започват.';
-    return game.requiredScope === 'PUBLIC' ? 'Отворена за всички играчи.' : 'Отворена само с тест достъп.';
+    if (game.state === 'OFF') return t('admin.stateOff');
+    return game.requiredScope === 'PUBLIC' ? t('admin.statePublic') : t('admin.stateBeta');
 }
 
 function titleOf(game: AdminGameSwitch): string {
@@ -28,19 +29,19 @@ function switchChange(game: AdminGameSwitch, on: boolean, run: () => void): Pend
     const title = titleOf(game);
     if (!on) {
         return {
-            title: `Изключи ${title}?`,
-            text: `Никой няма да може да започне нова игра на ${title}. Игрите, които вече се играят, се довършват.`,
-            confirmLabel: 'Изключи',
+            title: t('admin.offAsk', { title }),
+            text: t('admin.offText', { title }),
+            confirmLabel: t('admin.off'),
             danger: true,
             run,
         };
     }
     return {
-        title: `Включи ${title}?`,
+        title: t('admin.onAsk', { title }),
         text: game.requiredScope === 'PUBLIC'
-            ? `${title} се отваря за всички играчи и те могат да започват нови игри.`
-            : `${title} се отваря за играчите с тест достъп. Останалите все още няма да я виждат.`,
-        confirmLabel: 'Включи',
+            ? t('admin.onPublic', { title })
+            : t('admin.onBeta', { title }),
+        confirmLabel: t('admin.on'),
         run,
     };
 }
@@ -51,20 +52,20 @@ function scopeChange(game: AdminGameSwitch, scope: Scope, run: () => void): Pend
     const open = game.state === 'ON';
     if (scope === 'PUBLIC') {
         return {
-            title: `Покажи ${title} на всички?`,
+            title: t('admin.showAsk', { title }),
             text: open
-                ? `Всички играчи ще виждат ${title} и ще могат да започват игри.`
-                : `${title} е изключена. Когато я включиш, ще я виждат всички играчи.`,
-            confirmLabel: 'Покажи',
+                ? t('admin.showOpen', { title })
+                : t('admin.showClosed', { title }),
+            confirmLabel: t('admin.show'),
             run,
         };
     }
     return {
-        title: `Остави ${title} само с тест достъп?`,
+        title: t('admin.limitAsk', { title }),
         text: open
-            ? `Играчите без тест достъп вече няма да виждат ${title}. Игрите, които вече се играят, се довършват.`
-            : `${title} е изключена. Когато я включиш, ще я виждат само играчите с тест достъп.`,
-        confirmLabel: 'Ограничи',
+            ? t('admin.limitOpen', { title })
+            : t('admin.limitClosed', { title }),
+        confirmLabel: t('admin.limit'),
         danger: open,
         run,
     };
@@ -98,7 +99,7 @@ const AdminGames: React.FC<AdminGamesProps> = ({ games, onChanged }) => {
                 // shows the change without waiting for the next visit.
                 servicesService.forget();
             })
-            .catch(() => setFailed(`Промяната за ${titleOf(game)} не е запазена. Опитай отново.`))
+            .catch(() => setFailed(t('admin.saveFailed', { title: titleOf(game) })))
             .finally(() => setBusy(null));
     };
 
@@ -120,7 +121,7 @@ const AdminGames: React.FC<AdminGamesProps> = ({ games, onChanged }) => {
                                 <Art />
                                 {!on && (
                                     <span className="admin-game__closed">
-                                        <Icon name="lock" /> Затворена
+                                        <Icon name="lock" /> {t('admin.closed')}
                                     </span>
                                 )}
                             </div>
@@ -129,10 +130,10 @@ const AdminGames: React.FC<AdminGamesProps> = ({ games, onChanged }) => {
                                 <h3 className="admin-game__name">{card.title}</h3>
                                 <p className="admin-game__state">{stateLine(game)}</p>
                                 <Switch
-                                    label={`${card.title} е включена`}
+                                    label={t('admin.isOn', { title: card.title })}
                                     checked={on}
-                                    onText="Включена"
-                                    offText="Изключена"
+                                    onText={t('admin.onText')}
+                                    offText={t('admin.offText2')}
                                     disabled={busy === game.code}
                                     onChange={(next) => setPending(switchChange(game, next,
                                         () => save(game, next ? 'ON' : 'OFF', game.requiredScope)))}
@@ -143,7 +144,7 @@ const AdminGames: React.FC<AdminGamesProps> = ({ games, onChanged }) => {
                                 options have the card's whole width. */}
                             <div className="admin-game__scope">
                                 <Choice
-                                    legend="Кой я вижда"
+                                    legend={t('admin.whoSees')}
                                     options={SCOPES}
                                     value={game.requiredScope}
                                     disabled={busy === game.code}

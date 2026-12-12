@@ -1,25 +1,16 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from './ui/Icon';
+import { useLanguage } from '../i18n';
 
 /**
  * Steps as the app actually works today. Deletion is confirmed by email, so a
  * request made by someone else on an unlocked phone still cannot go through.
  */
-const STEPS: React.ReactNode[] = [
-    'Влезте в DECK.bg — в браузъра или в мобилното приложение.',
-    'Натиснете потребителското си име горе вдясно, за да отворите профила.',
-    'Най-долу натиснете «Изтрий акаунт», въведете паролата си и потвърдете.',
-    'Ще получите имейл. Отворете линка в него.',
-    'На страницата, която се отваря, натиснете «Изтрий акаунта».',
-];
+const STEPS = ['1', '2', '3', '4', '5'] as const;
 
 /** Removed the moment step 5 is confirmed — the user and everything cascading from it. */
-const DELETED = [
-    'Профилът ви, имейл адресът и паролата',
-    'IP адресът, от който сте влизали',
-    'Статистиката и рангът — за Сантасе и за Табла',
-];
+const DELETED = ['1', '2', '3'] as const;
 
 /**
  * Kept after deletion, as the backend does it (UserMapper.toDeletedUser and
@@ -27,10 +18,7 @@ const DELETED = [
  * records). Keep this list in step with that code: a deletion page that
  * promises more than the code does is the one thing it must never be.
  */
-const RETAINED = [
-    'Потребителското име и датата на изтриване',
-    'Резултатите от изиграните игри',
-];
+const RETAINED = ['1', '2'] as const;
 
 /**
  * How to delete an account, and what deleting does. Linked from the privacy
@@ -38,6 +26,7 @@ const RETAINED = [
  */
 const AccountDeletionInfo: React.FC = () => {
     const navigate = useNavigate();
+    const { t } = useLanguage();
 
     return (
         <main className="screen screen--flow lobby legal-page" style={{ alignItems: 'flex-start' }}>
@@ -51,60 +40,48 @@ const AccountDeletionInfo: React.FC = () => {
 
                 <article className="legal__sheet">
                     <header className="legal__head">
-                        <h1 className="legal__title">Изтриване на акаунт</h1>
-                        <p className="legal__date">Как да изтриете акаунта си в DECK.bg и какво става с данните ви.</p>
+                        <h1 className="legal__title">{t('deletion.title')}</h1>
+                        <p className="legal__date">{t('deletion.lede')}</p>
                     </header>
 
                     <section className="legal__section" aria-labelledby="del-how">
-                        <h2 id="del-how" className="legal__heading">Как да изтриете акаунта си</h2>
+                        <h2 id="del-how" className="legal__heading">{t('deletion.howTitle')}</h2>
                         <div className="legal__body">
-                            <p>
-                                Имейлът ви трябва да е потвърден. Ако не е, в профила има бутон «Изпрати имейл за
-                                потвърждение».
-                            </p>
+                            <p>{t('deletion.confirmed')}</p>
                         </div>
                         {/* Numbered because the order matters. */}
                         <ol className="legal__steps">
                             {STEPS.map((step, i) => (
-                                <li key={i} className="legal__step">
+                                <li key={step} className="legal__step">
                                     <span className="legal__num" aria-hidden="true">{i + 1}</span>
-                                    <span className="legal__body">{step}</span>
+                                    <span className="legal__body">{t(`deletion.steps.${step}`)}</span>
                                 </li>
                             ))}
                         </ol>
                         <div className="legal__body">
-                            <p>
-                                Не можете да влезете? Използвайте «Забравена парола?» на екрана за вход, за да зададете
-                                нова парола.
-                            </p>
+                            <p>{t('deletion.cantSignIn')}</p>
                         </div>
                     </section>
 
                     <section className="legal__section" aria-labelledby="del-gone">
-                        <h2 id="del-gone" className="legal__heading">Какво се изтрива</h2>
+                        <h2 id="del-gone" className="legal__heading">{t('deletion.goneTitle')}</h2>
                         <div className="legal__body">
-                            <p>Веднага щом потвърдите на стъпка 5, безвъзвратно се изтриват:</p>
+                            <p>{t('deletion.goneLede')}</p>
                             <ul>
-                                {DELETED.map((item) => <li key={item}>{item}</li>)}
+                                {DELETED.map((item) => <li key={item}>{t(`deletion.deleted.${item}`)}</li>)}
                             </ul>
-                            <p>След това никой не може да влезе с този акаунт.</p>
+                            <p>{t('deletion.goneAfter')}</p>
                         </div>
                     </section>
 
                     <section className="legal__section" aria-labelledby="del-kept">
-                        <h2 id="del-kept" className="legal__heading">Какво се запазва</h2>
+                        <h2 id="del-kept" className="legal__heading">{t('deletion.keptTitle')}</h2>
                         <div className="legal__body">
-                            <p>
-                                Запазва се само това, което е нужно, за да се виждат правилно изиграните игри на
-                                другите играчи:
-                            </p>
+                            <p>{t('deletion.keptLede')}</p>
                             <ul>
-                                {RETAINED.map((item) => <li key={item}>{item}</li>)}
+                                {RETAINED.map((item) => <li key={item}>{t(`deletion.retained.${item}`)}</li>)}
                             </ul>
-                            <p>
-                                Имейл адресът, паролата и IP адресът не се пазят. Запазените данни не са свързани с
-                                акаунт, в който някой може да влезе.
-                            </p>
+                            <p>{t('deletion.keptAfter')}</p>
                         </div>
                     </section>
                 </article>

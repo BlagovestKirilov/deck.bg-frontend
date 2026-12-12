@@ -28,8 +28,9 @@ import { isSoundOn, playDiceSound, setSoundOn } from '../utils/sounds';
 import { buzzTimeUp } from '../utils/vibrate';
 import { missedTurnsLeft } from '../utils/missedTurns';
 
+import { t, tc } from '../i18n';
 /** What the badge's colour is called aloud; the badge itself is decoration. */
-const COLOR_LABEL: Record<CheckerColor, string> = { white: 'белите', black: 'черните' };
+const colorLabel = (color: CheckerColor): string => t(color === 'white' ? 'tabla.white' : 'tabla.black');
 
 /**
  * Turn budget, matching the server's TABLA_TURN_SECONDS (30 + 10 + 3 slack).
@@ -219,7 +220,7 @@ const TablaGame: React.FC = () => {
             // is being sent to the login screen — either way "Нещо се обърка"
             // tells them nothing and looks like the game broke.
             if (!quiet && !isSessionExpired(err)) {
-                setToast(err?.response?.data?.message ?? 'Нещо се обърка. Опитайте отново.');
+                setToast(err?.response?.data?.message ?? t('common.somethingWrong'));
             }
             return false;
         } finally {
@@ -557,32 +558,32 @@ const TablaGame: React.FC = () => {
     // Asking whether a game is already under way: one that is goes straight
     // to the board, without the way in showing for a moment first.
     if (!state && isResuming) {
-        return <StatusScreen tone="neutral" icon="cards" title="Свързване…" />;
+        return <StatusScreen tone="neutral" icon="cards" title={t('game.connecting')} />;
     }
 
     if (!state) {
         return (
             <main className="screen screen--flow">
                 <GamePrelude
-                    title="Табла"
-                    rule="Изведи всички пулове пръв."
+                    title={t('games.TABLA.title')}
+                    rule={t('tabla.rule')}
                     Art={TablaArt}
                     isSearching={isSearching}
                     onStart={() => startSearch()}
                     onCancel={cancelSearch}
                     onBack={() => navigate('/')}
                     practice={{
-                        label: 'Тренирай срещу компютъра',
-                        note: 'Без ранг, за упражнение.',
+                        label: t('game.practice'),
+                        note: t('game.practiceNote'),
                         // Through the search, so the socket is up before the
                         // game is announced on it, as a found opponent is.
                         onPick: () => startSearch(() => tablaService.searchBot(false)),
                     }}
                     fallback={{
                         afterSeconds: BOT_OFFER_SECONDS,
-                        title: 'Няма свободен противник',
-                        text: 'Да играете срещу компютъра, докато чакате? Играта се брои за ранга.',
-                        label: 'Играй',
+                        title: t('game.noOpponentTitle'),
+                        text: t('game.noOpponentText'),
+                        label: t('game.playBtn'),
                         onPick: () => { void tablaService.searchBot(true).catch(() => undefined); },
                     }}
                 >
@@ -617,15 +618,15 @@ const TablaGame: React.FC = () => {
         <main style={tableStyle}>
             {intro.show && (
                 <MatchIntro
-                    line="срещу"
-                    waitingLine="Чакаме противника…"
-                    waitingNote="Ако не влезе до 10 секунди, победата е твоя."
+                    line={t('game.vs')}
+                    waitingLine={t('game.waitingOpponent')}
+                    waitingNote={t('game.noShowNote')}
                     starting={!!state.starting}
                     connected={isConnected}
                     onReady={tablaService.ready}
                     onDone={intro.done}
                     players={[
-                        { name: opponentName, place: 'top', note: state.opponentBot ? 'компютър' : undefined },
+                        { name: opponentName, place: 'top', note: state.opponentBot ? t('game.computer') : undefined },
                         { name: username, place: 'bottom', you: true },
                     ]}
                 />
@@ -633,7 +634,7 @@ const TablaGame: React.FC = () => {
             {!isConnected && (
                 <div className="blocking" role="alert" aria-live="assertive">
                     <span className="spinner spinner--lg" style={{ color: 'var(--accent)' }} />
-                    <p style={{ fontSize: 'var(--fs-lg)', fontWeight: 700 }}>Възстановяване на връзката…</p>
+                    <p style={{ fontSize: 'var(--fs-lg)', fontWeight: 700 }}>{t('game.reconnecting')}</p>
                 </div>
             )}
 
@@ -646,7 +647,7 @@ const TablaGame: React.FC = () => {
                         take it for a person. */}
                     <span className="tabla-hud__who">
                         {state.opponentBot && (
-                            <span className="tabla-hud__bot" title="Компютър" aria-hidden="true">
+                            <span className="tabla-hud__bot" title={t('game.computerTitle')} aria-hidden="true">
                                 <Icon name="bot" size={18} />
                             </span>
                         )}
@@ -656,7 +657,7 @@ const TablaGame: React.FC = () => {
                     </span>
                     <span className="pip-count">
                         <PipDie color={otherColor} />
-                        <span className="sr-only">Пипове с {COLOR_LABEL[otherColor]}: </span>
+                        <span className="sr-only">{t('tabla.pips', { color: colorLabel(otherColor) })}</span>
                         <span className="tabla-hud__pip tabular">{state.opponentPipCount}</span>
                     </span>
                     {/* Their time while they must act — their turn, or their
@@ -681,7 +682,7 @@ const TablaGame: React.FC = () => {
                         type="button"
                         className="round-btn round-btn--quiet"
                         onClick={toggleSound}
-                        aria-label={soundOn ? 'Изключи звука' : 'Включи звука'}
+                        aria-label={soundOn ? t('game.soundOff') : t('game.soundOn')}
                         aria-pressed={!soundOn}
                     >
                         <Icon name={soundOn ? 'volume' : 'volumeOff'} size={20} />
@@ -691,7 +692,7 @@ const TablaGame: React.FC = () => {
                         className="round-btn round-btn--danger"
                         data-exit
                         onClick={() => setConfirmLeave(true)}
-                        aria-label="Напусни играта"
+                        aria-label={t('game.leaveLabel')}
                     >
                         <Icon name="x" size={20} />
                     </button>
@@ -731,7 +732,7 @@ const TablaGame: React.FC = () => {
                             </span>
                             <span className="pip-count">
                                 <PipDie color={myColor} />
-                                <span className="sr-only">Пипове с {COLOR_LABEL[myColor]}: </span>
+                                <span className="sr-only">{t('tabla.pips', { color: colorLabel(myColor) })}</span>
                                 <span className="tabla-hud__pip tabular">{state.myPipCount}</span>
                             </span>
                         </span>
@@ -746,10 +747,10 @@ const TablaGame: React.FC = () => {
                             aria-checked={autoRoll}
                             className={`round-btn round-btn--quiet auto-roll ${autoRoll ? 'is-on' : ''}`}
                             onClick={toggleAutoRoll}
-                            aria-label="Автохвърляне на заровете"
+                            aria-label={t('tabla.autoLabel')}
                             title={autoRoll
-                                ? 'Автохвърляне: включено'
-                                : 'Автохвърляне: заровете се хвърлят сами след хода на противника'}
+                                ? t('tabla.autoOn')
+                                : t('tabla.autoOff')}
                         >
                             {/* Larger than the sound button's 20: the die sits
                                 inside the arrow and wants the room. */}
@@ -762,7 +763,7 @@ const TablaGame: React.FC = () => {
                         for a screen reader. */}
                     <span className="clock-slot" role="status" aria-live="polite">
                         <span className="sr-only">
-                            {state.isOnTurn ? 'Ваш ред' : state.openingPhase ? 'Първо хвърляне' : 'Опонентът играе'}
+                            {state.isOnTurn ? t('game.yourTurn') : state.openingPhase ? t('tabla.opening') : t('game.opponentTurn')}
                         </span>
                         {clockRunning && (
                             <ClockChip
@@ -802,7 +803,7 @@ const TablaGame: React.FC = () => {
                             {state.die1 === state.die2 && (
                                 <span className="badge badge--success">
                                     ×{state.remainingDice.length}
-                                    <span className="phone-hide"> останали</span>
+                                    <span className="phone-hide">{t('tabla.left')}</span>
                                 </span>
                             )}
                         </>
@@ -813,11 +814,11 @@ const TablaGame: React.FC = () => {
                         is no move. It passes on its own a moment later. */}
                     {showPass && !state.winnerUsername && (
                         <span className="tabla-pass" role="status">
-                            <span aria-hidden="true">ПОЧИВАШ</span>
+                            <span aria-hidden="true">{t('tabla.pass')}</span>
                             {/* The word alone is clear on screen; read aloud it
                                 needs the reason and what happens next. */}
                             <span className="sr-only">
-                                Почиваш: няма възможен ход, редът минава към противника.
+                                {t('tabla.passSr')}
                             </span>
                         </span>
                     )}
@@ -829,9 +830,9 @@ const TablaGame: React.FC = () => {
                         thing to watch first, and this is its explanation. */}
                     {opponentBlocked && !diceRoll.airborne && !state.winnerUsername && (
                         <span className="tabla-pass" role="status">
-                            <span aria-hidden="true">ПОЧИВА</span>
+                            <span aria-hidden="true">{t('tabla.theyPass')}</span>
                             <span className="sr-only">
-                                Опонентът почива: няма възможен ход, редът минава към теб.
+                                {t('tabla.theyPassSr')}
                             </span>
                         </span>
                     )}
@@ -841,9 +842,9 @@ const TablaGame: React.FC = () => {
                     {state.openingPhase && state.openingMine == null && openingReady && (
                         <Button variant="primary" icon="dice" loading={busy}
                                 className="btn--keep-label"
-                                aria-label="Хвърли своя зар"
+                                aria-label={t('tabla.throwOwn')}
                                 onClick={() => void guard(tablaService.openingThrow)}>
-                            Хвърли
+                            {t('tabla.throw')}
                         </Button>
                     )}
 
@@ -851,9 +852,9 @@ const TablaGame: React.FC = () => {
                     {canRoll && !autoRollDue && (
                         <Button variant="primary" icon="dice" loading={busy}
                                 className="btn--keep-label"
-                                aria-label="Хвърли заровете"
+                                aria-label={t('tabla.throwDice')}
                                 onClick={() => void guard(tablaService.roll)}>
-                            Хвърли
+                            {t('tabla.throw')}
                         </Button>
                     )}
 
@@ -861,17 +862,17 @@ const TablaGame: React.FC = () => {
                         this is pressed every hop can still be taken back. */}
                     {state.mustConfirm && (
                         <Button variant="primary" icon="check" loading={busy}
-                                aria-label="Потвърди хода"
+                                aria-label={t('tabla.confirmMove')}
                                 onClick={() => void guard(tablaService.confirm)}>
-                            Потвърди
+                            {t('tabla.confirm')}
                         </Button>
                     )}
 
                     {canUndo && (
                         <Button variant="ghost" icon="arrowLeft" disabled={busy}
-                                aria-label="Върни последния ход"
+                                aria-label={t('tabla.undoMove')}
                                 onClick={() => void guard(handleUndo)}>
-                            Върни
+                            {t('tabla.undo')}
                         </Button>
                     )}
                 </div>
@@ -879,14 +880,14 @@ const TablaGame: React.FC = () => {
 
             {confirmLeave && (
                 <Modal
-                    title="Напускане на играта"
+                    title={t('game.leaveTitle')}
                     width="narrow"
                     className="lobby sheet"
                     onClose={() => setConfirmLeave(false)}
                     actions={
                         <>
                             <Button variant="ghost" onClick={() => setConfirmLeave(false)}>
-                                Остани
+                                {t('game.stay')}
                             </Button>
                             {/* Leaving forfeits, so it keeps the red: this one
                                 really does lose the game. */}
@@ -897,26 +898,26 @@ const TablaGame: React.FC = () => {
                                     void leaveGame().then(() => navigate('/'));
                                 }}
                             >
-                                Напусни
+                                {t('game.leave')}
                             </Button>
                         </>
                     }
                 >
                     <p className="sheet__text">
-                        Играта се брои за загубена.
+                        {t('game.leaveText')}
                     </p>
                 </Modal>
             )}
 
             {inWarning && !state.winnerUsername && (
                 <Modal
-                    title="Още ли си тук?"
+                    title={t('game.stillHere')}
                     width="narrow"
                     className="lobby sheet urgent"
                     dismissOnScrim={false}
                     actions={
                         <Button variant="primary" size="lg" onClick={() => void handleContinue()}>
-                            Продължи
+                            {t('game.continue')}
                         </Button>
                     }
                 >
@@ -925,12 +926,12 @@ const TablaGame: React.FC = () => {
                             className={`tabular sheet__countdown ${secondsLeft <= 3 ? 'sheet__countdown--critical' : ''}`}
                             role="timer"
                             aria-live="assertive"
-                            aria-label={`Остават ${secondsLeft} секунди`}
+                            aria-label={tc('common.secondsLeft', secondsLeft)}
                         >
                             {secondsLeft}
                         </div>
                         <p className="sheet__text" style={{ textAlign: 'center' }}>
-                            Натисни „Продължи“, иначе губиш играта.
+                            {t('game.pressContinue')}
                         </p>
                         {/* The server counts this timeout and pushes the table
                             straight after, so the count may lag the card by a
@@ -947,7 +948,7 @@ const TablaGame: React.FC = () => {
                     // The outcome belongs in the largest text on the dialog.
                     // "Играта приключи" was identical whether you had won or
                     // lost, leaving a single body line to carry the result.
-                    title={noShow ? noShow.title : iWon ? 'Победа!' : 'Загуба'}
+                    title={noShow ? noShow.title : iWon ? t('game.won') : t('game.lost')}
                     // The game is over, so this is the lobby talking, not the
                     // table: same card the sign-in and the logout are printed
                     // on. modal--result keeps the title centred over the mark.
@@ -956,7 +957,7 @@ const TablaGame: React.FC = () => {
                     dismissOnScrim={false}
                     actions={
                         <Button variant="primary" size="lg" onClick={() => { finishAndReturn(); navigate('/'); }}>
-                            Към начало
+                            {t('game.toStart')}
                         </Button>
                     }
                 >
@@ -980,17 +981,17 @@ const TablaGame: React.FC = () => {
                         <p className="result__line">
                             {state.surrenderPlayerUsername
                                 ? (state.surrenderPlayerUsername === username
-                                    ? `Предадохте се на ${opponentName}`
-                                    : `${state.surrenderPlayerUsername} се предаде!`)
+                                    ? t('game.youSurrendered', { name: opponentName })
+                                    : t('game.theySurrendered', { name: state.surrenderPlayerUsername ?? '' }))
                                 : (iWon
-                                    ? `Победихте ${opponentName}`
-                                    : `Загубихте от ${opponentName}`)}
+                                    ? t('game.youBeat', { name: opponentName })
+                                    : t('game.youLostTo', { name: opponentName }))}
                         </p>
                         {state.opponentBot && (
                             <p className="result__note">
                                 {state.friendly
-                                    ? 'Игра срещу компютъра за упражнение: не влияе на ранга.'
-                                    : 'Игра срещу компютъра: брои се за ранга.'}
+                                    ? t('game.botFriendly')
+                                    : t('game.botRanked')}
                             </p>
                         )}
                         </>)}
@@ -1039,8 +1040,8 @@ const ColorChoice: React.FC<{ value: CheckerColor; onChange: (next: CheckerColor
     value,
     onChange,
 }) => (
-    <div className="color-choice" role="radiogroup" aria-label="Цвят на вашите пулове">
-        <span className="color-choice__label">Твоите пулове</span>
+    <div className="color-choice" role="radiogroup" aria-label={t('tabla.colorGroup')}>
+        <span className="color-choice__label">{t('tabla.yourCheckers')}</span>
         <div className="color-choice__options">
             {(['white', 'black'] as const).map((option) => (
                 <button
@@ -1052,7 +1053,7 @@ const ColorChoice: React.FC<{ value: CheckerColor; onChange: (next: CheckerColor
                     onClick={() => onChange(option)}
                 >
                     <span className={`checker checker--${option} color-choice__chip`} aria-hidden="true" />
-                    {option === 'white' ? 'Бели' : 'Черни'}
+                    {option === 'white' ? t('tabla.whiteBtn') : t('tabla.blackBtn')}
                 </button>
             ))}
         </div>

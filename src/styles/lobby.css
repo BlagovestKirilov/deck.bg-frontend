@@ -541,7 +541,7 @@
 
 .hub {
     width: 100%;
-    max-width: 880px;
+    max-width: 1040px;
     margin: 0 auto;
     padding-bottom: calc(var(--sp-10) + var(--sa-bottom));
 }
@@ -599,9 +599,9 @@
    no glow — a slightly lighter patch of cloth with the game lying on it. */
 .game-pick {
     display: grid;
-    grid-template-columns: clamp(112px, 34vw, 140px) 1fr;
+    grid-template-columns: clamp(76px, 22vw, 96px) minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--sp-4);
+    gap: var(--sp-3);
     width: 100%;
     padding: var(--sp-3);
     border: 1px solid rgba(255, 255, 255, 0.06);
@@ -619,7 +619,7 @@
 
 .game-pick__art {
     display: block;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1 / 1;
     border-radius: 12px;
     background: radial-gradient(ellipse at 50% 60%, #1d5333, #0c2817);
     overflow: hidden;
@@ -635,12 +635,12 @@
 }
 .game-pick__name {
     font-family: var(--lobby-display);
-    font-size: clamp(1.9rem, 8vw, 2.4rem);
+    font-size: clamp(1.6rem, 7vw, 2.1rem);
     font-weight: 800;
     line-height: 1;
 }
 .game-pick__rule {
-    font-size: var(--fs-md);
+    font-size: var(--fs-sm);
     line-height: 1.35;
     color: var(--text-2);
     text-wrap: balance;
@@ -650,11 +650,24 @@
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    margin-top: var(--sp-2);
+    margin-top: var(--sp-1);
+    min-height: 28px;
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--text-2);
 }
+
+/* Where a tap goes: the row leads on, so it says so at its end. */
+.game-pick__go {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 32px;
+    border-radius: 50%;
+    color: var(--text-3);
+    transition: color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+.game-pick:hover .game-pick__go { color: var(--text-1); transform: translateX(2px); }
 
 /* The objects answer the pointer: the hand opens a little, the dice roll. */
 .art-card, .art-die {
@@ -670,14 +683,46 @@
 .game-pick:hover .art-die--a { transform: rotate(-16deg); }
 .game-pick:hover .art-die--b { transform: rotate(20deg); }
 
+/* A tablet keeps the phone's rows, only roomier: two columns of three games
+   left one alone on a line of its own. */
 @media (min-width: 640px) {
-    .hub__games { grid-template-columns: 1fr 1fr; gap: var(--sp-5); }
+    .hub__games { gap: var(--sp-4); }
     .game-pick {
-        grid-template-columns: 1fr;
-        align-items: stretch;
+        grid-template-columns: 180px minmax(0, 1fr) auto;
+        gap: var(--sp-6);
         padding: var(--sp-4);
     }
-    .game-pick__text { padding: 0 var(--sp-1) var(--sp-1); }
+    .game-pick__art { aspect-ratio: 4 / 3; }
+    .game-pick__name { font-size: 2.2rem; }
+    .game-pick__rule { font-size: var(--fs-md); }
+}
+
+/* Wide: the three games side by side, the whole choice in one look. Each
+   card is the same height, its picture a low strip of cloth rather than a
+   tall panel, and its rank set apart at the foot by a rule - so the three
+   rank lines sit level whatever the rules above them say. */
+@media (min-width: 900px) {
+    .hub__games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
+    .game-pick {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        align-items: stretch;
+        gap: var(--sp-4);
+        height: 100%;
+        padding: var(--sp-3);
+    }
+    .game-pick__art { aspect-ratio: 16 / 10; }
+    .game-pick__go { display: none; }
+    .game-pick__text { padding: 0 var(--sp-2) var(--sp-1); }
+    .game-pick__name { font-size: 2rem; }
+    .game-pick__rule { font-size: var(--fs-sm); }
+    .hub-record {
+        align-self: stretch;
+        margin-top: auto;
+        padding-top: var(--sp-3);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hub__games > li { display: flex; }
 }
 
 /* =====================================================================
@@ -741,6 +786,7 @@
 }
 .record__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-3);
@@ -760,6 +806,7 @@
     font-weight: 600;
     color: var(--text-2);
     text-align: right;
+    white-space: nowrap;
 }
 
 .record__nums {
@@ -777,7 +824,7 @@
 .record__num dd {
     margin: 0;
     font-family: var(--lobby-display);
-    font-size: clamp(2.4rem, 10vw, 3rem);
+    font-size: clamp(2rem, 8vw, 2.6rem);
     font-weight: 800;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -805,7 +852,6 @@
     padding-top: var(--sp-5);
     border-top: 1px solid var(--line-strong);
 }
-.profile__lang-hint { font-size: var(--fs-sm); color: var(--text-3); }
 
 .profile__actions {
     display: flex;
@@ -826,7 +872,11 @@
 .profile__delete.btn--link:hover { color: var(--danger); }
 
 @media (min-width: 760px) {
-    .profile__games { grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
+    .profile__games { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-6); }
+    /* Side by side, each column says the game and then its rank on a line of
+       its own, so the numbers below start level in every column. */
+    .profile__games .record__head { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+    .profile__games .record__rank { flex-direction: row-reverse; text-align: left; min-height: 36px; }
     .profile__actions { flex-direction: row; align-items: center; justify-content: space-between; }
     .profile__delete.btn--link { align-self: auto; }
 }

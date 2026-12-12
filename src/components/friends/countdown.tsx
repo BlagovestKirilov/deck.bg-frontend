@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { t, tc } from '../../i18n';
 
 /** Seconds left until an invitation runs out, counted down once a second. */
 export function useSecondsLeft(expiresAt: string | undefined): number {
@@ -19,7 +20,7 @@ export function useSecondsLeft(expiresAt: string | undefined): number {
  * close enough while there are minutes left.
  */
 function shortTime(seconds: number): string {
-    return seconds < 60 ? String(seconds) : `${Math.ceil(seconds / 60)}м`;
+    return seconds < 60 ? String(seconds) : t('common.minutesShort', { count: Math.ceil(seconds / 60) });
 }
 
 /**
@@ -31,7 +32,7 @@ export const CountdownRing: React.FC<{ seconds: number; total: number }> = ({ se
     const around = 2 * Math.PI * r;
     const left = Math.max(0, Math.min(1, seconds / total));
     return (
-        <span className="countdown-ring" role="timer" aria-label={`Остават ${seconds} секунди`}>
+        <span className="countdown-ring" role="timer" aria-label={tc('common.secondsLeft', seconds)}>
             <svg viewBox="0 0 36 36" aria-hidden="true">
                 <circle className="countdown-ring__track" cx="18" cy="18" r={r} />
                 <circle

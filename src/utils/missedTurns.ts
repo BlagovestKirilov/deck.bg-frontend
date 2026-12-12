@@ -1,3 +1,4 @@
+import { t, tc } from '../i18n';
 /**
  * How many times a player's time may run out in one game before the game is
  * lost: the third. The same in every game - santase and tabla
@@ -12,7 +13,7 @@ export const MISSED_TURNS_ALLOWED = 3;
  */
 export function missedTurnsLeft(missed: number): string {
     const left = MISSED_TURNS_ALLOWED - missed;
-    return left > 1 ? `Остават ти ${left} пропуска.` : 'Това е последният ти пропуск.';
+    return tc('missed.left', left > 1 ? left : 1);
 }
 
 /**
@@ -21,14 +22,12 @@ export function missedTurnsLeft(missed: number): string {
  */
 export function playedForYou(missed: number): string {
     const left = MISSED_TURNS_ALLOWED - missed;
-    return left > 1
-        ? `Ботът изигра вместо теб. Още ${left} пропуска и губиш играта.`
-        : 'Ботът изигра вместо теб. При следващ пропуск губиш играта.';
+    return tc('missed.playedForYou', left > 1 ? left : 1);
 }
 
 /** Belot's last seconds of your turn, before the last miss. */
 export function belotHurry(missed: number): string {
     return missed === 0
-        ? `Изиграй, иначе ботът ще играе вместо теб. При ${MISSED_TURNS_ALLOWED} пропуснати хода губиш играта.`
-        : `Изиграй, иначе ботът ще играе вместо теб. Още ${MISSED_TURNS_ALLOWED - missed} пропуска и губиш играта.`;
+        ? t('missed.hurryFirst', { count: MISSED_TURNS_ALLOWED })
+        : t('missed.hurry', { count: MISSED_TURNS_ALLOWED - missed });
 }

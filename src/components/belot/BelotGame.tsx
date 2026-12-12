@@ -36,26 +36,20 @@ import { DealOverlay, useDealRun } from './BelotDealAnimation';
 import BelotHandResult from './BelotHandResult';
 import BelotResult from './BelotResult';
 import BelotScoreSheet from './BelotScoreSheet';
-import { ContractMark } from './ContractMark';
+import { ContractMark, contractWord } from './ContractMark';
 import { sortedHand } from './handOrder';
 import { useAuctionHold } from './useAuctionHold';
 import '../../styles/belot.css';
 
 import { buzzTimeUp } from '../../utils/vibrate';
 import { belotHurry, playedForYou } from '../../utils/missedTurns';
+import { t, tc } from '../../i18n';
 
 /** Play runs counter-clockwise, so the seat after yours sits to your right. */
 const ORDER: BelotSeatName[] = ['NORTH', 'WEST', 'SOUTH', 'EAST'];
 
 /** What a call is called, when it has to be a word rather than a glyph. */
-const CALL_WORD: Record<BelotContract, string> = {
-    CLUBS: 'спатия',
-    DIAMONDS: 'каро',
-    HEARTS: 'купа',
-    SPADES: 'пика',
-    NO_TRUMPS: 'без коз',
-    ALL_TRUMPS: 'всичко коз',
-};
+const callWord = (contract: BelotContract): string => contractWord(contract);
 
 /**
  * Every call there is, in the order they beat one another, laid out in the
@@ -175,10 +169,10 @@ function soundOfBid(bid: BelotBidView): Sound | undefined {
 
 function callLabel(bid: BelotBidView): string {
     switch (bid.kind) {
-        case 'PASS': return 'Пас';
-        case 'CONTRA': return 'Контра';
-        case 'RECONTRA': return 'Реконтра';
-        case 'BID': return bid.contract ? CALL_WORD[bid.contract] : 'Обявявам';
+        case 'PASS': return t('belot.pass');
+        case 'CONTRA': return t('belot.contraCall');
+        case 'RECONTRA': return t('belot.recontraCall');
+        case 'BID': return bid.contract ? callWord(bid.contract) : t('belot.announce');
     }
 }
 
@@ -546,7 +540,7 @@ const BelotGame: React.FC = () => {
     // Where the player is has not come back yet: a reload mid-game should go
     // straight back to the table, not show the way in for a moment first.
     if (!state && !noTable) {
-        return <StatusScreen tone="neutral" icon="cards" title="Свързване…" />;
+        return <StatusScreen tone="neutral" icon="cards" title={t('game.connecting')} />;
     }
 
     // At no table, or at one still short of four: the way in, as at the other
@@ -557,29 +551,29 @@ const BelotGame: React.FC = () => {
         return (
             <main className="screen screen--flow">
                 <GamePrelude
-                    title="Белот"
-                    rule="Двама срещу двама. Първата двойка до 151 точки печели."
+                    title={t('games.BELOT.title')}
+                    rule={t('belot.rule')}
                     Art={BelotArt}
                     isSearching={searching || !!state}
                     onStart={() => startSearch()}
                     onCancel={cancelSearch}
                     onBack={() => navigate('/')}
                     practice={{
-                        label: 'Тренирай срещу компютъра',
-                        note: 'Без ранг, за упражнение.',
+                        label: t('game.practice'),
+                        note: t('game.practiceNote'),
                         // Through the search, so the socket is up before the
                         // table is announced on it.
                         onPick: () => startSearch(() => belotService.searchBot(false)),
                     }}
                     fallback={{
                         afterSeconds: BOT_OFFER_SECONDS,
-                        title: 'Масата не се запълва',
-                        text: 'Да запълним свободните места с компютри? Играта не се брои за ранга.',
-                        label: 'Запълни',
+                        title: t('belot.notFilling'),
+                        text: t('belot.fillText'),
+                        label: t('belot.fill'),
                         onPick: () => { void belotService.searchBot(true).catch(() => undefined); },
                     }}
-                    startLabel="Намери маса"
-                    searchingText={seated > 0 ? `Търсим играчи… ${seated} от 4 на масата` : 'Търсим играчи…'}
+                    startLabel={t('belot.findTable')}
+                    searchingText={seated > 0 ? t('belot.searchingSeated', { n: seated }) : t('belot.searching')}
                 />
             </main>
         );
@@ -621,9 +615,9 @@ const BelotGame: React.FC = () => {
         <main className="screen belot">
             {intro.show && state.yourSeat && (
                 <MatchIntro
-                    line="Играта започва"
-                    waitingLine="Чакаме играчите…"
-                    waitingNote="Ако някой не влезе до 10 секунди, печелят всички, които са влезли."
+                    line={t('belot.starts')}
+                    waitingLine={t('belot.waitingPlayers')}
+                    waitingNote={t('belot.noShowNote')}
                     starting={!!state.starting}
                     connected={isConnected}
                     onReady={belotService.ready}
@@ -633,8 +627,8 @@ const BelotGame: React.FC = () => {
                         if (!seat) return [];
                         const at: Record<Place, IntroPlace> = { partner: 'top', left: 'left', right: 'right', you: 'bottom' };
                         const note = place === 'you' ? undefined
-                            : place === 'partner' ? (seat.bot ? 'партньор, компютър' : 'партньор')
-                            : seat.bot ? 'компютър' : undefined;
+                            : place === 'partner' ? (seat.bot ? t('belot.partnerBot') : t('belot.partner'))
+                            : seat.bot ? t('game.computer') : undefined;
                         return [{ name: seat.username, place: at[place], note, you: place === 'you' }];
                     })}
                 />
@@ -654,11 +648,11 @@ const BelotGame: React.FC = () => {
                 <div className="belot__score-slot">
                 <span className="belot__score belot__score--ghost" aria-hidden="true">
                     <span className="belot__score-col">
-                        <span className="belot__side">ние</span>
+                        <span className="belot__side">{t('belot.we')}</span>
                         <span className="belot__points">0</span>
                     </span>
                     <span className="belot__score-col">
-                        <span className="belot__side">вие</span>
+                        <span className="belot__side">{t('belot.you')}</span>
                         <span className="belot__points">0</span>
                     </span>
                     <span className="belot__declared">
@@ -670,14 +664,14 @@ const BelotGame: React.FC = () => {
                     type="button"
                     className="belot__score"
                     onClick={() => setSheetOpen(true)}
-                    aria-label="Виж резултата ръка по ръка"
+                    aria-label={t('belot.seeSheet')}
                 >
                     <span className="belot__score-col">
-                        <span className="belot__side">ние</span>
+                        <span className="belot__side">{t('belot.we')}</span>
                         <span className="belot__points">{scoreOf(scored, ourTeam)}</span>
                     </span>
                     <span className="belot__score-col">
-                        <span className="belot__side">вие</span>
+                        <span className="belot__side">{t('belot.you')}</span>
                         <span className="belot__points">{scoreOf(scored, theirTeam)}</span>
                     </span>
                     {contract && (
@@ -692,7 +686,7 @@ const BelotGame: React.FC = () => {
                         </span>
                     )}
                     {state.hangingPoints > 0 && (
-                        <span className="belot__hanging">висящи {state.hangingPoints}</span>
+                        <span className="belot__hanging">{t('belot.hangingN', { n: state.hangingPoints })}</span>
                     )}
                 </button>
                 </div>
@@ -713,7 +707,7 @@ const BelotGame: React.FC = () => {
                         type="button"
                         className="round-btn round-btn--quiet"
                         onClick={toggleSound}
-                        aria-label={soundOn ? 'Изключи звука' : 'Включи звука'}
+                        aria-label={soundOn ? t('game.soundOff') : t('game.soundOn')}
                         aria-pressed={!soundOn}
                     >
                         <Icon name={soundOn ? 'volume' : 'volumeOff'} size={20} />
@@ -724,7 +718,7 @@ const BelotGame: React.FC = () => {
                             className="round-btn round-btn--danger"
                             data-exit
                             onClick={() => setConfirmGiveUp(true)}
-                            aria-label="Предай играта и излез"
+                            aria-label={t('belot.surrenderLabel')}
                         >
                             <Icon name="x" size={20} />
                         </button>
@@ -787,14 +781,14 @@ const BelotGame: React.FC = () => {
                 )}
             </div>
 
-            <section className="belot__hand" aria-label="Вашите карти">
+            <section className="belot__hand" aria-label={t('belot.yourCards')}>
                 {/* Your name, and the clock beside it when the table is
                     waiting for you. When it is waiting for somebody else the
                     clock is at their seat instead: one clock, always at the
                     player it is counting for. */}
                 <div className="belot__hand-head">
                     {!state.yourSeat && (
-                        <p className="belot__you">Гледате маса, на която не седите.</p>
+                        <p className="belot__you">{t('belot.watching')}</p>
                     )}
                     {you && (
                         <p className={[
@@ -834,14 +828,14 @@ const BelotGame: React.FC = () => {
 
             {confirmGiveUp && (
                 <Modal
-                    title="Да предадеш ли играта?"
+                    title={t('belot.surrenderTitle')}
                     width="narrow"
                     className="belot sheet"
                     onClose={() => setConfirmGiveUp(false)}
                     actions={
                         <>
                             <Button variant="ghost" onClick={() => setConfirmGiveUp(false)}>
-                                Продължи играта
+                                {t('belot.keepPlaying')}
                             </Button>
                             {/* Danger, because it ends the game for two people. */}
                             <Button
@@ -851,7 +845,7 @@ const BelotGame: React.FC = () => {
                                     void belotService.surrender();
                                 }}
                             >
-                                Предай
+                                {t('belot.surrender')}
                             </Button>
                         </>
                     }
@@ -861,10 +855,10 @@ const BelotGame: React.FC = () => {
                         is not made to pay for it. */}
                     <p className="sheet__text">
                         {state.friendly
-                            ? 'Играта отива при другите двама. Приятелска е и не влияе на ничий ранг.'
+                            ? t('belot.surrenderFriendly')
                             : <>
-                                Играта отива при другите двама, а загубата ти тежи двойно за ранга.
-                                {partner ? ` За ${partner.username} тя се брои за победа.` : ' За съотборника ти тя се брои за победа.'}
+                                {t('belot.surrenderRanked')}
+                                {partner ? t('belot.surrenderPartner', { name: partner.username }) : t('belot.surrenderMate')}
                             </>}
                     </p>
                 </Modal>
@@ -951,11 +945,11 @@ const Opponent: React.FC<{
                 {/* The computer is marked where its name is: nobody should
                     take it for a person. */}
                 {seat?.bot && (
-                    <span className="belot__bot" title="Компютър" aria-hidden="true">
+                    <span className="belot__bot" title={t('game.computerTitle')} aria-hidden="true">
                         <Icon name="bot" size={16} />
                     </span>
                 )}
-                <span className="belot__name">{seat?.username ?? 'свободно'}</span>
+                <span className="belot__name">{seat?.username ?? t('belot.free')}</span>
                 {seat && !state.play && state.dealerSeat === seat.seat && <Dealer />}
                 {seat && toAct === seat.seat && (
                     <TurnBar startedAt={state.turn?.startedAt} deadline={state.turn?.deadline}
@@ -995,7 +989,7 @@ const SeatBubble: React.FC<{
  * said, being an inline style.
  */
 const Fan: React.FC<{ cards: number }> = ({ cards }) => (
-    <span className="belot__backs" aria-label={`${cards} карти`}>
+    <span className="belot__backs" aria-label={tc('belot.cards', cards)}>
         {Array.from({ length: cards }).map((_, i) => (
             <span
                 key={i}
@@ -1034,19 +1028,19 @@ const Hurry: React.FC<{ secondsLeft: number; missed: number; friendly: boolean }
     const lastTime = missed >= MISSED_TURNS_TO_FORFEIT - 1;
     return (
         <div className="lobby sheet urgent belot__hurry" role="status">
-            <p className="belot__hurry-title">Времето изтича!</p>
+            <p className="belot__hurry-title">{t('belot.hurryTitle')}</p>
             <div
                 className={`tabular sheet__countdown ${secondsLeft <= 3 ? 'sheet__countdown--critical' : ''}`}
                 role="timer"
-                aria-label={`Остават ${secondsLeft} секунди`}
+                aria-label={tc('common.secondsLeft', secondsLeft)}
             >
                 {secondsLeft}
             </div>
             <p className="sheet__text">
                 {lastTime
                     ? friendly
-                        ? 'Изиграй сега. Ако пропуснеш и този ход, губиш играта.'
-                        : 'Изиграй сега. Ако пропуснеш и този ход, губиш играта и двойно точки за ранга.'
+                        ? t('belot.lastFriendly')
+                        : t('belot.lastRanked')
                     : belotHurry(missed)}
             </p>
         </div>
@@ -1054,7 +1048,7 @@ const Hurry: React.FC<{ secondsLeft: number; missed: number; friendly: boolean }
 };
 
 const Dealer: React.FC = () => (
-    <span className="belot__dealer" role="img" aria-label="раздава" title="Раздава">
+    <span className="belot__dealer" role="img" aria-label={t('belot.deals')} title={t('belot.dealsTitle')}>
         <Icon name="dealer" />
     </span>
 );
@@ -1138,7 +1132,7 @@ const CallChip: React.FC<{ bid: BelotBidView }> = ({ bid }) => (
         {bid.kind === 'BID' && bid.contract ? (
             <>
                 <span aria-hidden="true"><ContractMark contract={bid.contract} /></span>
-                {CALL_WORD[bid.contract].charAt(0).toUpperCase() + CALL_WORD[bid.contract].slice(1)}
+                {callWord(bid.contract).charAt(0).toUpperCase() + callWord(bid.contract).slice(1)}
             </>
         ) : callLabel(bid)}
     </span>
@@ -1209,8 +1203,8 @@ const Bidding: React.FC<{ state: BelotState }> = ({ state }) => {
         <div className="belot__bidding">
             <div className="belot__ladder">
                 {LADDER.map((rung) => {
-                    const word = rung.contract ? CALL_WORD[rung.contract]
-                        : rung.kind === 'CONTRA' ? 'контра' : 'реконтра';
+                    const word = rung.contract ? callWord(rung.contract)
+                        : rung.kind === 'CONTRA' ? t('belot.contra') : t('belot.recontra');
 
                     return (
                         <button
@@ -1235,7 +1229,7 @@ const Bidding: React.FC<{ state: BelotState }> = ({ state }) => {
                 disabled={!offered('PASS', null)}
                 onClick={() => say('PASS', null)}
             >
-                Пас
+                {t('belot.pass')}
             </button>
         </div>
     );

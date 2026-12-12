@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from './ui/Icon';
+import { useLanguage } from '../i18n';
 
 interface Clause {
     title: string;
@@ -11,7 +12,7 @@ interface Clause {
  * The policy's clauses, in order. Numbered because a policy is cited by clause
  * — "see point 7" — so the numbers carry meaning, not decoration.
  */
-const CLAUSES: Clause[] = [
+const CLAUSES_BG: Clause[] = [
     {
         title: 'Въведение',
         body: (
@@ -116,6 +117,112 @@ const CLAUSES: Clause[] = [
     },
 ];
 
+/** The same clauses in English, kept in step with the Bulgarian above by hand. */
+const CLAUSES_EN: Clause[] = [
+    {
+        title: 'Introduction',
+        body: (
+            <p>
+                Welcome to DECK.bg. This policy explains how we collect, use and protect your information
+                when you play Santase and Backgammon on deck.bg — in the browser or in the mobile app.
+            </p>
+        ),
+    },
+    {
+        title: 'Information we collect',
+        body: (
+            <>
+                <p>We collect the following information:</p>
+                <ul>
+                    <li>Username and email address at registration</li>
+                    <li>The IP address you sign in to your account from</li>
+                    <li>Game statistics — wins, losses and rank, separately for Santase and Backgammon</li>
+                    <li>Session information the games need to work</li>
+                </ul>
+                <p>
+                    The last username used is kept only on your device, so it can be filled in at your next
+                    sign-in. It is not sent anywhere and no other site can read it.
+                </p>
+            </>
+        ),
+    },
+    {
+        title: 'How we use the information',
+        body: (
+            <>
+                <p>We use the information collected to:</p>
+                <ul>
+                    <li>Provide and maintain the games</li>
+                    <li>Keep your progress and statistics</li>
+                    <li>Let you play other players in real time</li>
+                    <li>Improve the experience of using the site</li>
+                </ul>
+            </>
+        ),
+    },
+    {
+        title: 'Data storage',
+        body: (
+            <p>
+                Your data is stored securely on our servers. We apply suitable technical and organisational
+                measures to protect it.
+            </p>
+        ),
+    },
+    {
+        title: 'Data sharing',
+        body: (
+            <p>
+                We do not sell, trade or otherwise transfer your personal information to third parties. Your
+                data is used only to run DECK.bg.
+            </p>
+        ),
+    },
+    {
+        title: 'Security',
+        body: (
+            <p>
+                We use an encrypted connection (HTTPS/TLS) to protect data sent between your device and our
+                servers.
+            </p>
+        ),
+    },
+    {
+        title: 'Your rights',
+        body: (
+            <>
+                <p>You have the right to:</p>
+                <ul>
+                    <li>Access your personal data</li>
+                    <li>Ask for inaccurate data to be corrected</li>
+                    <li>
+                        Ask for your account and data to be deleted — <Link to="/delete-account">how it is done
+                        and what is kept</Link>
+                    </li>
+                </ul>
+            </>
+        ),
+    },
+    {
+        title: 'Children',
+        body: (
+            <p>
+                DECK.bg is not meant for children under 13. We do not knowingly collect personal information
+                from children under 13.
+            </p>
+        ),
+    },
+    {
+        title: 'Changes to this policy',
+        body: (
+            <p>
+                We may update this policy. Every change is published on this page, together with the date of
+                the last update.
+            </p>
+        ),
+    },
+];
+
 /**
  * The privacy policy, printed on the lobby's card stock.
  *
@@ -124,6 +231,8 @@ const CLAUSES: Clause[] = [
  */
 const PrivacyPolicy: React.FC = () => {
     const navigate = useNavigate();
+    const { language, t } = useLanguage();
+    const CLAUSES = language === 'en' ? CLAUSES_EN : CLAUSES_BG;
 
     return (
         <main className="screen screen--flow lobby legal-page" style={{ alignItems: 'flex-start' }}>
@@ -137,8 +246,8 @@ const PrivacyPolicy: React.FC = () => {
 
                 <article className="legal__sheet">
                     <header className="legal__head">
-                        <h1 className="legal__title">Политика за поверителност</h1>
-                        <p className="legal__date">Последна актуализация: 19 септември 2026 г.</p>
+                        <h1 className="legal__title">{t('legal.privacyTitle')}</h1>
+                        <p className="legal__date">{t('legal.privacyDate')}</p>
                     </header>
 
                     <ol className="legal__clauses">
