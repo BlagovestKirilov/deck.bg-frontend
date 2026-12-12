@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * What a player can send the table instead of words: the same fixed set the
  * server accepts (bg.deck.common.enums.Reaction), each drawn as an emoji.
@@ -10,15 +11,15 @@ export type ReactionCode =
     | 'THUMBS_UP' | 'CLAP' | 'LAUGH' | 'WOW' | 'SAD' | 'ANGRY' | 'LUCK' | 'RED_CARD' | 'MOUSE';
 
 export const REACTIONS: { code: ReactionCode; emoji: string; label: string }[] = [
-    { code: 'THUMBS_UP', emoji: '👍', label: 'Браво' },
-    { code: 'CLAP', emoji: '👏', label: 'Ръкопляскане' },
-    { code: 'LAUGH', emoji: '😂', label: 'Смях' },
-    { code: 'WOW', emoji: '😮', label: 'Изненада' },
-    { code: 'SAD', emoji: '😢', label: 'Тъга' },
-    { code: 'ANGRY', emoji: '😡', label: 'Ядосан' },
-    { code: 'LUCK', emoji: '🍀', label: 'Късмет' },
-    { code: 'RED_CARD', emoji: '🟥', label: 'Червен картон' },
-    { code: 'MOUSE', emoji: '🐭', label: 'Мишка' },
+    { code: 'THUMBS_UP', emoji: '👍', get label() { return t('reactions.THUMBS_UP'); } },
+    { code: 'CLAP', emoji: '👏', get label() { return t('reactions.CLAP'); } },
+    { code: 'LAUGH', emoji: '😂', get label() { return t('reactions.LAUGH'); } },
+    { code: 'WOW', emoji: '😮', get label() { return t('reactions.WOW'); } },
+    { code: 'SAD', emoji: '😢', get label() { return t('reactions.SAD'); } },
+    { code: 'ANGRY', emoji: '😡', get label() { return t('reactions.ANGRY'); } },
+    { code: 'LUCK', emoji: '🍀', get label() { return t('reactions.LUCK'); } },
+    { code: 'RED_CARD', emoji: '🟥', get label() { return t('reactions.RED_CARD'); } },
+    { code: 'MOUSE', emoji: '🐭', get label() { return t('reactions.MOUSE'); } },
 ];
 
 /**

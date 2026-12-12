@@ -286,6 +286,8 @@
 
 .play-card .note--error   { background: var(--suit-red-wash); border-left-color: var(--suit-red); color: #8e1a22; }
 .play-card .note--success { background: var(--felt-ink-wash); border-left-color: var(--felt-ink); color: var(--felt-ink); }
+/* News, not an error: maintenance is said in the card's own ink. */
+.play-card .note--info    { background: var(--felt-ink-wash); border-left-color: var(--felt-ink); color: var(--ink); }
 
 .play-card .btn--primary {
     background: var(--felt-ink);
@@ -327,13 +329,219 @@
 .lobby-auth__legal a { color: var(--text-2); text-underline-offset: 3px; }
 .lobby-auth__legal a:hover { color: var(--text-1); }
 
+/* ---- the front of the room: what is played here, then the card ----
+
+   Before signing in, the page says what this place is: its name, the three
+   games lying on the cloth, and the card to sign in on. On a phone they
+   stack, the card above the games so signing in is never below the fold for
+   long; on a wide screen the card stands to the right of the rest. */
+
+.welcome {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "bar"
+        "pitch"
+        "deal"
+        "games"
+        "foot";
+    justify-items: center;
+    gap: var(--sp-5);
+    width: 100%;
+    max-width: 1120px;
+    margin: auto;
+}
+
+/* The name of the site in the middle, the language switch at the edge: on a
+   phone the brand stays centred over the card, and the switch does not push it. */
+.welcome__bar {
+    grid-area: bar;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--sp-3);
+}
+.welcome__bar > :first-child { grid-column: 2; }
+.welcome__lang { grid-column: 3; justify-self: end; }
+@media (min-width: 960px) {
+    .welcome__bar { grid-template-columns: auto 1fr; }
+    .welcome__bar > :first-child { grid-column: 1; }
+    .welcome__lang { grid-column: 2; }
+}
+
+/* The name of the place over a lone card (an emailed link's outcome, a new
+   password): where you are, before what happened. */
+.lobby-auth__bar {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    text-align: center;
+}
+@media (min-width: 960px) {
+    .lobby-auth__bar { text-align: left; }
+}
+.welcome__room { display: contents; }
+
+.welcome__pitch {
+    grid-area: pitch;
+    max-width: 36rem;
+    text-align: center;
+}
+.welcome__title {
+    font-family: var(--lobby-display);
+    font-size: clamp(2.1rem, 9.5vw, 5.25rem);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.01em;
+    color: var(--text-1);
+    text-wrap: balance;
+}
+.welcome__lead {
+    max-width: 42ch;
+    margin: var(--sp-3) auto 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    color: var(--text-2);
+    text-wrap: pretty;
+}
+
+.welcome__deal {
+    grid-area: deal;
+    margin: 0;
+}
+
+.welcome__games {
+    grid-area: games;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-3);
+    width: 100%;
+    max-width: 400px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.welcome-game {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    text-align: center;
+}
+/* The same patch of lit cloth the hub lays each game on. */
+.welcome-game__art {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    margin-bottom: var(--sp-2);
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 50% 60%, #1d5333, #0c2817);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+}
+.welcome-game__art svg { display: block; width: 100%; height: 100%; }
+.welcome-game__name {
+    font-family: var(--lobby-display);
+    font-size: clamp(1.45rem, 6vw, 1.9rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text-1);
+}
+.welcome-game__rule {
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+    color: var(--text-2);
+    text-wrap: balance;
+}
+
+.welcome__foot {
+    grid-area: foot;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sp-2) var(--sp-5);
+    margin: 0;
+}
+
+/* A phone: everything to sign in fits on one screen, no scrolling. The card
+   lets go of a real card's proportions (5:7 made it taller than its form)
+   and packs tighter; the line under the headline goes, since the games say
+   it; the games shrink to a strip. Registering asks for twice as much, so
+   there the strip and the headline step aside, and on a short phone the
+   form may still scroll. */
+@media (max-width: 959px) {
+    .lobby-auth:has(.welcome) {
+        padding-top: calc(var(--sp-4) + var(--sa-top));
+        padding-bottom: calc(var(--sp-4) + var(--sa-bottom));
+    }
+    .welcome { gap: var(--sp-3); }
+    .welcome__title { font-size: clamp(1.75rem, 8vw, 2.6rem); }
+    .welcome__lead { display: none; }
+
+    .welcome .play-card {
+        aspect-ratio: auto;
+        padding: var(--sp-8) var(--sp-5) var(--sp-6);
+    }
+    .welcome .play-card__head { gap: var(--sp-1); margin-bottom: var(--sp-4); }
+    .welcome .play-card__title { font-size: clamp(1.9rem, 8vw, 2.4rem); }
+    .welcome .play-card__form { gap: var(--sp-3); }
+    .welcome .play-card__foot { padding-top: var(--sp-3); }
+
+    .welcome__games { gap: var(--sp-2); }
+    .welcome-game__art { aspect-ratio: 2 / 1; margin-bottom: var(--sp-1); border-radius: 10px; }
+    .welcome-game__name { font-size: 1.3rem; }
+    .welcome-game__rule { display: none; }
+
+    .welcome--register .welcome__games,
+    .welcome--forgot .welcome__games,
+    .welcome--register .welcome__pitch { display: none; }
+}
+/* A short phone: the strip steps aside on the sign-in card too. */
+@media (max-width: 959px) and (max-height: 700px) {
+    .welcome__games { display: none; }
+}
+
+/* A wide screen: the room on the left, the card standing to its right. */
+@media (min-width: 960px) {
+    .welcome {
+        grid-template-columns: minmax(0, 1fr) 400px;
+        grid-template-areas:
+            "bar  bar"
+            "room deal"
+            "foot foot";
+        justify-items: start;
+        align-items: center;
+        column-gap: clamp(48px, 7vw, 112px);
+        row-gap: var(--sp-8);
+    }
+    .welcome__room {
+        grid-area: room;
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-10);
+    }
+    .welcome__pitch { text-align: left; }
+    .welcome__lead { margin: var(--sp-4) 0 0; font-size: var(--fs-lg); }
+    .welcome__games {
+        max-width: 580px;
+        gap: var(--sp-5);
+    }
+    .welcome-game { align-items: flex-start; text-align: left; }
+}
+
 /* =====================================================================
    The game hub
    ===================================================================== */
 
 .hub {
     width: 100%;
-    max-width: 880px;
+    max-width: 1040px;
     margin: 0 auto;
     padding-bottom: calc(var(--sp-10) + var(--sa-bottom));
 }
@@ -370,6 +578,14 @@
     color: var(--text-1);
 }
 
+.hub__foot {
+    margin-top: var(--sp-8);
+    text-align: center;
+    font-size: var(--fs-sm);
+}
+.hub__foot a { color: var(--text-2); font-weight: 600; }
+.hub__foot a:hover { color: var(--text-1); }
+
 .hub__games {
     display: grid;
     grid-template-columns: 1fr;
@@ -383,9 +599,9 @@
    no glow — a slightly lighter patch of cloth with the game lying on it. */
 .game-pick {
     display: grid;
-    grid-template-columns: clamp(112px, 34vw, 140px) 1fr;
+    grid-template-columns: clamp(76px, 22vw, 96px) minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--sp-4);
+    gap: var(--sp-3);
     width: 100%;
     padding: var(--sp-3);
     border: 1px solid rgba(255, 255, 255, 0.06);
@@ -403,7 +619,7 @@
 
 .game-pick__art {
     display: block;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1 / 1;
     border-radius: 12px;
     background: radial-gradient(ellipse at 50% 60%, #1d5333, #0c2817);
     overflow: hidden;
@@ -419,12 +635,12 @@
 }
 .game-pick__name {
     font-family: var(--lobby-display);
-    font-size: clamp(1.9rem, 8vw, 2.4rem);
+    font-size: clamp(1.6rem, 7vw, 2.1rem);
     font-weight: 800;
     line-height: 1;
 }
 .game-pick__rule {
-    font-size: var(--fs-md);
+    font-size: var(--fs-sm);
     line-height: 1.35;
     color: var(--text-2);
     text-wrap: balance;
@@ -434,11 +650,24 @@
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    margin-top: var(--sp-2);
+    margin-top: var(--sp-1);
+    min-height: 28px;
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--text-2);
 }
+
+/* Where a tap goes: the row leads on, so it says so at its end. */
+.game-pick__go {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 32px;
+    border-radius: 50%;
+    color: var(--text-3);
+    transition: color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+.game-pick:hover .game-pick__go { color: var(--text-1); transform: translateX(2px); }
 
 /* The objects answer the pointer: the hand opens a little, the dice roll. */
 .art-card, .art-die {
@@ -454,14 +683,46 @@
 .game-pick:hover .art-die--a { transform: rotate(-16deg); }
 .game-pick:hover .art-die--b { transform: rotate(20deg); }
 
+/* A tablet keeps the phone's rows, only roomier: two columns of three games
+   left one alone on a line of its own. */
 @media (min-width: 640px) {
-    .hub__games { grid-template-columns: 1fr 1fr; gap: var(--sp-5); }
+    .hub__games { gap: var(--sp-4); }
     .game-pick {
-        grid-template-columns: 1fr;
-        align-items: stretch;
+        grid-template-columns: 180px minmax(0, 1fr) auto;
+        gap: var(--sp-6);
         padding: var(--sp-4);
     }
-    .game-pick__text { padding: 0 var(--sp-1) var(--sp-1); }
+    .game-pick__art { aspect-ratio: 4 / 3; }
+    .game-pick__name { font-size: 2.2rem; }
+    .game-pick__rule { font-size: var(--fs-md); }
+}
+
+/* Wide: the three games side by side, the whole choice in one look. Each
+   card is the same height, its picture a low strip of cloth rather than a
+   tall panel, and its rank set apart at the foot by a rule - so the three
+   rank lines sit level whatever the rules above them say. */
+@media (min-width: 900px) {
+    .hub__games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
+    .game-pick {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        align-items: stretch;
+        gap: var(--sp-4);
+        height: 100%;
+        padding: var(--sp-3);
+    }
+    .game-pick__art { aspect-ratio: 16 / 10; }
+    .game-pick__go { display: none; }
+    .game-pick__text { padding: 0 var(--sp-2) var(--sp-1); }
+    .game-pick__name { font-size: 2rem; }
+    .game-pick__rule { font-size: var(--fs-sm); }
+    .hub-record {
+        align-self: stretch;
+        margin-top: auto;
+        padding-top: var(--sp-3);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hub__games > li { display: flex; }
 }
 
 /* =====================================================================
@@ -525,6 +786,7 @@
 }
 .record__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-3);
@@ -544,6 +806,7 @@
     font-weight: 600;
     color: var(--text-2);
     text-align: right;
+    white-space: nowrap;
 }
 
 .record__nums {
@@ -561,7 +824,7 @@
 .record__num dd {
     margin: 0;
     font-family: var(--lobby-display);
-    font-size: clamp(2.4rem, 10vw, 3rem);
+    font-size: clamp(2rem, 8vw, 2.6rem);
     font-weight: 800;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -579,6 +842,16 @@
 .record__ratio-loss { background: var(--danger); opacity: 0.75; }
 .record__note { font-size: var(--fs-sm); color: var(--text-3); }
 .record__note strong { color: var(--text-1); font-weight: 700; }
+
+/* The language, kept on the account. Between the records and the account's
+   own actions: a setting, not a record and not a danger. */
+.profile__lang {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    padding-top: var(--sp-5);
+    border-top: 1px solid var(--line-strong);
+}
 
 .profile__actions {
     display: flex;
@@ -599,7 +872,11 @@
 .profile__delete.btn--link:hover { color: var(--danger); }
 
 @media (min-width: 760px) {
-    .profile__games { grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
+    .profile__games { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-6); }
+    /* Side by side, each column says the game and then its rank on a line of
+       its own, so the numbers below start level in every column. */
+    .profile__games .record__head { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+    .profile__games .record__rank { flex-direction: row-reverse; text-align: left; min-height: 36px; }
     .profile__actions { flex-direction: row; align-items: center; justify-content: space-between; }
     .profile__delete.btn--link { align-self: auto; }
 }
@@ -1588,3 +1865,80 @@ button.mini-table__chair:hover { background: var(--felt-ink-wash); }
 /* Practice against the computer, under the main button: a quieter way in. */
 .prelude__practice { display: flex; flex-direction: column; gap: var(--sp-1); width: 100%; text-align: center; }
 .prelude__practice-note { margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
+
+/* =====================================================================
+   Maintenance (MaintenanceScreen): the table being tidied, not broken.
+   One thing moves - a deck being cut - and everything else is still.
+   ===================================================================== */
+
+.maint {
+    align-items: center;
+    text-align: center;
+}
+/* The mark sits on top, out of the flow, so the hand of cards and the words
+   are centred on the whole screen rather than on what is left below it. */
+.maint .lobby-auth__bar {
+    position: absolute;
+    top: calc(var(--sp-6) + var(--sa-top));
+    left: 0;
+    right: 0;
+    text-align: center;
+}
+/* Over a screen that was already open: it covers everything, the felt and all. */
+.maint--over {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-blocking);
+    overflow-y: auto;
+}
+.maint__body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-4);
+    width: 100%;
+    max-width: 34rem;
+    margin: auto;
+    padding: var(--sp-6) var(--sp-4);
+}
+.maint__deck {
+    --maint-card: clamp(72px, 20vw, 104px);
+    position: relative;
+    width: var(--maint-card);
+    height: calc(var(--maint-card) * 103 / 71);
+    /* Room for the open fan above and to the sides, so nothing below moves. */
+    margin: calc(var(--maint-card) * 0.5) auto var(--sp-6);
+}
+.maint__card {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-md);
+    box-shadow: var(--sh-2);
+    /* Held at the bottom, as a hand of cards is. */
+    transform-origin: 50% 120%;
+    animation: maint-fan 4.2s var(--ease-out) infinite;
+}
+.maint__title {
+    margin: 0;
+    font-family: var(--lobby-display);
+    font-size: clamp(2.6rem, 11vw, 4.5rem);
+    font-weight: 800;
+    line-height: 0.95;
+    color: var(--text-1);
+}
+.maint__lead {
+    margin: 0;
+    max-width: 28ch;
+    font-size: var(--fs-lg);
+    line-height: 1.5;
+    color: var(--text-1);
+    text-wrap: balance;
+}
+.maint__note {
+    margin: 0;
+    min-height: 1.5em;
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+}

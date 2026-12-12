@@ -77,6 +77,11 @@ export const test = base.extend({
             json: { friends: [], incoming: [], outgoing: [], incomingChallenge: null, outgoingChallenge: null },
         }));
 
+        // The app asks whether the server is up and the site open before it
+        // shows anything. Both yes, unless a test about maintenance routes them.
+        await page.route('http://localhost:8080/health', (route) => route.fulfill({ json: { status: 'UP' } }));
+        await page.route('http://localhost:8080/maintenance', (route) => route.fulfill({ json: { maintenance: false } }));
+
         await use(page);
 
         expect(problems, 'the browser reported errors while the test ran').toEqual([]);

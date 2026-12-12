@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { BAR, CheckerColor, ComboHop, Hop, OFF, Side, TablaState } from '../../types/tabla.types';
 import { FACE_PLACEMENT } from '../../hooks/useDiceRoll';
 import { useHopAnimation } from '../../hooks/useHopAnimation';
+import { t } from '../../i18n';
 
 interface Props {
     state: TablaState;
@@ -118,7 +119,7 @@ export const Die: React.FC<{
     // turning a blank box to the front.
     if (!PIP_SLOTS[value]) {
         return (
-            <span className={`die die--numeric ${paint} ${used ? 'die--used' : ''}`} role="img" aria-label={`Зар ${value}${used ? ', изигран' : ''}`}>
+            <span className={`die die--numeric ${paint} ${used ? 'die--used' : ''}`} role="img" aria-label={t(used ? 'board.dieUsed' : 'board.die', { value })}>
                 {value}
             </span>
         );
@@ -129,7 +130,7 @@ export const Die: React.FC<{
             className={`die ${paint} ${used ? 'die--used' : ''}`}
             style={{ '--lift': lift } as React.CSSProperties}
             role="img"
-            aria-label={`Зар ${value}${used ? ', изигран' : ''}`}
+            aria-label={t(used ? 'board.dieUsed' : 'board.die', { value })}
         >
             <span
                 ref={cube}
@@ -253,10 +254,10 @@ const TablaBoard: React.FC<Props> = ({ state, selected, onSelect, onMove, onComb
 
         const interactive = isMovable || isLegalTarget || isComboTarget;
         const label = occ
-            ? `Поле ${canonicalPoint}: ${occ.count} ${occ.side === mySide ? 'ваши' : 'на опонента'}`
+            ? t(occ.side === mySide ? 'board.pointMine' : 'board.pointTheirs', { point: canonicalPoint, count: occ.count })
             : isComboTarget
-              ? `Поле ${canonicalPoint}: празно, достижимо с ${combo!.dice.length} зара (${combo!.dice.join(', ')})`
-              : `Поле ${canonicalPoint}: празно`;
+              ? t('board.pointReach', { point: canonicalPoint, n: combo!.dice.length, dice: combo!.dice.join(', ') })
+              : t('board.pointEmpty', { point: canonicalPoint });
 
         return (
             <button
@@ -302,7 +303,7 @@ const TablaBoard: React.FC<Props> = ({ state, selected, onSelect, onMove, onComb
             ref={boardRef}
             className="tabla-board"
             role="group"
-            aria-label={`Дъска за табла, вашите пулове са ${myColor === 'white' ? 'бели' : 'черни'}`}
+            aria-label={t(myColor === 'white' ? 'board.boardWhite' : 'board.boardBlack')}
         >
             {Array.from({ length: 24 }).map((_, i) => renderPoint(i + 1))}
 
@@ -314,7 +315,7 @@ const TablaBoard: React.FC<Props> = ({ state, selected, onSelect, onMove, onComb
                     onSelect(selected === BAR ? null : BAR);
                 }}
                 disabled={!barLegal}
-                aria-label={`Централна лента: ваши ${state.myBar}, на опонента ${state.opponentBar}`}
+                aria-label={t('board.bar', { mine: state.myBar, theirs: state.opponentBar })}
             >
                 {Array.from({ length: Math.min(state.opponentBar, 3) }).map((_, i) => (
                     <Checker key={`ob${i}`} color={otherColor} />
@@ -352,10 +353,10 @@ const TablaBoard: React.FC<Props> = ({ state, selected, onSelect, onMove, onComb
                 }}
                 disabled={!offLegal}
                 aria-label={
-                    `Изведени пулове: ваши ${state.myOff} от 15, на опонента ${state.opponentOff} от 15`
-                    + (offHop ? '. Може да изведете пул.' : '')
+                    t('board.off', { mine: state.myOff, theirs: state.opponentOff })
+                    + (offHop ? t('board.canOff') : '')
                     + (!offHop && offCombo
-                        ? `. Може да изведете пул с ${offCombo.dice.length} зара (${offCombo.dice.join(', ')}).`
+                        ? t('board.canOffWith', { n: offCombo.dice.length, dice: offCombo.dice.join(', ') })
                         : '')
                 }
             >

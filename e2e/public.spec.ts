@@ -76,11 +76,13 @@ test.describe('public screens load without throwing', () => {
 
     /**
      * The reset page validates its token against the API before showing the
-     * form. With no backend the validation fails, and failing shut — onto the
-     * invalid-link screen rather than a usable password form — is the behaviour
-     * worth pinning.
+     * form. A link the server turns down fails shut — onto the invalid-link
+     * screen rather than a usable password form. (No answer at all is the
+     * server being down, which says so instead: the link may be fine.)
      */
     test('reset password fails shut when the link cannot be validated', async ({ page }) => {
+        await page.route('http://localhost:8080/auth/forgot-password/verify**', (route) =>
+            route.fulfill({ status: 400, json: { status: 400, message: 'invalid' } }));
         await page.goto(`/reset-password?token=${TOKEN}`);
         await expect(page).toHaveURL(/\/invalid$/);
     });
@@ -90,5 +92,42 @@ test.describe('public screens load without throwing', () => {
         await expect(
             page.getByRole('heading', { name: 'Страницата не е намерена', level: 1 }),
         ).toBeVisible();
+    });
+});
+
+test.describe('language', () => {
+    /**
+     * Bulgarian unless the visitor picks English; the pick switches the page at
+     * once, survives a reload, and goes with a registration.
+     */
+    test('the sign-in screen switches to English and stays there', async ({ page }) => {
+        await page.goto('/');
+        await expect(page.getByRole('heading', { name: 'Вход', level: 2 })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
+
+        await page.getByRole('button', { name: 'English' }).click();
+        await expect(page.getByRole('heading', { name: 'Sign in', level: 2 })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+        await page.reload();
+        await expect(page.getByRole('heading', { name: 'Sign in', level: 2 })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('a registration carries the language it was made in', async ({ page }) => {
+        let sent: unknown = null;
+        await page.route('http://localhost:8080/auth/register', async (route) => {
+            sent = route.request().postDataJSON();
+            await route.fulfill({ json: { status: 'OK', message: 'ok' } });
+        });
+        await page.goto('/');
+        await page.getByRole('button', { name: 'English' }).click();
+        await page.getByRole('button', { name: 'Create profile' }).click();
+        await page.getByLabel('Username').fill('petko91');
+        await page.getByLabel('Email').fill('petko@example.com');
+        await page.getByLabel(/^Password/).fill('secret12');
+        await page.getByLabel('Repeat the password').fill('secret12');
+        await page.getByRole('button', { name: 'Create profile' }).click();
+        await expect.poll(() => sent).toMatchObject({ username: 'petko91', language: 'en' });
     });
 });

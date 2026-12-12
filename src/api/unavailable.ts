@@ -28,3 +28,18 @@ export function takeUnavailableNote(): GameKey | null {
         return null;
     }
 }
+
+/**
+ * True the first time it is asked about this key in this tab, false after:
+ * a popup the lobby shows is shown once, not on every visit to the lobby.
+ */
+export function firstTime(key: string): boolean {
+    try {
+        if (sessionStorage.getItem(key)) return false;
+        sessionStorage.setItem(key, '1');
+        return true;
+    } catch {
+        return true;
+    }
+}
+

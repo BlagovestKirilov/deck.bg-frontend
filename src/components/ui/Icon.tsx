@@ -32,6 +32,7 @@ export type IconName =
     | 'arrowLeft'
     | 'arrowRight'
     | 'chevronDown'
+    | 'chevronRight'
     | 'info'
     | 'shield'
     | 'trash'
@@ -194,6 +195,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
         </>
     ),
     chevronDown: <path d="m6 9.5 6 6 6-6" />,
+    chevronRight: <path d="m9.5 6 6 6-6 6" />,
     info: (
         <>
             <circle cx="12" cy="12" r="9" />

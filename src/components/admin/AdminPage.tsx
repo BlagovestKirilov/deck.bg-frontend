@@ -9,7 +9,9 @@ import Note from '../ui/Note';
 import StatusScreen from '../ui/StatusScreen';
 import AdminGames from './AdminGames';
 import AdminPlayers from './AdminPlayers';
+import AdminUpdate from './AdminUpdate';
 import '../../styles/admin.css';
+import { t } from '../../i18n';
 
 type Status = 'loading' | 'ready' | 'forbidden' | 'failed';
 
@@ -52,9 +54,9 @@ const AdminPage: React.FC = () => {
             <StatusScreen
                 tone="warning"
                 icon="shield"
-                title="Само за администратори"
-                message="Този профил няма достъп до тази страница."
-                actionLabel="Към игрите"
+                title={t('admin.onlyTitle')}
+                message={t('admin.onlyText')}
+                actionLabel={t('admin.toGames')}
                 onAction={() => navigate('/')}
             />
         );
@@ -66,28 +68,29 @@ const AdminPage: React.FC = () => {
     return (
         <main className="screen screen--flow lobby" style={{ alignItems: 'flex-start' }}>
             <div className="hub admin">
-                <nav className="hub-nav" aria-label="Админ">
+                <nav className="hub-nav" aria-label={t('admin.admin')}>
                     <Brand home />
                     <Button variant="ghost" size="sm" icon="arrowLeft" onClick={() => navigate('/')}>
-                        Към игрите
+                        {t('admin.toGames')}
                     </Button>
                 </nav>
 
                 {/* The tabs say where the admin is; the page's name is for
                     the screen reader, not repeated above them. */}
-                <h1 className="sr-only">Админ</h1>
+                <h1 className="sr-only">{t('admin.admin')}</h1>
 
                 {/* One job at a time, each at an address of its own, so the
                     back button and a refresh land where the admin was. */}
-                <nav className="admin-tabs" aria-label="Раздели">
-                    <NavLink to="/admin/games" className="admin-tab">Игри</NavLink>
-                    <NavLink to="/admin/players" className="admin-tab">Потребители</NavLink>
+                <nav className="admin-tabs" aria-label={t('admin.sections')}>
+                    <NavLink to="/admin/games" className="admin-tab">{t('admin.games')}</NavLink>
+                    <NavLink to="/admin/players" className="admin-tab">{t('admin.players')}</NavLink>
+                    <NavLink to="/admin/update" className="admin-tab">{t('admin.update')}</NavLink>
                 </nav>
 
                 {status === 'failed' && (
                     <div className="admin__section admin__retry">
-                        <Note tone="error">Страницата не се зареди. Провери връзката и опитай пак.</Note>
-                        <Button variant="secondary" onClick={() => load()}>Опитай пак</Button>
+                        <Note tone="error">{t('admin.loadFailed')}</Note>
+                        <Button variant="secondary" onClick={() => load()}>{t('common.tryAgain')}</Button>
                     </div>
                 )}
 
@@ -98,10 +101,9 @@ const AdminPage: React.FC = () => {
                             path="games"
                             element={
                                 <section className="admin__section" aria-labelledby="admin-games">
-                                    <h2 id="admin-games" className="sr-only">Игри</h2>
+                                    <h2 id="admin-games" className="sr-only">{t('admin.games')}</h2>
                                     <p className="admin__lead">
-                                        Изключената игра спира новите маси, а започналите се довършват. Игра
-                                        с тест достъп виждат само играчите, на които си го дал.
+                                        {t('admin.gamesLede')}
                                     </p>
                                     {status === 'ready' ? (
                                         <AdminGames games={games} onChanged={changed} />
@@ -122,14 +124,25 @@ const AdminPage: React.FC = () => {
                             path="players"
                             element={
                                 <section className="admin__section" aria-labelledby="admin-players">
-                                    <h2 id="admin-players" className="sr-only">Потребители</h2>
+                                    <h2 id="admin-players" className="sr-only">{t('admin.players')}</h2>
                                     <p className="admin__lead">
-                                        Търси по част от потребителското име и стесни списъка по роля и достъп.
-                                        Отвори играч, за да видиш резултатите му и да му дадеш тест достъп.
+                                        {t('admin.playersLede')}
                                     </p>
                                     {/* Only once the server has let this account in: the
                                         list is asked for after the games answer. */}
                                     {status === 'ready' && <AdminPlayers />}
+                                </section>
+                            }
+                        />
+                        <Route
+                            path="update"
+                            element={
+                                <section className="admin__section" aria-labelledby="admin-update">
+                                    <h2 id="admin-update" className="sr-only">{t('admin.update')}</h2>
+                                    <p className="admin__lead">
+                                        {t('admin.updateLede')}
+                                    </p>
+                                    {status === 'ready' && <AdminUpdate />}
                                 </section>
                             }
                         />

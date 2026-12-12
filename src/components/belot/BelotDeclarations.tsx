@@ -1,6 +1,7 @@
 import React from 'react';
 import { BelotDeclarationKind, BelotSeatName, BelotState } from '../../types/belot.types';
 import { Sound } from '../../utils/sounds';
+import { t } from '../../i18n';
 
 /**
  * What each one is called out as at a table.
@@ -9,13 +10,9 @@ import { Sound } from '../../utils/sounds';
  * белот, and those are what a player is listening for. The lengths of the
  * sequences are how the engine thinks about them, not how anyone says them.
  */
-const KIND_WORD: Record<BelotDeclarationKind, string> = {
-    TERZ: 'Терца',
-    QUARTE: '50',
-    QUINTE: '100',
-    CARRE: 'Каре',
-    BELOTE: 'Белот',
-};
+const KINDS: BelotDeclarationKind[] = ['TERZ', 'QUARTE', 'QUINTE', 'CARRE', 'BELOTE'];
+const kindWord = (kind: BelotDeclarationKind): string => t(`belot.kind.${kind}`);
+const kindOf = (word: string): BelotDeclarationKind | undefined => KINDS.find((each) => kindWord(each) === word);
 
 /** The recording of each, said the way the word above is. */
 const KIND_SOUND: Record<BelotDeclarationKind, Sound> = {
@@ -28,7 +25,7 @@ const KIND_SOUND: Record<BelotDeclarationKind, Sound> = {
 
 /** The recording for an announcement as it is shown, or none for a word that has none. */
 export function soundOfAnnouncement(word: string): Sound | undefined {
-    const kind = (Object.keys(KIND_WORD) as BelotDeclarationKind[]).find((each) => KIND_WORD[each] === word);
+    const kind = kindOf(word);
     return kind && KIND_SOUND[kind];
 }
 
@@ -36,12 +33,9 @@ export function soundOfAnnouncement(word: string): Sound | undefined {
  * Two of the same, said the way the table says it: "Две карета", not
  * "Каре + Каре". Eight cards hold two of a kind at most.
  */
-const TWO_OF: Record<string, string> = {
-    Терца: 'Две терци',
-    '50': 'Две по 50',
-    '100': 'Две по 100',
-    Каре: 'Две карета',
-    Белот: 'Два белота',
+const twoOf = (word: string): string | undefined => {
+    const kind = kindOf(word);
+    return kind && t(`belot.two.${kind}`);
 };
 
 /**
@@ -51,7 +45,7 @@ const TWO_OF: Record<string, string> = {
 export function spoken(words: string[]): string {
     const counted = new Map<string, number>();
     words.forEach((word) => counted.set(word, (counted.get(word) ?? 0) + 1));
-    return [...counted].map(([word, count]) => (count > 1 ? TWO_OF[word] ?? `${count} × ${word}` : word)).join(' + ');
+    return [...counted].map(([word, count]) => (count > 1 ? twoOf(word) ?? `${count} × ${word}` : word)).join(' + ');
 }
 
 /**
@@ -66,7 +60,7 @@ export function announcementsBySeat(state: BelotState): Map<BelotSeatName, strin
 
     state.declarations?.shown.forEach((declaration) => {
         const said = bySeat.get(declaration.seat) ?? [];
-        said.push(KIND_WORD[declaration.kind]);
+        said.push(kindWord(declaration.kind));
         bySeat.set(declaration.seat, said);
     });
 

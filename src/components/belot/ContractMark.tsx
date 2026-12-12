@@ -1,5 +1,6 @@
 import React from 'react';
 import { BelotContract } from '../../types/belot.types';
+import { t } from '../../i18n';
 
 /**
  * What each call is printed as.
@@ -19,14 +20,7 @@ const GLYPH: Record<BelotContract, { symbol: string; red: boolean }> = {
 };
 
 /** Said out loud, for a screen reader and wherever the word is wanted. */
-const SPOKEN: Record<BelotContract, string> = {
-    CLUBS: 'спатия',
-    DIAMONDS: 'каро',
-    HEARTS: 'купа',
-    SPADES: 'пика',
-    NO_TRUMPS: 'без коз',
-    ALL_TRUMPS: 'всичко коз',
-};
+export const contractWord = (contract: BelotContract): string => t(`belot.contract.${contract}`);
 
 /**
  * A contract, printed the way a card is: in its own ink, at card size.
@@ -38,7 +32,7 @@ export const ContractMark: React.FC<{ contract: BelotContract }> = ({ contract }
         <span
             className={`belot__suit belot__suit--${mark.red ? 'red' : 'black'}`}
             role="img"
-            aria-label={SPOKEN[contract]}
+            aria-label={contractWord(contract)}
         >
             {mark.symbol}
         </span>

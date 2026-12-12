@@ -559,6 +559,26 @@ code, kbd, samp { font-family: var(--font-mono); }
 /* The mark is the card’s red ink. It carries the meaning that colour alone
    would lose, so it stays even though the message reads on its own. */
 .toast__icon { flex-shrink: 0; margin-top: 2px; }
+/* With a button the line and the button sit on one centre. */
+.toast--action { align-items: center; }
+.toast--action .toast__icon { margin-top: 0; }
+/* The one thing a toast may offer. The slot lets taps through; this alone
+   takes them, so the toast still cannot swallow a press meant for the page. */
+.toast__action {
+    pointer-events: auto;
+    flex-shrink: 0;
+    align-self: center;
+    min-height: var(--tap);
+    padding: 0 var(--sp-4);
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--felt-ink);
+    color: var(--card);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.toast__action:hover { background: var(--felt-ink-hover); }
 .toast--warning .toast__icon,
 .toast--error   .toast__icon { color: var(--suit-red); }
 .toast--success .toast__icon { color: var(--felt-ink); }
@@ -801,6 +821,14 @@ code, kbd, samp { font-family: var(--font-mono); }
     box-shadow: inset 0 0 0 1px var(--line-gold);
 }
 .choice:disabled .choice__option { cursor: progress; opacity: 0.6; }
+
+/* The language switch's short form, БГ | EN: two narrow pills that still
+   meet the tap size across. */
+.lang-switch--short .choice__option {
+    min-width: var(--tap);
+    padding-inline: var(--sp-2);
+    letter-spacing: 0.02em;
+}
 
 /* =====================================================================
    Long-form document pages (privacy policy, deletion info)
@@ -1340,12 +1368,22 @@ code, kbd, samp { font-family: var(--font-mono); }
     100% { opacity: 0; transform: translateY(-16px); }
 }
 .round-btn:disabled { opacity: 0.38; }
+/* The maintenance screen's hand of cards: gathered, fanned open, held a beat,
+   gathered again. Every card turns about the same point, so nothing jumps.
+   Reduced motion shows the fan open and still (below). */
+/* A hand held open, gathered into one card, and opened again. */
+@keyframes maint-fan {
+    0%, 40%   { transform: rotate(var(--fan)) translateY(-4px); }
+    60%, 72%  { transform: rotate(0deg) translateY(0); }
+    100%      { transform: rotate(var(--fan)) translateY(-4px); }
+}
 
 /* =====================================================================
    Reduced motion — honour the OS setting everywhere
    ===================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
+    .maint__card { animation: none; transform: rotate(var(--fan)); }
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;

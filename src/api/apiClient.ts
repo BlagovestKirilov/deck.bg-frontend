@@ -1,4 +1,5 @@
 import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { reportSiteTrouble } from './siteTrouble';
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 const apiClient = axios.create({
@@ -222,6 +223,7 @@ function isWebPage(response: AxiosResponse): boolean {
 apiClient.interceptors.response.use(
     (response) => {
         if (isWebPage(response)) {
+            reportSiteTrouble();
             return Promise.reject(
                 new AxiosError(
                     `Expected data from ${response.config.url ?? 'the API'}, got a web page`,
@@ -236,6 +238,14 @@ apiClient.interceptors.response.use(
     },
     async (error) => {
         const originalRequest = error.config;
+
+        // No answer, a gateway error or the maintenance refusal: the site may
+        // have closed or gone down, and the gate should look now. A cancelled
+        // request is the caller leaving, not the server.
+        const status = error.response?.status;
+        if (!axios.isCancel(error) && (!error.response || status === 502 || status === 503 || status === 504)) {
+            reportSiteTrouble();
+        }
 
         if (error.response?.status !== 401 || isOutsideSession(originalRequest)) {
             return Promise.reject(error);

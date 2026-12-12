@@ -34,6 +34,8 @@ import { isSoundOn, playCardSound, playDealSound, playSound, playTrickTakenSound
 import { buzzTimeUp } from '../utils/vibrate';
 import { missedTurnsLeft } from '../utils/missedTurns';
 
+import { t, tc } from '../i18n';
+import { cardName } from '../utils/cardWords';
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 
@@ -59,15 +61,6 @@ const RANK_PRIORITY: Record<string, number> = {
     'LEGEND': 6,
 };
 
-const RANK_LABEL_BG: Record<string, string> = {
-    ACE: 'Асо', TEN: 'Десетка', KING: 'Поп',
-    QUEEN: 'Дама', JACK: 'Вале', NINE: 'Деветка',
-};
-
-const SUIT_LABEL_BG: Record<Suit, string> = {
-    SPADES: 'пика', HEARTS: 'купа',
-    DIAMONDS: 'каро', CLUBS: 'спатия',
-};
 
 /** The one or two characters a card shows in its corner. */
 const rankGlyph = (rank: string) => rank === 'NINE' ? '9' : rank === 'TEN' ? '10' : rank[0];
@@ -132,7 +125,7 @@ const CardComponent: React.FC<{
 }> = ({card, onClick, isPlayable = true, isSelected, isSmall, isLastDrawn = false, inHand = false, isTaken = false, width: fixedWidth}) => {
     const suit = SUIT_MAP[card.suit] || {symbol: '?', color: SUIT_COLOR.black};
     const displayRank = rankGlyph(card.rank);
-    const name = `${RANK_LABEL_BG[card.rank] ?? card.rank} ${SUIT_LABEL_BG[card.suit] ?? ''}`.trim();
+    const name = cardName(card.rank, card.suit);
 
     const width = fixedWidth ?? (isSmall ? 'clamp(52px, 14vw, 98px)' : 'clamp(74px, 20vw, 104px)');
     // The face is a share of the card's own width — the same proportions as
@@ -223,7 +216,7 @@ const CardComponent: React.FC<{
             className={className}
             style={style}
             onClick={onClick}
-            aria-label={`Изиграй ${name}`}
+            aria-label={t('game.play', { card: name })}
         >
             {face}
         </button>
@@ -240,7 +233,7 @@ const AppModal: React.FC<{
     cancelText?: string;
     /** The confirmation costs the game, so it is red rather than green. */
     isDestructive?: boolean;
-}> = ({title, message, onConfirm, onCancel, confirmText = "Потвърди", cancelText = "Отказ", isDestructive}) => (
+}> = ({title, message, onConfirm, onCancel, confirmText = t('game.confirm'), cancelText = t('common.cancel'), isDestructive}) => (
     <Modal
         title={title}
         width="narrow"
@@ -278,7 +271,7 @@ const TrickResultPopup: React.FC<{
     const mine = trickResult.winner === me;
 
     return (
-        <Modal title="Край на раздаването" width="narrow" className="lobby sheet" dismissOnScrim={false}>
+        <Modal title={t('santase.dealOver')} width="narrow" className="lobby sheet" dismissOnScrim={false}>
             <div style={{display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)'}}>
                 {/* Whose hand it was, from your side of the table: your own on
                     the table's green with a gold trophy, theirs in red with a
@@ -286,10 +279,10 @@ const TrickResultPopup: React.FC<{
                 <div className={`sheet__taker ${mine ? 'sheet__taker--won' : 'sheet__taker--lost'}`}>
                     <Icon name={mine ? 'trophy' : 'flag'} size={18}/>
                     <span className="truncate">
-                        {mine ? 'Взехте раздаването' : `${trickResult.winner} взе раздаването`}
+                        {mine ? t('santase.youTook') : t('santase.theyTook', { name: trickResult.winner })}
                     </span>
                     {trickResult.gained > 0 && (
-                        <span className="sheet__gain tabular">+{trickResult.gained} в играта</span>
+                        <span className="sheet__gain tabular">{t('santase.gained', { n: trickResult.gained })}</span>
                     )}
                 </div>
 
@@ -300,7 +293,7 @@ const TrickResultPopup: React.FC<{
                     ].map((row) => (
                         <div key={row.name} className={`sheet__row ${row.name === me ? 'sheet__row--me' : ''}`}>
                             <span className="truncate">{row.name}</span>
-                            <span className="tabular sheet__row-points">{row.points} т.</span>
+                            <span className="tabular sheet__row-points">{t('santase.pts', { n: row.points })}</span>
                         </div>
                     ))}
                 </div>
@@ -459,7 +452,7 @@ const SantaseGame: React.FC = () => {
     const connectionLockRef = useRef<boolean>(false);
     const retryAttemptRef = useRef<number>(0);
     const connectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-    const username = user?.username || "Играч";
+    const username = user?.username || t('game.player');
     const intro = useMatchIntro(gameState?.gameId, gameState?.starting);
 
     // The cut and the deal of each new hand, and the two cards drawn after
@@ -889,11 +882,11 @@ const SantaseGame: React.FC = () => {
     // Handle leaving the game
     const handleLeaveGame = () => {
         setConfirmAction({
-            title: 'Напускане на играта',
-            message: 'Играта се брои за загубена.',
+            title: t('game.leaveTitle'),
+            message: t('game.leaveText'),
             isDestructive: true,
-            confirmText: 'Напусни',
-            cancelText: 'Остани',
+            confirmText: t('game.leave'),
+            cancelText: t('game.stay'),
             action: async () => {
                 try {
                     await gameService.surrender();
@@ -1007,7 +1000,7 @@ const SantaseGame: React.FC = () => {
             setTimeout(playDealSound, 220);
             const replacedBy = nextState.isOnTurn ? username : (nextState.firstPlayerUsername === username ? nextState.secondPlayerUsername : nextState.firstPlayerUsername);
             const notificationId = Date.now();
-            setNotifications(prev => [...prev, {id: notificationId, message: `${replacedBy} замени карта`}]);
+            setNotifications(prev => [...prev, {id: notificationId, message: t('santase.replaced', { name: replacedBy })}]);
             setTimeout(() => {
                 setNotifications(prev => prev.filter(n => n.id !== notificationId));
             }, 3000);
@@ -1028,7 +1021,7 @@ const SantaseGame: React.FC = () => {
             // Deck was closed - determine who closed it
             const closedBy = nextState.isOnTurn ? username : (nextState.firstPlayerUsername === username ? nextState.secondPlayerUsername : nextState.firstPlayerUsername);
             const notificationId = Date.now();
-            setNotifications(prev => [...prev, {id: notificationId, message: `${closedBy} затвори тестето`}]);
+            setNotifications(prev => [...prev, {id: notificationId, message: t('santase.closed', { name: closedBy })}]);
             playSound('closed');
             setTimeout(() => {
                 setNotifications(prev => prev.filter(n => n.id !== notificationId));
@@ -1577,8 +1570,8 @@ const SantaseGame: React.FC = () => {
         if (isKingOrQueen && hasPartner && isLeadingTurn && announcedSuit !== card.suit && gameState.remainingCardsCount < 12) {
             const pts = card.suit === gameState.trumpCard?.suit ? 40 : 20;
             setConfirmAction({
-                title: 'Обявяване',
-                message: `Желаете ли да обявите ${pts} точки?`,
+                title: t('santase.announceTitle'),
+                message: t('santase.announceAsk', { pts }),
                 action: async () => {
                     try {
                         setShowInactivityPopup(false);
@@ -1669,9 +1662,9 @@ const SantaseGame: React.FC = () => {
         <div style={styles.table}>
             {intro.show && gameState && (
                 <MatchIntro
-                    line="срещу"
-                    waitingLine="Чакаме противника…"
-                    waitingNote="Ако не влезе до 10 секунди, победата е твоя."
+                    line={t('game.vs')}
+                    waitingLine={t('game.waitingOpponent')}
+                    waitingNote={t('game.noShowNote')}
                     starting={!!gameState.starting}
                     connected={isConnected}
                     onReady={gameService.ready}
@@ -1680,7 +1673,7 @@ const SantaseGame: React.FC = () => {
                         {
                             name: gameState.firstPlayerUsername === username ? gameState.secondPlayerUsername : gameState.firstPlayerUsername,
                             place: 'top',
-                            note: gameState.opponentBot ? 'компютър' : undefined,
+                            note: gameState.opponentBot ? t('game.computer') : undefined,
                         },
                         { name: username, place: 'bottom', you: true },
                     ]}
@@ -1692,38 +1685,38 @@ const SantaseGame: React.FC = () => {
                 <div className="blocking" role="alert" aria-live="assertive">
                     <span className="spinner spinner--lg" style={{color: 'var(--accent)'}}/>
                     <div>
-                        <p style={{fontSize: 'var(--fs-lg)', fontWeight: 700}}>Възстановяване на връзката…</p>
+                        <p style={{fontSize: 'var(--fs-lg)', fontWeight: 700}}>{t('game.reconnecting')}</p>
                         <p style={{marginTop: 'var(--sp-2)', color: 'var(--text-3)', fontSize: 'var(--fs-sm)'}}>
-                            Моля, изчакайте
+                            {t('game.pleaseWait')}
                         </p>
                     </div>
                 </div>
             )}
 
             {!gameState && isResuming ? (
-                <StatusScreen tone="neutral" icon="cards" title="Свързване…" />
+                <StatusScreen tone="neutral" icon="cards" title={t('game.connecting')} />
             ) : !gameState ? (
                 <div style={styles.lobby}>
                     <GamePrelude
-                        title="Сантасе"
-                        rule="Първият до 66 точки печели."
+                        title={t('games.SANTASE.title')}
+                        rule={t('santase.rule')}
                         Art={SantaseArt}
                         isSearching={isSearching}
                         onStart={() => startSearch()}
                         onCancel={cancelSearch}
                         onBack={() => navigate('/')}
                         practice={{
-                            label: 'Тренирай срещу компютъра',
-                            note: 'Без ранг, за упражнение.',
+                            label: t('game.practice'),
+                            note: t('game.practiceNote'),
                             // Through the search, so the socket is up before the
                             // game is announced on it, as a found opponent is.
                             onPick: () => startSearch(() => gameService.searchBot(false)),
                         }}
                         fallback={{
                             afterSeconds: BOT_OFFER_SECONDS,
-                            title: 'Няма свободен противник',
-                            text: 'Да играете срещу компютъра, докато чакате? Играта се брои за ранга.',
-                            label: 'Играй',
+                            title: t('game.noOpponentTitle'),
+                            text: t('game.noOpponentText'),
+                            label: t('game.playBtn'),
                             onPick: () => { void gameService.searchBot(true).catch(() => undefined); },
                         }}
                     />
@@ -1743,7 +1736,7 @@ const SantaseGame: React.FC = () => {
 
                     {activeBonuses.map(b => (
                         <div key={b.id} className="bonus-bubble" style={{top: b.isOpponent ? '25%' : '65%'}}>
-                            +{b.val} ТОЧКИ
+                            {t('santase.bonus', { n: b.val })}
                         </div>
                     ))}
 
@@ -1772,7 +1765,7 @@ const SantaseGame: React.FC = () => {
                                 should take it for a person. */}
                             <span className="seat-who">
                                 {gameState.opponentBot && (
-                                    <span className="seat-bot" title="Компютър" aria-hidden="true">
+                                    <span className="seat-bot" title={t('game.computerTitle')} aria-hidden="true">
                                         <Icon name="bot" size={16} />
                                     </span>
                                 )}
@@ -1801,7 +1794,7 @@ const SantaseGame: React.FC = () => {
                         onClick={handleLeaveGame}
                         className="round-btn round-btn--danger"
                         data-exit
-                        aria-label="Напусни играта"
+                        aria-label={t('game.leaveLabel')}
                         style={{
                             position: 'absolute',
                             top: 'calc(var(--sa-top) + clamp(10px, 2.5vw, 20px))',
@@ -1818,7 +1811,7 @@ const SantaseGame: React.FC = () => {
                         type="button"
                         onClick={toggleSound}
                         className="round-btn round-btn--quiet"
-                        aria-label={soundOn ? 'Изключи звука' : 'Включи звука'}
+                        aria-label={soundOn ? t('game.soundOff') : t('game.soundOn')}
                         aria-pressed={!soundOn}
                         style={{
                             position: 'absolute',
@@ -1853,7 +1846,7 @@ const SantaseGame: React.FC = () => {
                                             data-reaction-anchor={isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername}
                                             data-reaction-side="right"
                                             role="img"
-                                            aria-label={`Карти у опонента: ${gameState.opponentPlayerCardsCount || 0}`}
+                                            aria-label={t('santase.opponentCards', { n: gameState.opponentPlayerCardsCount || 0 })}
                                         >
                                             {Array.from({length: dealt.shown
                                                 ? Math.min(dealt.shown.opponent, gameState.opponentPlayerCardsCount || 0)
@@ -1913,7 +1906,7 @@ const SantaseGame: React.FC = () => {
                                                 <div
                                                     className={`trump-slot ${dealt.shown?.table === 1 ? 'is-turning' : ''}`}
                                                     role="img"
-                                                    aria-label={`Коз: ${RANK_LABEL_BG[gameState.trumpCard!.rank] ?? ''} ${SUIT_LABEL_BG[gameState.trumpCard!.suit] ?? ''}`.trim()}
+                                                    aria-label={t('santase.trump', { card: cardName(gameState.trumpCard!.rank, gameState.trumpCard!.suit) })}
                                                     onClick={async () => {
                                                         if (gameState.isOnTurn && gameState.remainingCardsCount < 12 && gameState.remainingCardsCount > 2 && isConnected) {
                                                             setShowInactivityPopup(false);
@@ -1937,8 +1930,8 @@ const SantaseGame: React.FC = () => {
                                                 {!(dealt.shown && dealt.shown.table < 2) && <div className="deck-pile" onClick={() => {
                                                     if (gameState.isOnTurn && gameState.remainingCardsCount < 12 && gameState.remainingCardsCount > 2 && isConnected) {
                                                         setConfirmAction({
-                                                            title: 'Затваряне',
-                                                            message: 'Затваряте ли тестето?',
+                                                            title: t('santase.closeTitle'),
+                                                            message: t('santase.closeAsk'),
                                                             action: async () => {
                                                                 setShowInactivityPopup(false);
                                                                 try {
@@ -1972,7 +1965,7 @@ const SantaseGame: React.FC = () => {
                                                     fontSize: 'var(--fs-xs)',
                                                     letterSpacing: '0.08em',
                                                     color: 'var(--text-3)',
-                                                }}>КОЗ</span>
+                                                }}>{t('santase.trumpMark')}</span>
                                                 {gameState.trumpCard && (() => {
                                                     const suit = SUIT_MAP[gameState.trumpCard.suit];
                                                     const isRed = suit?.color === SUIT_COLOR.red;
@@ -2050,7 +2043,7 @@ const SantaseGame: React.FC = () => {
                                                     words are for a screen reader. */}
                                                 <span className="clock-slot" role="status" aria-live="polite">
                                                     <span className="sr-only">
-                                                        {gameState.isOnTurn ? 'Ваш ред' : 'Опонентът играе'}
+                                                        {gameState.isOnTurn ? t('game.yourTurn') : t('game.opponentTurn')}
                                                     </span>
                                                     {/* Not once the deal is played out: with no card
                                                         left, the last trick's pause and the result
@@ -2070,10 +2063,10 @@ const SantaseGame: React.FC = () => {
                                                 <button
                                                     type="button"
                                                     className="round-btn round-btn--claim santase-claim__66"
-                                                    aria-label="Обяви 66 точки и приключи раздаването"
+                                                    aria-label={t('santase.claim')}
                                                     onClick={() => setConfirmAction({
-                                                        title: 'Край',
-                                                        message: 'Имате ли 66 точки?',
+                                                        title: t('santase.claimTitle'),
+                                                        message: t('santase.claimAsk'),
                                                         action: async () => {
                                                             setShowInactivityPopup(false);
                                                             await gameService.finishDeal();
@@ -2169,7 +2162,7 @@ const SantaseGame: React.FC = () => {
                             <Modal
                                 // Same wording as табла, and in the same case:
                                 // the two result dialogs disagreed on both.
-                                title={noShow ? noShow.title : iWon ? 'Победа!' : 'Загуба'}
+                                title={noShow ? noShow.title : iWon ? t('game.won') : t('game.lost')}
                                 // The game is over, so this is the lobby
                                 // talking, not the table: same card the sign-in
                                 // and the logout are printed on. modal--result
@@ -2179,7 +2172,7 @@ const SantaseGame: React.FC = () => {
                                 dismissOnScrim={false}
                                 actions={
                                     <Button variant="primary" size="lg" onClick={() => finishGameAndReturn()}>
-                                        Към начало
+                                        {t('game.toStart')}
                                     </Button>
                                 }
                             >
@@ -2204,17 +2197,17 @@ const SantaseGame: React.FC = () => {
                                     <p className="result__line">
                                         {isSurrender
                                             ? (opponentSurrendered
-                                                ? `${surrenderedPlayer} се предаде!`
-                                                : `Предадохте се на ${opponentName}`)
+                                                ? t('game.theySurrendered', { name: surrenderedPlayer ?? '' })
+                                                : t('game.youSurrendered', { name: opponentName }))
                                             : (iWon
-                                                ? `Победихте ${opponentName}`
-                                                : `Загубихте от ${opponentName}`)}
+                                                ? t('game.youBeat', { name: opponentName })
+                                                : t('game.youLostTo', { name: opponentName }))}
                                     </p>
                                     {gameState.opponentBot && (
                                         <p className="result__note">
                                             {gameState.friendly
-                                                ? 'Игра срещу компютъра за упражнение: не влияе на ранга.'
-                                                : 'Игра срещу компютъра: брои се за ранга.'}
+                                                ? t('game.botFriendly')
+                                                : t('game.botRanked')}
                                         </p>
                                     )}
 
@@ -2242,13 +2235,13 @@ const SantaseGame: React.FC = () => {
                 dismissible by scrim or Escape. */}
             {showInactivityPopup && gameState && (
                 <Modal
-                    title="Още ли си тук?"
+                    title={t('game.stillHere')}
                     width="narrow"
                     className="lobby sheet urgent"
                     dismissOnScrim={false}
                     actions={
                         <Button variant="primary" size="lg" onClick={() => void handleInactivityContinue()}>
-                            Продължи
+                            {t('game.continue')}
                         </Button>
                     }
                 >
@@ -2257,12 +2250,12 @@ const SantaseGame: React.FC = () => {
                             className={`tabular sheet__countdown ${turnTimeRemaining <= 3 ? 'sheet__countdown--critical' : ''}`}
                             role="timer"
                             aria-live="assertive"
-                            aria-label={`Остават ${turnTimeRemaining} секунди`}
+                            aria-label={tc('common.secondsLeft', turnTimeRemaining)}
                         >
                             {turnTimeRemaining}
                         </div>
                         <p className="sheet__text" style={{ textAlign: 'center' }}>
-                            Натисни „Продължи“, иначе губиш играта.
+                            {t('game.pressContinue')}
                         </p>
                         {missedTurns > 0 && (
                             <p className="sheet__text" style={{ textAlign: 'center' }}>
@@ -2288,10 +2281,10 @@ const SantaseGame: React.FC = () => {
             {/* One-time rank-up modal shown when user's rank improved compared to last stored rank */}
             {showRankUpModal && (
                 <AppModal
-                    title="Поздравления!"
+                    title={t('game.congrats')}
                     message={(
                         <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px'}}>
-                            <div style={{fontWeight: 700}}>{rankUpNewRank ? `Рангът ви е повишен на ${getRankLabel(rankUpNewRank)}` : 'Рангът ви е повишен!'}</div>
+                            <div style={{fontWeight: 700}}>{rankUpNewRank ? t('game.rankUpTo', { rank: getRankLabel(rankUpNewRank) }) : t('game.rankUp')}</div>
                             <div style={{display: 'flex', gap: '12px', alignItems: 'center'}}>
                                 <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
                                     <div style={{padding: 6, borderRadius: 12, background: 'rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
@@ -2302,7 +2295,7 @@ const SantaseGame: React.FC = () => {
                         </div>
                     )}
                     onConfirm={() => setShowRankUpModal(false)}
-                    confirmText="ОК"
+                    confirmText={t('game.ok')}
                 />
             )}
 

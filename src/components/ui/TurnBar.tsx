@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { tc } from '../../i18n';
 
 interface TurnBarProps {
     /** When the turn began: an ISO moment from the server. */
@@ -57,7 +58,7 @@ const TurnBar: React.FC<TurnBarProps> = ({
     const share = counted ? Math.min(1, Math.max(0, fraction)) : left;
     const remaining = counted ? (seconds ?? null) : secondsLeft;
     const urgent = remaining !== null && remaining <= urgentSeconds;
-    const spoken = remaining === null ? undefined : `Остават ${remaining} секунди`;
+    const spoken = remaining === null ? undefined : tc('common.secondsLeft', remaining);
 
     return (
         <span

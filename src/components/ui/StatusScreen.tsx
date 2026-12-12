@@ -2,6 +2,7 @@ import React from 'react';
 import Icon, { IconName } from './Icon';
 import Button from './Button';
 import CardIndex from '../lobby/CardIndex';
+import Brand from './Brand';
 
 type Tone = 'success' | 'error' | 'warning' | 'neutral';
 
@@ -53,6 +54,7 @@ const StatusScreen: React.FC<StatusScreenProps> = ({
     onSecondary,
 }) => (
     <main className="screen screen--flow lobby lobby-auth">
+        <header className="lobby-auth__bar"><Brand tone="felt" size="lg" /></header>
         <div className="deal deal--center">
             <section className="play-card status-card" aria-labelledby="status-title">
                 <CardIndex rank="K" suit="♣" red={false} corner="tl" />

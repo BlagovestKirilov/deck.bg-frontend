@@ -11,10 +11,11 @@ import Modal from '../ui/Modal';
 import Note from '../ui/Note';
 import { PlayerMarks } from './AdminPlayers';
 import ConfirmChange, { PendingChange } from './ConfirmChange';
+import { t } from '../../i18n';
 
 const ACCESS: { value: Scope; label: string }[] = [
-    { value: 'PUBLIC', label: 'Обикновен' },
-    { value: 'BETA', label: 'Тест' },
+    { value: 'PUBLIC', get label() { return t('admin.accessPublic'); } },
+    { value: 'BETA', get label() { return t('admin.scopeTest'); } },
 ];
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -23,7 +24,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 function day(iso: string | null): string {
     if (!iso) return '—';
     const d = new Date(iso);
-    return `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} г.`;
+    return `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}${t('admin.yearSuffix')}`;
 }
 
 /** 25.09.2026 г. 14:30 */
@@ -37,15 +38,15 @@ function moment(iso: string | null): string {
 function accessChange(username: string, scope: Scope, run: () => void): PendingChange {
     return scope === 'BETA'
         ? {
-            title: `Дай тест достъп на ${username}?`,
-            text: `${username} ще вижда и игрите, които още не са отворени за всички.`,
-            confirmLabel: 'Дай достъп',
+            title: t('admin.giveAsk', { username }),
+            text: t('admin.giveText', { username }),
+            confirmLabel: t('admin.give'),
             run,
         }
         : {
-            title: `Махни тест достъпа на ${username}?`,
-            text: `${username} ще вижда само игрите, отворени за всички. Игра, която вече е започнал, ще може да довърши.`,
-            confirmLabel: 'Махни',
+            title: t('admin.takeAsk', { username }),
+            text: t('admin.takeText', { username }),
+            confirmLabel: t('admin.take'),
             danger: true,
             run,
         };
@@ -94,10 +95,10 @@ const AdminPlayerSheet: React.FC<AdminPlayerSheetProps> = ({ username, onClose, 
     };
 
     return (
-        <Modal title="Потребител" width="wide" onClose={onClose}>
+        <Modal title={t('admin.user')} width="wide" onClose={onClose}>
             <div className="lobby profile admin-sheet">
                 {failed ? (
-                    <Note tone="error">Данните за {username} не се заредиха. Затвори и опитай пак.</Note>
+                    <Note tone="error">{t('admin.detailFailed', { username })}</Note>
                 ) : !detail ? (
                     <div className="profile__id" aria-busy="true">
                         <div className="admin-sheet__ghost">
@@ -114,22 +115,22 @@ const AdminPlayerSheet: React.FC<AdminPlayerSheetProps> = ({ username, onClose, 
                                     <span>{detail.account.email}</span>
                                     {detail.account.emailConfirmed ? (
                                         <span className="profile__email-state profile__email-state--ok">
-                                            <Icon name="checkCircle" /> Потвърден
+                                            <Icon name="checkCircle" /> {t('admin.confirmedMark')}
                                         </span>
                                     ) : (
                                         <span className="profile__email-state profile__email-state--bad">
-                                            <Icon name="warning" /> Непотвърден
+                                            <Icon name="warning" /> {t('admin.unconfirmedMark')}
                                         </span>
                                     )}
                                 </p>
                                 <p className="admin-sheet__since">
-                                    Регистриран на {day(detail.account.createdAt)}
+                                    {t('admin.registered', { date: day(detail.account.createdAt) })}
                                 </p>
                                 {/* Only when there is a date: an account not seen since the
                                     server began keeping it simply has no such line. */}
                                 {detail.account.lastLoginAt && (
                                     <p className="admin-sheet__since">
-                                        Влизал за последно на {moment(detail.account.lastLoginAt)}
+                                        {t('admin.lastLogin', { date: moment(detail.account.lastLoginAt) })}
                                     </p>
                                 )}
                                 {/* The email line above already says whether it is confirmed,
@@ -140,7 +141,7 @@ const AdminPlayerSheet: React.FC<AdminPlayerSheetProps> = ({ username, onClose, 
 
                         <div className="admin-sheet__access">
                             <Choice
-                                legend="Достъп до игрите"
+                                legend={t('admin.access')}
                                 options={ACCESS}
                                 value={detail.account.scope}
                                 disabled={saving}
@@ -149,11 +150,11 @@ const AdminPlayerSheet: React.FC<AdminPlayerSheetProps> = ({ username, onClose, 
                             {saved === 'ok' && (
                                 <Note tone="success">
                                     {detail.account.scope === 'BETA'
-                                        ? 'Вече вижда и игрите с тест достъп.'
-                                        : 'Вече вижда само игрите за всички.'}
+                                        ? t('admin.nowBeta')
+                                        : t('admin.nowPublic')}
                                 </Note>
                             )}
-                            {saved === 'failed' && <Note tone="error">Достъпът не е променен. Опитай отново.</Note>}
+                            {saved === 'failed' && <Note tone="error">{t('admin.accessFailed')}</Note>}
                         </div>
 
                         <div className="profile__games">
@@ -192,19 +193,19 @@ const GameDetail: React.FC<{ game: AdminGameDetail }> = ({ game }) => {
             </div>
 
             <dl className="record__nums">
-                <div className="record__num"><dt>Победи</dt><dd>{record.wins}</dd></div>
-                <div className="record__num"><dt>Загуби</dt><dd>{record.losses}</dd></div>
-                <div className="record__num"><dt>Рейтинг</dt><dd>{record.rating}</dd></div>
+                <div className="record__num"><dt>{t('admin.wins')}</dt><dd>{record.wins}</dd></div>
+                <div className="record__num"><dt>{t('admin.losses')}</dt><dd>{record.losses}</dd></div>
+                <div className="record__num"><dt>{t('admin.rating')}</dt><dd>{record.rating}</dd></div>
             </dl>
 
             {game.activeGameId && (
                 <p className="admin-live">
-                    <span className="admin-live__dot" aria-hidden="true" /> Играе в момента
+                    <span className="admin-live__dot" aria-hidden="true" /> {t('admin.playingNow')}
                 </p>
             )}
 
             {game.recent.length === 0 ? (
-                <p className="record__note">Още няма завършени игри.</p>
+                <p className="record__note">{t('admin.noFinished')}</p>
             ) : (
                 <>
                 <Button
@@ -216,16 +217,16 @@ const GameDetail: React.FC<{ game: AdminGameDetail }> = ({ game }) => {
                     aria-controls={listId}
                     onClick={() => setOpen((shown) => !shown)}
                 >
-                    {open ? 'Скрий последните игри' : `Последни игри (${game.recent.length})`}
+                    {open ? t('admin.hideRecent') : t('admin.recent', { count: game.recent.length })}
                 </Button>
                 {open && (
-                <ol id={listId} className="admin-recent" aria-label={`Последни игри на ${title}`}>
+                <ol id={listId} className="admin-recent" aria-label={t('admin.recentOf', { title })}>
                     {game.recent.map((row) => (
                         <li key={row.gameId} className="admin-recent__row">
                             <span className="admin-recent__when">{moment(row.finishedAt)}</span>
                             <span className="admin-recent__with">{row.others.join(', ')}</span>
                             <span className={`admin-recent__result admin-recent__result--${row.won ? 'won' : 'lost'}`}>
-                                {row.won ? 'Победа' : row.surrendered ? 'Предаде' : 'Загуба'}
+                                {row.won ? t('admin.won') : row.surrendered ? t('admin.surrendered') : t('admin.lost')}
                             </span>
                         </li>
                     ))}

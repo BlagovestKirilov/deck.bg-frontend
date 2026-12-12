@@ -3,6 +3,7 @@ import { CheckerColor, OpeningThrow } from '../../types/tabla.types';
 import { prefersReducedMotion, THROW_MS, useDiceRoll } from '../../hooks/useDiceRoll';
 import { Die } from './TablaBoard';
 import { playDiceSound } from '../../utils/sounds';
+import { t } from '../../i18n';
 
 /** How long a tie stays on the table before both players throw again. */
 const TIE_HOLD_MS = 1300;
@@ -126,10 +127,10 @@ const OpeningRoll: React.FC<{
     let who = '';
     let line = '';
     if (showing && settled) {
-        who = tie ? 'Равни' : iStart ? 'Започваш ти' : `Започва ${opponentName}`;
-        line = tie ? 'Хвърлете отново' : iStart ? `Играеш ${high} и ${low}` : `Играе ${high} и ${low}`;
+        who = tie ? t('opening.tie') : iStart ? t('opening.youStart') : t('opening.theyStart', { name: opponentName });
+        line = tie ? t('opening.again') : iStart ? t('opening.youPlay', { high, low }) : t('opening.theyPlay', { high, low });
     } else if (!onTable && phase) {
-        line = mine == null ? 'По-високият зар играе първи' : opponent == null ? `Чакаме ${opponentName}` : '';
+        line = mine == null ? t('opening.higher') : opponent == null ? t('opening.waiting', { name: opponentName }) : '';
     }
 
     return (
@@ -143,7 +144,7 @@ const OpeningRoll: React.FC<{
                 <span className="opening__name truncate">{opponentName}</span>
                 {theirDie != null
                     ? <Die value={theirDie} color={theirColor} {...theirThrow} used={decided && iStart} />
-                    : <span className="opening__slot" aria-label="Не е хвърлен" role="img" />}
+                    : <span className="opening__slot" aria-label={t('opening.notThrown')} role="img" />}
             </div>
 
             <div className="opening__verdict" aria-hidden="true">
@@ -154,21 +155,22 @@ const OpeningRoll: React.FC<{
             <div className="opening__seat">
                 {myDie != null
                     ? <Die value={myDie} color={myColor} {...myThrow} used={decided && !iStart} />
-                    : <span className="opening__slot" aria-label="Не е хвърлен" role="img" />}
-                <span className="opening__name opening__name--me">Ти</span>
+                    : <span className="opening__slot" aria-label={t('opening.notThrown')} role="img" />}
+                <span className="opening__name opening__name--me">{t('opening.you')}</span>
             </div>
 
             {/* Said once, when the throw that decides it lands. */}
             <p className="sr-only" role="status" aria-live="polite">
-                {decided && showing ? summary(showing, opponentName) : tie && settled ? 'Равни. Хвърлете отново.' : ''}
+                {decided && showing ? summary(showing, opponentName) : tie && settled ? t('opening.tieAgain') : ''}
             </p>
         </div>
     );
 };
 
-function summary(t: OpeningThrow, opponentName: string): string {
-    const who = t.mine > t.opponent ? 'Започваш ти и играеш' : `Започва ${opponentName} и играе`;
-    return `Ти хвърли ${t.mine}, ${opponentName} хвърли ${t.opponent}. ${who} ${Math.max(t.mine, t.opponent)} и ${Math.min(t.mine, t.opponent)}.`;
+function summary(th: OpeningThrow, opponentName: string): string {
+    const vars = { mine: th.mine, theirs: th.opponent, name: opponentName,
+        high: Math.max(th.mine, th.opponent), low: Math.min(th.mine, th.opponent) };
+    return th.mine > th.opponent ? t('opening.summaryYou', vars) : t('opening.summaryThem', vars);
 }
 
 export default OpeningRoll;

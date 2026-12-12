@@ -1,0 +1,358 @@
+/* =====================================================================
+   The rules of the games — a rule booklet on the felt.
+
+   One sheet of card stock per game, with the three games as index tabs
+   along its top edge: the open game's tab is printed on the same stock as
+   the page, so it reads as one piece of paper. The card order is shown
+   with card faces and the табла start with the board; everything else is
+   quiet type. What DECK.bg adds to a game sits apart at the foot, washed
+   in the table green.
+   ===================================================================== */
+
+.rules-page {
+    align-items: flex-start;
+    background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(255, 226, 150, 0.08), transparent 70%),
+        radial-gradient(ellipse 120% 90% at 50% 20%, #1f5a37 0%, #11391f 48%, #06180b 100%);
+}
+
+.rules {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding-bottom: calc(var(--sp-6) + var(--sa-bottom));
+}
+
+.rules__bar {
+    display: flex;
+    align-items: center;
+    min-height: clamp(56px, 12vw, 68px);
+}
+.rules__back {
+    gap: var(--sp-2);
+    min-height: var(--tap);
+    text-decoration: none;
+}
+
+.rules__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 780px);
+    justify-content: center;
+    gap: var(--sp-10);
+}
+.rules__main { min-width: 0; }
+
+/* ---- choosing the game ----
+
+   Three games, one open: a strip on the felt above the sheet, apart from
+   it. The open game sits on a slip of the same card stock as the sheet. */
+
+.rules__tabs {
+    display: flex;
+    gap: var(--sp-1);
+    width: 100%;
+    max-width: 420px;
+    margin: var(--sp-3) 0 var(--sp-6);
+    padding: var(--sp-1);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.22);
+}
+.rules__tab {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap);
+    padding: 0 var(--sp-3);
+    border-radius: 999px;
+    color: var(--text-2);
+    font-family: var(--lobby-display);
+    font-size: clamp(1.2rem, 5vw, 1.4rem);
+    font-weight: 800;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.rules__tab:hover { color: var(--text-1); background: rgba(255, 255, 255, 0.06); }
+.rules__tab.active {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 4px 10px -4px rgba(0, 0, 0, 0.5);
+}
+.rules__tab.active:focus-visible { outline-color: var(--accent); }
+
+/* ---- the sheet ---- */
+
+.rules__sheet {
+    padding: clamp(24px, 6vw, 56px) clamp(18px, 5vw, 56px) clamp(24px, 6vw, 48px);
+    border-radius: clamp(16px, 4vw, 22px);
+    background: var(--card);
+    color: var(--ink);
+    box-shadow:
+        0 1px 0 rgba(0, 0, 0, 0.35),
+        0 22px 44px -14px rgba(0, 0, 0, 0.7);
+}
+.rules__sheet :focus-visible { outline-color: var(--felt-ink); }
+.rules__sheet ::selection {
+    background: var(--felt-ink);
+    color: var(--card);
+    -webkit-text-fill-color: var(--card);
+}
+
+.rules__title {
+    font-family: var(--lobby-display);
+    font-size: clamp(3.2rem, 15vw, 5.75rem);
+    font-weight: 800;
+    line-height: 0.88;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+}
+.rules__intro {
+    max-width: 52ch;
+    margin-top: var(--sp-4);
+    font-size: var(--fs-lg);
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+}
+
+.rules__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-4);
+    margin: var(--sp-6) 0 0;
+    border-top: 1px solid var(--ink-line);
+}
+.rules__fact {
+    padding: var(--sp-3) 0;
+    border-bottom: 1px solid var(--ink-line);
+}
+.rules__fact dt {
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+}
+.rules__fact dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ink);
+}
+
+.rules__section {
+    padding-top: clamp(28px, 7vw, 44px);
+    scroll-margin-top: var(--sp-4);
+}
+.rules__heading {
+    font-family: var(--lobby-display);
+    font-size: clamp(1.8rem, 7vw, 2.3rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--ink);
+    text-wrap: balance;
+}
+
+.rules__body {
+    max-width: 62ch;
+    margin-top: var(--sp-3);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--ink-2);
+}
+.rules__body > * + * { margin-top: var(--sp-3); }
+.rules__body ul { margin-bottom: 0; padding-left: 1.1em; }
+.rules__body li + li { margin-top: var(--sp-2); }
+.rules__body .ladder__slot + .ladder__slot { margin-top: 0; }
+.rules__body li::marker { color: var(--suit-red); }
+.rules__body b { color: var(--ink); font-weight: 700; }
+
+/* What DECK.bg adds: the table's own green, so it never reads as the game's rule. */
+.rules__house {
+    margin-top: clamp(32px, 8vw, 48px);
+    padding: clamp(18px, 5vw, 28px);
+    border-radius: 14px;
+    background: var(--felt-ink-wash);
+    scroll-margin-top: var(--sp-4);
+}
+.rules__house .rules__heading { color: var(--felt-ink); font-size: clamp(1.5rem, 6vw, 1.9rem); }
+.rules__house li::marker { color: var(--felt-ink); }
+
+/* ---- the card order, with faces ---- */
+
+.ladders {
+    display: grid;
+    gap: var(--sp-5);
+}
+.ladder { margin: 0; }
+.ladder__caption {
+    margin-bottom: var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--ink);
+}
+.ladder__cards {
+    display: flex;
+    gap: clamp(3px, 1.3vw, 8px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.ladder__slot {
+    margin: 0;
+    display: flex;
+    flex: 0 1 58px;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-1);
+    min-width: 0;
+}
+/* The faces the table prints: index top left, the suit large in the middle. */
+.ladder__card {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 7;
+    border: 1px solid var(--ink-line);
+    border-radius: clamp(4px, 1.2vw, 6px);
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    color: var(--ink);
+    font-family: var(--font-display);
+    line-height: 1;
+}
+.ladder__card--red { color: var(--suit-red); }
+.ladder__rank {
+    position: absolute;
+    top: 9%;
+    left: 12%;
+    font-size: clamp(0.75rem, 3.4vw, 1.05rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+}
+.ladder__suit {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding-top: 22%;
+    font-size: clamp(0.95rem, 4.6vw, 1.45rem);
+}
+.ladder__points {
+    font-family: var(--lobby-display);
+    font-size: clamp(1.05rem, 4.5vw, 1.3rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- the bidding order, lowest first ---- */
+
+.rules-order {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-2) var(--sp-2);
+    font-weight: 600;
+    color: var(--ink);
+}
+.rules-order > span + span::before {
+    content: '‹';
+    margin-right: var(--sp-2);
+    color: var(--ink-3);
+    font-weight: 400;
+}
+.rules-suit { font-weight: 400; color: var(--ink); }
+.rules-suit--red { color: var(--suit-red); }
+
+/* ---- a points table ---- */
+
+.rules-table {
+    width: 100%;
+    max-width: 520px;
+    border-collapse: collapse;
+}
+.rules-table th,
+.rules-table td {
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--ink-line);
+    vertical-align: baseline;
+}
+.rules-table th {
+    padding-right: var(--sp-4);
+    font-weight: 400;
+    text-align: left;
+    color: var(--ink-2);
+}
+.rules-table td {
+    font-family: var(--lobby-display);
+    font-size: 1.35rem;
+    font-weight: 800;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- the табла board ---- */
+
+.rules-board { margin: 0; }
+.rules-board svg {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+}
+.rules-board__num {
+    font-family: var(--lobby-body);
+    font-size: 7px;
+    font-weight: 600;
+    fill: rgba(255, 244, 225, 0.75);
+}
+.rules-board__caption {
+    max-width: 56ch;
+    margin-top: var(--sp-2);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--ink-3);
+}
+
+/* ---- contents, beside the sheet on a wide screen ---- */
+
+.rules__toc { display: none; }
+
+.rules__foot {
+    display: flex;
+    justify-content: center;
+    padding-top: var(--sp-8);
+}
+.rules__play { min-width: 220px; text-decoration: none; }
+
+@media (min-width: 720px) {
+    .rules__facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+    .rules__layout { grid-template-columns: minmax(0, 780px) 220px; }
+    .rules__toc {
+        /* Not sticky: the app shell clips overflow, which stops sticky from
+           ever engaging. It sits level with the top of the sheet instead. */
+        display: block;
+        align-self: start;
+        /* Level with the top of the sheet, under the tabs. */
+        margin-top: calc(var(--tap) + var(--sp-1) * 2 + var(--sp-3) + var(--sp-6));
+    }
+    .rules__toc ol { margin: 0; padding: 0; list-style: none; }
+    .rules__toc a {
+        display: block;
+        padding: 7px 0 7px var(--sp-3);
+        border-left: 2px solid rgba(255, 255, 255, 0.12);
+        font-size: var(--fs-sm);
+        line-height: 1.35;
+        color: var(--text-2);
+        text-decoration: none;
+    }
+    .rules__toc a:hover { border-left-color: var(--accent); color: var(--text-1); }
+}

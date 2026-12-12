@@ -16,6 +16,10 @@ interface ToastProps {
     children: React.ReactNode;
     /** Called when its time is up, so the caller can drop it from the tree. */
     onDone: () => void;
+    /** How long it stays; longer for a sentence with more to read. */
+    ms?: number;
+    /** One thing it offers to do. Only this button takes a tap; the rest of the screen stays live. */
+    action?: { label: string; onClick: () => void };
 }
 
 /**
@@ -30,7 +34,7 @@ interface ToastProps {
  * and it never takes focus: a screen reader hears it through `aria-live` while
  * the player carries on wherever they were.
  */
-const Toast: React.FC<ToastProps> = ({ tone, children, onDone }) => {
+const Toast: React.FC<ToastProps> = ({ tone, children, onDone, ms = t.toastMs, action }) => {
     // The clock starts once and is never restarted. Callers pass an inline
     // arrow, which is a different function on every render of the page around
     // it; depending on it would push the toast's own deadline away each time.
@@ -38,15 +42,20 @@ const Toast: React.FC<ToastProps> = ({ tone, children, onDone }) => {
     done.current = onDone;
 
     useEffect(() => {
-        const id = setTimeout(() => done.current(), t.toastMs);
+        const id = setTimeout(() => done.current(), ms);
         return () => clearTimeout(id);
     }, []);
 
     return (
         <div className="toast-slot">
-            <div className={`toast toast--${tone}`} role="status" aria-live="polite">
+            <div className={`toast toast--${tone}${action ? ' toast--action' : ''}`} role="status" aria-live="polite">
                 <Icon name={TONE_ICON[tone]} size={20} className="toast__icon" />
                 <span>{children}</span>
+                {action && (
+                    <button type="button" className="toast__action" onClick={action.onClick}>
+                        {action.label}
+                    </button>
+                )}
             </div>
         </div>
     );

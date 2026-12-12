@@ -2,6 +2,7 @@ import React from 'react';
 import Modal from '../ui/Modal';
 import { BelotDealRow, BelotState, BelotTeam } from '../../types/belot.types';
 import { ContractMark } from './ContractMark';
+import { t } from '../../i18n';
 
 interface Props {
     state: BelotState;
@@ -25,16 +26,16 @@ const BelotScoreSheet: React.FC<Props> = ({ state, onClose }) => {
     const rows = state.sheet;
 
     return (
-        <Modal title="Резултат" onClose={onClose} width="narrow">
+        <Modal title={t('belot.sheetTitle')} onClose={onClose} width="narrow">
             <div className="sheet">
                 {rows.length === 0 ? (
-                    <p className="sheet__empty">Още няма изиграна ръка. Първата се записва тук.</p>
+                    <p className="sheet__empty">{t('belot.sheetEmpty')}</p>
                 ) : (
                     <>
                         <div className="sheet__grid">
                             <span className="sheet__head" aria-hidden="true" />
-                            <span className="sheet__head sheet__head--named">ние</span>
-                            <span className="sheet__head sheet__head--named sheet__head--theirs">те</span>
+                            <span className="sheet__head sheet__head--named">{t('belot.we')}</span>
+                            <span className="sheet__head sheet__head--named sheet__head--theirs">{t('belot.they')}</span>
 
                             {rows.map((row) => (
                                 <Line key={row.dealNumber} row={row} ours={ours} />
@@ -55,7 +56,7 @@ const BelotScoreSheet: React.FC<Props> = ({ state, onClose }) => {
 
                 {state.hangingPoints > 0 && (
                     <p className="sheet__hanging">
-                        Висящи {state.hangingPoints} — печели ги този, който вземе следващата ръка.
+                        {t('belot.hanging', { n: state.hangingPoints })}
                     </p>
                 )}
             </div>
@@ -85,19 +86,19 @@ const Line: React.FC<{ row: BelotDealRow; ours: BelotTeam }> = ({ row, ours }) =
             <span className="sheet__raw">
                 {raw(mine)}
                 {announced(mine) > 0 && (
-                    <span className="sheet__announced"> от тях {announced(mine)} обявени</span>
+                    <span className="sheet__announced">{t('belot.ofThem', { n: announced(mine) })}</span>
                 )}
             </span>
             {/* Why this score is bigger than its hand: what had been hanging. */}
-            {carried(mine) > 0 && <span className="sheet__carried">{carried(mine)} висящи</span>}
+            {carried(mine) > 0 && <span className="sheet__carried">{t('belot.carried', { n: carried(mine) })}</span>}
             {((calledByUs && !theirs) || (!calledByUs && theirs)) && (
                 <span className="sheet__called">
                     <ContractMark contract={row.contract} />
                     {row.doubling !== 'NONE' && (
-                        <span>{row.doubling === 'CONTRA' ? 'контра' : 'реконтра'}</span>
+                        <span>{row.doubling === 'CONTRA' ? t('belot.contra') : t('belot.recontra')}</span>
                     )}
-                    {row.result === 'INSIDE' && <span className="sheet__inside">вътре</span>}
-                    {row.result === 'HANGING' && <span className="sheet__hung">виси</span>}
+                    {row.result === 'INSIDE' && <span className="sheet__inside">{t('belot.inside')}</span>}
+                    {row.result === 'HANGING' && <span className="sheet__hung">{t('belot.hung')}</span>}
                 </span>
             )}
         </span>

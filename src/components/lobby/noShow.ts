@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 /**
  * What the result says when a two-player game ended before it began because
  * someone did not come to the table in time. Santase and табла say it the
@@ -29,24 +30,24 @@ export function noShowWords(
 
     if (youCame && !theyCame) {
         return {
-            title: 'Победа!',
-            line: `${opponent} не влезе в играта.`,
-            note: friendly ? 'Приятелска игра: не влияе на ранга.' : 'Победата се брои за ранга ти.',
+            title: t('noShow.wonTitle'),
+            line: t('noShow.wonLine', { opponent }),
+            note: friendly ? t('noShow.friendly') : t('noShow.counts'),
             won: true,
         };
     }
     if (!youCame && theyCame) {
         return {
-            title: 'Играта приключи',
-            line: 'Не влезе в играта навреме.',
-            note: 'Не ти се брои загуба.',
+            title: t('noShow.overTitle'),
+            line: t('noShow.overLine'),
+            note: t('noShow.overNote'),
             won: false,
         };
     }
     return {
-        title: 'Играта е отменена',
-        line: 'Никой не влезе в играта навреме.',
-        note: 'Не се брои за никого.',
+        title: t('noShow.cancelTitle'),
+        line: t('noShow.cancelLine'),
+        note: t('noShow.cancelNote'),
         won: false,
     };
 }

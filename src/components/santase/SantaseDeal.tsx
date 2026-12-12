@@ -3,6 +3,7 @@ import { gameService } from '../../api/gameService';
 import { GameState } from '../../types/game.types';
 import { playDealSound, playShuffleSound } from '../../utils/sounds';
 import TurnBar from '../ui/TurnBar';
+import { t } from '../../i18n';
 
 /** Cards in a сантасе deck, every one of them spread out for the cut. */
 const DECK = 24;
@@ -254,8 +255,8 @@ export const SantaseDealOverlay: React.FC<{
             <span ref={anchor} className="santase-deal" style={{ left: layout.x, top: layout.y }}>
                 <span className="santase-deal__label" role="status">
                     {run.cutterIsYou
-                        ? (cutAt === null ? 'Цепи — докосни тестето' : 'Цепиш')
-                        : `${run.cutterName} цепи`}
+                        ? (cutAt === null ? t('deal.cutYou') : t('deal.cutting'))
+                        : t('deal.cuts', { name: run.cutterName })}
                     {/* The cutter's time, burning down on both screens, as
                         belot's: when it runs out the deck is cut for them. */}
                     {cutAt === null && cutDeadline && (
@@ -290,7 +291,7 @@ export const SantaseDealOverlay: React.FC<{
                             type="button"
                             className={className}
                             style={style}
-                            aria-label={`Цепи тук, на карта ${i + 1} от ${DECK}`}
+                            aria-label={t('deal.cutHere', { n: i + 1, total: DECK })}
                             onClick={() => {
                                 const at = Math.min(DECK - 2, Math.max(2, i));
                                 setCutAt(at);
@@ -313,7 +314,7 @@ export const SantaseDealOverlay: React.FC<{
     return (
         <span ref={anchor} className="santase-deal" style={{ left: layout.x, top: layout.y }} aria-hidden="true">
             <span className="santase-deal__label">
-                {run.cutterIsYou ? `${run.dealerName} раздава` : 'Раздаваш'}
+                {run.cutterIsYou ? t('deal.deals', { name: run.dealerName }) : t('deal.youDeal')}
             </span>
             {run.packets.map((place, i) => Array.from({ length: 3 }, (_, j) => {
                 const target = layout.to[place];

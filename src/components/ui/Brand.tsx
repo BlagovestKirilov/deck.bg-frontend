@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../i18n';
 
 interface BrandProps {
     /**
@@ -23,10 +24,11 @@ interface BrandProps {
  * "DECK.bg" rather than reading the two coloured halves apart.
  */
 const Brand: React.FC<BrandProps> = ({ tone = 'felt', size = 'md', home = false }) => {
+    const { t } = useLanguage();
     const mark = <Mark tone={tone} size={size} />;
     if (!home) return mark;
     return (
-        <Link to="/" className="brand-link" aria-label="DECK.bg, към игрите">
+        <Link to="/" className="brand-link" aria-label={t('common.toGames')}>
             {mark}
         </Link>
     );

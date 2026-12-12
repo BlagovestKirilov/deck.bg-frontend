@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authService } from '../api/authService';
+import { troubleOf } from '../api/serverTrouble';
 import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import Button from './ui/Button';
 import Field from './ui/Field';
 import Note from './ui/Note';
 import Icon from './ui/Icon';
 import CardIndex from './lobby/CardIndex';
+import Brand from './ui/Brand';
+import { t } from '../i18n';
 
 type Errors = Partial<Record<'newPassword' | 'confirmPassword', string>>;
 
@@ -25,7 +28,7 @@ const ResetPassword: React.FC = () => {
 
     const [form, setForm] = useState({ newPassword: '', confirmPassword: '' });
     const [errors, setErrors] = useState<Errors>({});
-    const [banner, setBanner] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+    const [banner, setBanner] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isValidatingLink, setIsValidatingLink] = useState(true);
 
@@ -54,6 +57,14 @@ const ResetPassword: React.FC = () => {
                 await authService.validateLink(token);
                 setIsValidatingLink(false);
             } catch (err) {
+                // Down, or closed for an update: the link may be fine, so it
+                // is not called invalid. The form stays, and says why.
+                const trouble = troubleOf(err);
+                if (trouble) {
+                    setBanner({ tone: 'info', text: trouble });
+                    setIsValidatingLink(false);
+                    return;
+                }
                 navigate('/invalid');
             }
         };
@@ -65,12 +76,12 @@ const ResetPassword: React.FC = () => {
         const next: Errors = {};
         const { newPassword, confirmPassword } = form;
 
-        if (!newPassword) next.newPassword = 'Новата парола не може да бъде празна.';
+        if (!newPassword) next.newPassword = t('profile.newEmpty');
         else if (newPassword.length < 5 || newPassword.length > 50)
-            next.newPassword = 'Паролата трябва да бъде между 5 и 50 символа.';
-        else if (!PASSWORD_RE.test(newPassword)) next.newPassword = 'Паролата съдържа неразрешени символи.';
+            next.newPassword = t('password.size');
+        else if (!PASSWORD_RE.test(newPassword)) next.newPassword = t('password.chars');
 
-        if (newPassword && newPassword !== confirmPassword) next.confirmPassword = 'Паролите не съвпадат!';
+        if (newPassword && newPassword !== confirmPassword) next.confirmPassword = t('password.mismatch');
 
         return next;
     };
@@ -93,7 +104,7 @@ const ResetPassword: React.FC = () => {
         }
 
         if (!token) {
-            setBanner({ tone: 'error', text: 'Невалиден или липсващ токен за възстановяване.' });
+            setBanner({ tone: 'error', text: t('reset.badToken') });
             return;
         }
 
@@ -102,13 +113,16 @@ const ResetPassword: React.FC = () => {
 
         try {
             await authService.resetPassword(token, form.newPassword);
-            setBanner({ tone: 'success', text: 'Паролата е променена успешно! Пренасочваме ви към вход…' });
+            setBanner({ tone: 'success', text: t('reset.done') });
             setForm({ newPassword: '', confirmPassword: '' });
             setTimeout(() => navigate('/'), 2000);
         } catch (err: any) {
             const message: string = err.response?.data?.message || '';
-            if (message === 'New password must be different.') {
-                setErrors({ newPassword: 'Новата парола трябва да е различна от текущата парола.' });
+            const trouble = troubleOf(err);
+            if (trouble) {
+                setBanner({ tone: 'info', text: trouble });
+            } else if (message === 'New password must be different.') {
+                setErrors({ newPassword: t('profile.sameAsCurrent') });
                 newPwRef.current?.focus();
             } else {
                 navigate('/invalid');
@@ -124,13 +138,14 @@ const ResetPassword: React.FC = () => {
     if (!token || isValidatingLink) {
         return (
             <main className="screen screen--flow lobby lobby-auth">
+                <header className="lobby-auth__bar"><Brand tone="felt" size="lg" /></header>
                 <div className="deal deal--center">
                     <section className="play-card" aria-labelledby="reset-title" aria-busy="true">
                         <CardIndex {...CARD} corner="tl" />
                         <CardIndex {...CARD} corner="br" />
                         <header className="play-card__head">
-                            <h1 id="reset-title" className="play-card__title">Нова парола</h1>
-                            <p className="play-card__sub" role="status">Проверяваме линка…</p>
+                            <h1 id="reset-title" className="play-card__title">{t('reset.title')}</h1>
+                            <p className="play-card__sub" role="status">{t('reset.checking')}</p>
                         </header>
                     </section>
                 </div>
@@ -140,27 +155,28 @@ const ResetPassword: React.FC = () => {
 
     return (
         <main className="screen screen--flow lobby lobby-auth">
+                <header className="lobby-auth__bar"><Brand tone="felt" size="lg" /></header>
             <div className="deal deal--center">
                 <section className="play-card" aria-labelledby="reset-title">
                     <CardIndex {...CARD} corner="tl" />
                     <CardIndex {...CARD} corner="br" />
 
                     <header className="play-card__head">
-                        <h1 id="reset-title" className="play-card__title">Нова парола</h1>
-                        <p className="play-card__sub">Избери нова парола за профила си.</p>
+                        <h1 id="reset-title" className="play-card__title">{t('reset.title')}</h1>
+                        <p className="play-card__sub">{t('reset.sub')}</p>
                     </header>
 
                     <form onSubmit={handleSubmit} noValidate className="play-card__form">
                         <Field
                             ref={newPwRef}
-                            label="Нова парола"
+                            label={t('reset.title')}
                             name="newPassword"
                             type="password"
                             autoComplete="new-password"
                             value={form.newPassword}
                             onChange={onChange('newPassword')}
                             error={errors.newPassword}
-                            hint="5–50 символа, латиница и цифри."
+                            hint={t('profile.newPasswordHint')}
                             placeholder="••••••••"
                             enterKeyHint="next"
                             onKeyDown={onNewPasswordKeyDown}
@@ -169,7 +185,7 @@ const ResetPassword: React.FC = () => {
 
                         <Field
                             ref={confirmPwRef}
-                            label="Потвърди паролата"
+                            label={t('reset.confirm')}
                             name="confirmPassword"
                             type="password"
                             autoComplete="new-password"
@@ -184,14 +200,14 @@ const ResetPassword: React.FC = () => {
                         {banner && <Note tone={banner.tone}>{banner.text}</Note>}
 
                         <Button type="submit" variant="primary" size="lg" block loading={isSubmitting}>
-                            Промени паролата
+                            {t('reset.submit')}
                         </Button>
                     </form>
 
                     <footer className="play-card__foot">
                         <button type="button" className="btn btn--link" onClick={() => navigate('/')}>
                             <Icon name="arrowLeft" size={16} />
-                            Обратно към вход
+                            {t('reset.back')}
                         </button>
                     </footer>
                 </section>

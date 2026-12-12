@@ -1,8 +1,14 @@
 name: Frontend Deployment
 
+# Started by hand only, from GitHub > Actions > Run workflow, on master -
+# after the backend, when both change. Replacing the frontend interrupts no
+# game: open pages keep running and are offered the new version in the lobby.
 on:
-  push:
-    branches: [ "master" ]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -27,6 +33,9 @@ jobs:
           push: true
           # Make sure this matches the image name in your docker-compose.yml
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/santase_frontend:latest
+          # Which build this is; open pages compare it with /version.json.
+          build-args: |
+            APP_VERSION=${{ github.sha }}
 
   deploy-to-ec2:
     needs: build-and-push

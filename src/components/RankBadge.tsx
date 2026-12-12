@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Rank } from '../types/user.types';
+import { t, tc, useLanguage } from '../i18n';
 
 interface RankBadgeProps {
     rank: Rank;
@@ -12,51 +13,44 @@ interface RankBadgeProps {
     placementGamesRemaining?: number;
 }
 
-const RANK_CONFIG: Record<Rank, { name: string; borderColor: string; glowColor: string; textColor: string; image: string }> = {
+const RANK_CONFIG: Record<Rank, { borderColor: string; glowColor: string; textColor: string; image: string }> = {
     UNRANKED: {
-        name: 'Без ранг',
         borderColor: '#5c6b60',
         glowColor: 'rgba(120, 140, 128, 0.35)',
         textColor: '#a9b8ae',
         image: '/rank-unranked.png',
     },
     BRONZE: {
-        name: 'Бронз',
         borderColor: '#cd7f32',
         glowColor: 'rgba(205, 127, 50, 0.5)',
         textColor: '#e0a874',
         image: '/rank-bronze.png',
     },
     SILVER: {
-        name: 'Сребро',
         borderColor: '#b8b8b8',
         glowColor: 'rgba(200, 200, 200, 0.5)',
         textColor: '#e6e6e6',
         image: '/rank-silver.png',
     },
     GOLD: {
-        name: 'Злато',
         borderColor: '#f0c420',
         glowColor: 'rgba(255, 200, 0, 0.55)',
         textColor: '#ffe066',
         image: '/rank-gold.png',
     },
     PLATINUM: {
-        name: 'Платина',
         borderColor: '#6ec5d8',
         glowColor: 'rgba(110, 197, 216, 0.55)',
         textColor: '#bceef8',
         image: '/rank-platinum.png',
     },
     DIAMOND: {
-        name: 'Диамант',
         borderColor: '#38b6ff',
         glowColor: 'rgba(56, 182, 255, 0.6)',
         textColor: '#aae6ff',
         image: '/rank-diamond.png',
     },
     LEGEND: {
-        name: 'Легенда',
         borderColor: '#ff9500',
         glowColor: 'rgba(255, 149, 0, 0.7)',
         textColor: '#ffd60a',
@@ -78,8 +72,8 @@ const SIZE: Record<NonNullable<RankBadgeProps['size']>, string> = {
  */
 const configOf = (rank: Rank | undefined) => (rank && RANK_CONFIG[rank]) || RANK_CONFIG.UNRANKED;
 
-/** Bulgarian name of a rank, for labels outside the badge. */
-export const rankName = (rank: Rank): string => configOf(rank).name;
+/** A rank's name in the language now chosen, for labels outside the badge. */
+export const rankName = (rank: Rank): string => t(`ranks.${rank && rank in RANK_CONFIG ? rank : 'UNRANKED'}`);
 
 /**
  * The medal on its own — no button, no tooltip.
@@ -123,6 +117,7 @@ export const RankMedal: React.FC<{ rank: Rank; size?: RankBadgeProps['size']; al
  * version was a div that only responded to hover.
  */
 const RankBadge: React.FC<RankBadgeProps> = ({ rank, size = 'medium', placementGamesRemaining = 0 }) => {
+    useLanguage();
     const [open, setOpen] = useState(false);
     const wrapRef = useRef<HTMLDivElement>(null);
     const config = configOf(rank);
@@ -130,8 +125,8 @@ const RankBadge: React.FC<RankBadgeProps> = ({ rank, size = 'medium', placementG
 
     const label =
         rank === 'UNRANKED'
-            ? `Рангът ще бъде отключен след ${placementGamesRemaining} ${placementGamesRemaining === 1 ? 'игра' : 'игри'}`
-            : config.name;
+            ? tc('ranks.unlocksAfter', placementGamesRemaining)
+            : rankName(rank);
 
     // Tap anywhere else closes the label on touch devices.
     useEffect(() => {

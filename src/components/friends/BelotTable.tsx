@@ -6,6 +6,8 @@ import { friendService } from '../../api/friendService';
 import { Friends } from '../../hooks/useFriends';
 import { FriendView, TableInviteView, TableRole, TableSeatView } from '../../types/friends.types';
 import { CountdownRing, useSecondsLeft } from './countdown';
+import { t, tc } from '../../i18n';
+import { Rich } from '../ui/Rich';
 
 /** How long a table waits for its last seat: the ring's full turn. */
 const GATHER_SECONDS = 180;
@@ -26,11 +28,8 @@ function placeOf(chair: Chair, from: Chair): Place {
 }
 
 /** What the host calls each seat while choosing who sits in it. */
-const SEAT_QUESTION: Record<TableRole, string> = {
-    PARTNER: 'Кой ще е твой партньор?',
-    LEFT: 'Кой да седне вляво?',
-    RIGHT: 'Кой да седне вдясно?',
-};
+const seatQuestion = (role: TableRole): string =>
+    role === 'PARTNER' ? t('table.askPartner') : role === 'LEFT' ? t('table.askLeft') : t('table.askRight');
 
 type ChairState = 'you' | 'empty' | 'invited' | 'accepted' | 'declined';
 
@@ -44,11 +43,7 @@ interface ChairView {
     onPick?: () => void;
 }
 
-const STATE_WORD: Record<Exclude<ChairState, 'you' | 'empty'>, string> = {
-    invited: 'поканен',
-    accepted: 'прие',
-    declined: 'отказа',
-};
+const stateWord = (state: Exclude<ChairState, 'you' | 'empty'>): string => t(`table.${state}`);
 
 /**
  * A belot table seen from above: four chairs round the cloth, whoever is
@@ -63,7 +58,7 @@ const MiniTable: React.FC<{ chairs: Record<Place, ChairView>; caption: string }>
             const chair = chairs[place];
             const body = (
                 <>
-                    <span className="mini-table__name truncate">{chair.name ?? 'Избери'}</span>
+                    <span className="mini-table__name truncate">{chair.name ?? t('table.pick')}</span>
                     <span className="mini-table__label">
                         {chair.state === 'accepted' && <Icon name="check" size={14} />}
                         {chair.state === 'declined' && <Icon name="x" size={14} />}
@@ -71,7 +66,7 @@ const MiniTable: React.FC<{ chairs: Record<Place, ChairView>; caption: string }>
                             once answered, the answer is what matters. */}
                         {chair.state === 'you' || chair.state === 'empty' || chair.state === 'invited'
                             ? chair.label
-                            : STATE_WORD[chair.state]}
+                            : stateWord(chair.state)}
                     </span>
                 </>
             );
@@ -95,7 +90,7 @@ const MiniTable: React.FC<{ chairs: Record<Place, ChairView>; caption: string }>
 
 /** Partner if across from the one looking, opponent if at their side. */
 const labelFor = (place: Place, you: string) =>
-    place === 'you' ? you : place === 'partner' ? 'партньор' : 'противник';
+    place === 'you' ? you : place === 'partner' ? t('table.partner') : t('table.opponent');
 
 const stateOf = (seat: TableSeatView): ChairState =>
     seat.status === 'ACCEPTED' ? 'accepted' : seat.status === 'DECLINED' ? 'declined' : 'invited';
@@ -109,14 +104,14 @@ function chairsOf(table: TableInviteView, me: string, pick?: (seat: TableSeatVie
     const hostPlace = placeOf('SOUTH', from);
     chairs[hostPlace] = {
         name: table.host,
-        label: labelFor(hostPlace, 'ти'),
+        label: labelFor(hostPlace, t('table.you')),
         state: hostPlace === 'you' ? 'you' : 'accepted',
     };
     table.seats.forEach((seat) => {
         const place = placeOf(CHAIR_OF[seat.role], from);
         chairs[place] = {
             name: seat.username,
-            label: labelFor(place, 'ти'),
+            label: labelFor(place, t('table.you')),
             state: place === 'you' ? 'you' : stateOf(seat),
             active: active === seat.role,
             onPick: pick?.(seat),
@@ -140,7 +135,7 @@ const Picker: React.FC<{
         <p className="mini-table-picker__question">{question}</p>
         {candidates.length === 0 ? (
             <p className="mini-table-picker__empty">
-                Няма други свободни приятели на линия. Поканете ги, когато влязат.
+                {t('table.noneFree')}
             </p>
         ) : (
             <ul className="mini-table-picker__list">
@@ -193,7 +188,7 @@ export const BelotTableBuilder: React.FC<BuilderProps> = ({ me, first, friends, 
 
     const chair = (role: TableRole, place: Place): ChairView => ({
         name: seats[role],
-        label: labelFor(place, 'ти'),
+        label: labelFor(place, t('table.you')),
         state: seats[role] ? 'invited' : 'empty',
         active: choosing === role,
         onPick: () => {
@@ -203,7 +198,7 @@ export const BelotTableBuilder: React.FC<BuilderProps> = ({ me, first, friends, 
     });
 
     const chairs: Record<Place, ChairView> = {
-        you: { name: me, label: 'ти', state: 'you' },
+        you: { name: me, label: t('table.you'), state: 'you' },
         partner: chair('PARTNER', 'partner'),
         left: chair('LEFT', 'left'),
         right: chair('RIGHT', 'right'),
@@ -211,13 +206,13 @@ export const BelotTableBuilder: React.FC<BuilderProps> = ({ me, first, friends, 
 
     return (
         <Modal
-            title="Маса за белот"
+            title={t('table.title')}
             width="narrow"
             className="lobby sheet belot-table"
             onClose={onClose}
             actions={
                 <>
-                    <Button variant="ghost" disabled={sending} onClick={onClose}>Отказ</Button>
+                    <Button variant="ghost" disabled={sending} onClick={onClose}>{t('common.cancel')}</Button>
                     <Button
                         variant="primary"
                         disabled={!ready}
@@ -228,19 +223,19 @@ export const BelotTableBuilder: React.FC<BuilderProps> = ({ me, first, friends, 
                             if (!sent) setSending(false);
                         }}
                     >
-                        Покани
+                        {t('friends.invite')}
                     </Button>
                 </>
             }
         >
             <div className="belot-table__body">
                 <p className="belot-table__lede">
-                    Ти и партньорът срещу двама. Приятелска игра: не влияе на ранга.
+                    {t('table.lede')}
                 </p>
-                <MiniTable chairs={chairs} caption="Масата, която събирате" />
+                <MiniTable chairs={chairs} caption={t('table.yours')} />
                 {choosing && (
                     <Picker
-                        question={SEAT_QUESTION[choosing]}
+                        question={seatQuestion(choosing)}
                         candidates={freeFriends(friends, seated)}
                         onPick={(username) => seatAt(choosing, username)}
                     />
@@ -280,28 +275,28 @@ const Invited: React.FC<{ table: TableInviteView; me: string; friends: Friends }
 
     return (
         <Modal
-            title="Покана за белот"
+            title={t('table.inviteTitle')}
             width="narrow"
             className="lobby sheet belot-table"
             dismissOnScrim={false}
             onClose={decline}
             actions={
                 <>
-                    <Button variant="ghost" disabled={busy} onClick={decline}>Откажи</Button>
+                    <Button variant="ghost" disabled={busy} onClick={decline}>{t('friends.decline')}</Button>
                     <Button variant="primary" loading={busy}
                             onClick={() => void answer(() => friendService.acceptTable(table.id))}>
-                        Приемам
+                        {t('table.acceptBtn')}
                     </Button>
                 </>
             }
         >
             <div className="belot-table__body">
-                <p className="challenge__line"><strong>{table.host}</strong> те кани на белот.</p>
-                <MiniTable chairs={chairsOf(table, me)} caption="Масата, на която си поканен" />
+                <p className="challenge__line"><Rich text={t('table.invitesYou', { host: table.host })} /></p>
+                <MiniTable chairs={chairsOf(table, me)} caption={t('table.invitedTo')} />
                 <p className="challenge__note">
-                    Приятелска игра: не влияе на ранга. Започва, щом и тримата приемат.
+                    {t('table.note')}
                 </p>
-                <div className="challenge__clock" role="timer" aria-label={`Остават ${seconds} секунди`}>
+                <div className="challenge__clock" role="timer" aria-label={tc('common.secondsLeft', seconds)}>
                     <span className="challenge__fuse" style={{ transform: `scaleX(${seconds / GATHER_SECONDS})` }} />
                 </div>
                 {error && <p className="friends__error" role="alert">{error}</p>}
@@ -342,15 +337,15 @@ const Gathering: React.FC<{ table: TableInviteView; me: string; friends: Friends
             <div className="challenge-bar" role="status" aria-live="polite">
                 <CountdownRing seconds={seconds} total={GATHER_SECONDS} />
                 <span className="challenge-bar__text">
-                    <span className="challenge-bar__who">Маса за белот</span>
-                    <span className="challenge-bar__what">{atTable} от 4 на масата</span>
+                    <span className="challenge-bar__who">{t('table.title')}</span>
+                    <span className="challenge-bar__what">{t('table.atTable', { count: atTable })}</span>
                 </span>
-                <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Масата</Button>
+                <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>{t('table.open')}</Button>
             </div>
 
             {open && (
                 <Modal
-                    title="Маса за белот"
+                    title={t('table.title')}
                     width="narrow"
                     className="lobby sheet belot-table"
                     onClose={() => { setOpen(false); setChoosing(null); }}
@@ -366,10 +361,10 @@ const Gathering: React.FC<{ table: TableInviteView; me: string; friends: Friends
                                     if (left) setOpen(false);
                                 }}
                             >
-                                {host ? 'Разтури масата' : 'Стани от масата'}
+                                {host ? t('table.disband') : t('table.leave')}
                             </Button>
                             <Button variant="secondary" onClick={() => { setOpen(false); setChoosing(null); }}>
-                                Затвори
+                                {t('table.close')}
                             </Button>
                         </>
                     }
@@ -377,13 +372,13 @@ const Gathering: React.FC<{ table: TableInviteView; me: string; friends: Friends
                     <div className="belot-table__body">
                         <p className="belot-table__lede">
                             {host
-                                ? 'Играта започва, щом и тримата приемат. Докоснете стол, който още не е приет, за да поканите друг.'
-                                : `Масата на ${table.host}. Играта започва, щом и тримата приемат.`}
+                                ? t('table.hostLede')
+                                : t('table.guestLede', { host: table.host })}
                         </p>
-                        <MiniTable chairs={chairsOf(table, me, pick, choosing)} caption="Масата" />
+                        <MiniTable chairs={chairsOf(table, me, pick, choosing)} caption={t('table.caption')} />
                         {host && choosing && (
                             <Picker
-                                question={SEAT_QUESTION[choosing]}
+                                question={seatQuestion(choosing)}
                                 candidates={freeFriends(friends.page?.friends ?? [], seated)}
                                 busy={busy}
                                 onPick={async (username) => {

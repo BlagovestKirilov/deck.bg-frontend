@@ -7,34 +7,35 @@ import Field from '../ui/Field';
 import Note from '../ui/Note';
 import Select from '../ui/Select';
 import AdminPlayerSheet from './AdminPlayerSheet';
+import { t, tc } from '../../i18n';
 
 /** Long enough to let a name be typed, short enough to feel like it answers. */
 const SEARCH_DELAY_MS = 280;
 
 const ROLES: { value: AccountRole | ''; label: string }[] = [
-    { value: '', label: 'Всички роли' },
-    { value: 'USER', label: 'Потребител' },
-    { value: 'ADMIN', label: 'Админ' },
+    { value: '', get label() { return t('admin.allRoles'); } },
+    { value: 'USER', get label() { return t('admin.roleUser'); } },
+    { value: 'ADMIN', get label() { return t('admin.admin'); } },
 ];
 
 const ACCESS: { value: Scope | ''; label: string }[] = [
-    { value: '', label: 'Всеки достъп' },
-    { value: 'PUBLIC', label: 'Обикновен' },
-    { value: 'BETA', label: 'Тест достъп' },
+    { value: '', get label() { return t('admin.anyAccess'); } },
+    { value: 'PUBLIC', get label() { return t('admin.accessPublic'); } },
+    { value: 'BETA', get label() { return t('admin.accessBeta'); } },
 ];
 
 const ORDERS: { value: PlayerSort; label: string }[] = [
-    { value: 'createdAt,desc', label: 'Най-нови' },
-    { value: 'createdAt,asc', label: 'Най-стари' },
-    { value: 'lastLoginAt,desc', label: 'Активни' },
-    { value: 'username,asc', label: 'Име А–Я' },
-    { value: 'username,desc', label: 'Име Я–А' },
+    { value: 'createdAt,desc', get label() { return t('admin.newest'); } },
+    { value: 'createdAt,asc', get label() { return t('admin.oldest'); } },
+    { value: 'lastLoginAt,desc', get label() { return t('admin.active'); } },
+    { value: 'username,asc', get label() { return t('admin.nameAz'); } },
+    { value: 'username,desc', get label() { return t('admin.nameZa'); } },
 ];
 
 const FIRST: PlayerQuery = { username: '', role: '', scope: '', sort: 'createdAt,desc', page: 0 };
 
 function players(count: number): string {
-    return count === 1 ? '1 потребител' : `${count} потребители`;
+    return tc('admin.usersCount', count);
 }
 
 /**
@@ -95,9 +96,9 @@ const AdminPlayers: React.FC = () => {
             <div className="admin-filters">
                 <div className="admin-filters__name">
                     <Field
-                        label="Потребителско име"
+                        label={t('admin.username')}
                         type="search"
-                        placeholder="Част от името"
+                        placeholder={t('admin.namePart')}
                         autoComplete="off"
                         autoCapitalize="off"
                         spellCheck={false}
@@ -105,13 +106,13 @@ const AdminPlayers: React.FC = () => {
                         onChange={(event) => setName(event.target.value)}
                     />
                 </div>
-                <Select label="Роля" options={ROLES} value={query.role} onChange={(role) => narrow({ role })} />
-                <Select label="Достъп до игрите" options={ACCESS} value={query.scope} onChange={(scope) => narrow({ scope })} />
-                <Select label="Подреди" options={ORDERS} value={query.sort} onChange={(sort) => narrow({ sort })} />
+                <Select label={t('admin.role')} options={ROLES} value={query.role} onChange={(role) => narrow({ role })} />
+                <Select label={t('admin.access')} options={ACCESS} value={query.scope} onChange={(scope) => narrow({ scope })} />
+                <Select label={t('admin.sort')} options={ORDERS} value={query.sort} onChange={(sort) => narrow({ sort })} />
             </div>
 
             {failed && (
-                <Note tone="error" className="admin__note">Списъкът не се зареди. Провери връзката и опитай пак.</Note>
+                <Note tone="error" className="admin__note">{t('admin.listFailed')}</Note>
             )}
 
             {!found && !failed ? (
@@ -127,11 +128,11 @@ const AdminPlayers: React.FC = () => {
                 <div className="admin-empty">
                     {filtered ? (
                         <>
-                            <p>Никой потребител не отговаря на тези филтри.</p>
-                            <Button variant="secondary" size="sm" onClick={clear}>Изчисти филтрите</Button>
+                            <p>{t('admin.noMatch')}</p>
+                            <Button variant="secondary" size="sm" onClick={clear}>{t('admin.clear')}</Button>
                         </>
                     ) : (
-                        <p>Още няма регистрирани потребители.</p>
+                        <p>{t('admin.noUsers')}</p>
                     )}
                 </div>
             ) : found && (
@@ -139,7 +140,7 @@ const AdminPlayers: React.FC = () => {
                     <p className="admin-count" aria-live="polite">
                         <span>{players(found.total)}</span>
                         {filtered && (
-                            <Button variant="link" size="sm" onClick={clear}>Изчисти филтрите</Button>
+                            <Button variant="link" size="sm" onClick={clear}>{t('admin.clear')}</Button>
                         )}
                     </p>
                     <ul className={`admin-players${loading ? ' admin-players--loading' : ''}`} aria-busy={loading}>
@@ -157,30 +158,30 @@ const AdminPlayers: React.FC = () => {
                     </ul>
 
                     {found.totalPages > 1 && (
-                        <nav className="admin-pager" aria-label="Страници на списъка">
+                        <nav className="admin-pager" aria-label={t('admin.pages')}>
                             <Button
                                 variant="secondary"
                                 size="sm"
                                 icon="arrowLeft"
-                                aria-label="Предишна"
+                                aria-label={t('admin.prev')}
                                 disabled={found.page === 0 || loading}
                                 onClick={() => setQuery((current) => ({ ...current, page: current.page - 1 }))}
                             >
-                                Предишна
+                                {t('admin.prev')}
                             </Button>
                             {/* The numbers alone: the nav is named "Страници на списъка". */}
                             <span className="admin-pager__where">
-                                {found.page + 1} от {found.totalPages}
+                                {t('admin.pageOf', { page: found.page + 1, total: found.totalPages })}
                             </span>
                             <Button
                                 variant="secondary"
                                 size="sm"
                                 iconAfter="arrowRight"
-                                aria-label="Следваща"
+                                aria-label={t('admin.next')}
                                 disabled={found.page + 1 >= found.totalPages || loading}
                                 onClick={() => setQuery((current) => ({ ...current, page: current.page + 1 }))}
                             >
-                                Следваща
+                                {t('admin.next')}
                             </Button>
                         </nav>
                     )}
@@ -215,9 +216,9 @@ export const PlayerMarks: React.FC<{ player: AdminPlayerRow; email?: boolean; ac
     if (!admin && !beta && !unconfirmed) return null;
     return (
         <span className="admin-marks">
-            {admin && <span className="admin-mark admin-mark--admin">Админ</span>}
-            {beta && <span className="admin-mark admin-mark--beta">Тест достъп</span>}
-            {unconfirmed && <span className="admin-mark admin-mark--unconfirmed">Непотвърден имейл</span>}
+            {admin && <span className="admin-mark admin-mark--admin">{t('admin.admin')}</span>}
+            {beta && <span className="admin-mark admin-mark--beta">{t('admin.accessBeta')}</span>}
+            {unconfirmed && <span className="admin-mark admin-mark--unconfirmed">{t('admin.unconfirmed')}</span>}
         </span>
     );
 };

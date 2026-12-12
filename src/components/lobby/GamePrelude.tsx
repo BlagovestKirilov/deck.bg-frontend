@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import Button from '../ui/Button';
 import Icon from '../ui/Icon';
 import Modal from '../ui/Modal';
+import { useSiteStatus } from '../../context/SiteStatusContext';
+import MaintenanceScreen from '../MaintenanceScreen';
+import { t } from '../../i18n';
 
 interface GamePreludeProps {
     title: string;
@@ -88,7 +92,7 @@ function clock(seconds: number): string {
  */
 const GamePrelude: React.FC<GamePreludeProps> = ({
     title, rule, Art, isSearching, onStart, onCancel, onBack, children,
-    startLabel = 'Намери противник', searchingText = 'Търсим противник…', practice, fallback,
+    startLabel = t('prelude.find'), searchingText = t('prelude.searching'), practice, fallback,
 }) => {
     const waitedLong = useSearchedFor(isSearching, fallback?.afterSeconds);
     const searchedFor = useSearchClock(isSearching);
@@ -98,12 +102,18 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
         if (!isSearching) setDeclined(false);
     }, [isSearching]);
     const asking = waitedLong && !declined && !!fallback;
+    // No new game while the site is closed or down: the maintenance screen,
+    // as on every other screen. A game being played never comes here.
+    // An admin goes to the update tab instead, where the site is opened.
+    const { covered, toAdmin } = useSiteStatus();
+    if (toAdmin) return <Navigate to="/admin/update" replace />;
+    if (covered) return <MaintenanceScreen />;
     return (
     <div className="lobby prelude">
         <nav className="prelude__bar">
             <button type="button" className="btn btn--ghost btn--sm prelude__back" onClick={onBack}>
                 <Icon name="arrowLeft" size={18} />
-                Игри
+                {t('prelude.games')}
             </button>
         </nav>
 
@@ -125,7 +135,7 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
                     onClick={onCancel}
                     className="prelude__start prelude__stop"
                 >
-                    Спри търсенето
+                    {t('prelude.stop')}
                 </Button>
             ) : (
                 <Button
@@ -171,7 +181,7 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
                     actions={
                         <>
                             <Button variant="ghost" onClick={() => setDeclined(true)}>
-                                Търси още
+                                {t('prelude.keepLooking')}
                             </Button>
                             <Button variant="primary" icon="bot" onClick={fallback.onPick}>
                                 {fallback.label}

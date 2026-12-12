@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { belotService } from '../../api/belotService';
 import { BelotCard, BelotSeatName, BelotState } from '../../types/belot.types';
 import { playDealSound, playShuffleSound } from '../../utils/sounds';
+import { t } from '../../i18n';
 
 /** Where each seat is drawn, once the table is turned so you are at the bottom. */
 export type DealPlace = 'you' | 'right' | 'partner' | 'left';
@@ -256,7 +257,7 @@ export const DealOverlay: React.FC<{ run: DealRun; onCutDone: () => void; server
         return (
             <span ref={anchor} className="belot__deal" style={{ left: layout.x, top: layout.y }}>
                 <span className="belot__cut-label" role="status">
-                    {yours ? (cutAt === null ? 'Цепи — докосни тестето' : 'Цепиш') : `${run.cutterName} цепи`}
+                    {yours ? (cutAt === null ? t('deal.cutYou') : t('deal.cutting')) : t('deal.cuts', { name: run.cutterName })}
                 </span>
                 {Array.from({ length: DECK }, (_, i) => {
                     const lifted = cutAt !== null && i >= cutAt;
@@ -282,7 +283,7 @@ export const DealOverlay: React.FC<{ run: DealRun; onCutDone: () => void; server
                             type="button"
                             className={className}
                             style={style}
-                            aria-label={`Цепи тук, на карта ${i + 1} от ${DECK}`}
+                            aria-label={t('deal.cutHere', { n: i + 1, total: DECK })}
                             onClick={() => {
                                 const at = Math.min(DECK - 2, Math.max(2, i));
                                 setCutAt(at);

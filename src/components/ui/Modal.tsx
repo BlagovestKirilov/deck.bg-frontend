@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef } from 'react';
 import Icon from './Icon';
+import { t } from '../../i18n';
 
 interface ModalProps {
     title?: string;
@@ -163,7 +164,7 @@ const Modal: React.FC<ModalProps> = ({
                                 type="button"
                                 className="btn btn--icon"
                                 onClick={onClose}
-                                aria-label="Затвори"
+                                aria-label={t('common.close')}
                             >
                                 <Icon name="close" size={20} />
                             </button>
