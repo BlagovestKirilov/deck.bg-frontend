@@ -11,6 +11,7 @@ import Icon from './ui/Icon';
 import Brand from './ui/Brand';
 import FeltDrift from './lobby/FeltDrift';
 import CardIndex from './lobby/CardIndex';
+import { GAMES } from './lobby/gameCatalogue';
 
 type Mode = 'login' | 'register' | 'forgot';
 
@@ -265,31 +266,53 @@ const AuthPage: React.FC = () => {
     const sub = isForgot
         ? 'Ще ти изпратим линк за нова парола на имейла от регистрацията.'
         : isLogin
-          ? 'Сантасе и табла срещу реални опоненти.'
-          : 'Един профил за Сантасе и за Табла.';
+          ? 'С профила си в DECK.bg.'
+          : 'Един профил за всички игри.';
 
     return (
         <main className="screen screen--flow lobby lobby-auth">
             <FeltDrift />
 
-            <div className="deal">
+            <div className={`welcome welcome--${mode}`}>
+                <header className="welcome__bar">
+                    <Brand tone="felt" size="lg" />
+                </header>
+
+                {/* One column beside the card on a wide screen; on a phone it
+                    comes apart, so the card can sit between the words and the
+                    games. */}
+                <div className="welcome__room">
+                <section className="welcome__pitch" aria-labelledby="welcome-title">
+                    <h1 id="welcome-title" className="welcome__title">
+                        Белот, сантасе и табла онлайн
+                    </h1>
+                    <p className="welcome__lead">
+                        Играй срещу истински хора, с приятели или срещу компютъра.
+                        Всяка класирана победа вдига ранга ти.
+                    </p>
+                </section>
+
+                {/* The games themselves, lying on the cloth: what is played
+                    here, shown before anyone is asked for a name. */}
+                <ul className="welcome__games" aria-label="Игрите">
+                    {GAMES.map(({ key, title, tagline, Art }) => (
+                        <li key={key} className="welcome-game">
+                            <span className="welcome-game__art"><Art /></span>
+                            <span className="welcome-game__name">{title}</span>
+                            <span className="welcome-game__rule">{tagline}</span>
+                        </li>
+                    ))}
+                </ul>
+                </div>
+
+            <div className="deal welcome__deal">
                 {/* Keyed by mode: a new mode is a new card, and it turns up. */}
                 <section key={mode} className="play-card" aria-labelledby="auth-title">
                     <CardIndex {...CARD[mode]} corner="tl" />
                     <CardIndex {...CARD[mode]} corner="br" />
 
                     <header className="play-card__head">
-                        {isLogin ? (
-                            <>
-                                {/* The name of the place is what the sign-in card
-                                    shows; the heading is still there for anyone
-                                    navigating by headings. */}
-                                <Brand tone="card" size="lg" />
-                                <h1 id="auth-title" className="sr-only">{title}</h1>
-                            </>
-                        ) : (
-                            <h1 id="auth-title" className="play-card__title">{title}</h1>
-                        )}
+                        <h2 id="auth-title" className="play-card__title">{title}</h2>
                         <p className="play-card__sub">{sub}</p>
                     </header>
 
@@ -428,9 +451,11 @@ const AuthPage: React.FC = () => {
                 </section>
             </div>
 
-            <p className="lobby-auth__legal">
-                <Link to="/privacy">Поверителност</Link>
-            </p>
+                <footer className="welcome__foot lobby-auth__legal">
+                    <Link to="/privacy">Поверителност</Link>
+                    <Link to="/delete-account">Изтриване на профил</Link>
+                </footer>
+            </div>
         </main>
     );
 };

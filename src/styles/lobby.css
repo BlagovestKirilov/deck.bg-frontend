@@ -327,6 +327,196 @@
 .lobby-auth__legal a { color: var(--text-2); text-underline-offset: 3px; }
 .lobby-auth__legal a:hover { color: var(--text-1); }
 
+/* ---- the front of the room: what is played here, then the card ----
+
+   Before signing in, the page says what this place is: its name, the three
+   games lying on the cloth, and the card to sign in on. On a phone they
+   stack, the card above the games so signing in is never below the fold for
+   long; on a wide screen the card stands to the right of the rest. */
+
+.welcome {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "bar"
+        "pitch"
+        "deal"
+        "games"
+        "foot";
+    justify-items: center;
+    gap: var(--sp-5);
+    width: 100%;
+    max-width: 1120px;
+    margin: auto;
+}
+
+.welcome__bar { grid-area: bar; }
+
+/* The name of the place over a lone card (an emailed link's outcome, a new
+   password): where you are, before what happened. */
+.lobby-auth__bar {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    text-align: center;
+}
+@media (min-width: 960px) {
+    .lobby-auth__bar { text-align: left; }
+}
+.welcome__room { display: contents; }
+
+.welcome__pitch {
+    grid-area: pitch;
+    max-width: 36rem;
+    text-align: center;
+}
+.welcome__title {
+    font-family: var(--lobby-display);
+    font-size: clamp(2.1rem, 9.5vw, 5.25rem);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.01em;
+    color: var(--text-1);
+    text-wrap: balance;
+}
+.welcome__lead {
+    max-width: 42ch;
+    margin: var(--sp-3) auto 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    color: var(--text-2);
+    text-wrap: pretty;
+}
+
+.welcome__deal {
+    grid-area: deal;
+    margin: 0;
+}
+
+.welcome__games {
+    grid-area: games;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-3);
+    width: 100%;
+    max-width: 400px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.welcome-game {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    text-align: center;
+}
+/* The same patch of lit cloth the hub lays each game on. */
+.welcome-game__art {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    margin-bottom: var(--sp-2);
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 50% 60%, #1d5333, #0c2817);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+}
+.welcome-game__art svg { display: block; width: 100%; height: 100%; }
+.welcome-game__name {
+    font-family: var(--lobby-display);
+    font-size: clamp(1.45rem, 6vw, 1.9rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text-1);
+}
+.welcome-game__rule {
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+    color: var(--text-2);
+    text-wrap: balance;
+}
+
+.welcome__foot {
+    grid-area: foot;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sp-2) var(--sp-5);
+    margin: 0;
+}
+
+/* A phone: everything to sign in fits on one screen, no scrolling. The card
+   lets go of a real card's proportions (5:7 made it taller than its form)
+   and packs tighter; the line under the headline goes, since the games say
+   it; the games shrink to a strip. Registering asks for twice as much, so
+   there the strip and the headline step aside, and on a short phone the
+   form may still scroll. */
+@media (max-width: 959px) {
+    .lobby-auth:has(.welcome) {
+        padding-top: calc(var(--sp-4) + var(--sa-top));
+        padding-bottom: calc(var(--sp-4) + var(--sa-bottom));
+    }
+    .welcome { gap: var(--sp-3); }
+    .welcome__title { font-size: clamp(1.75rem, 8vw, 2.6rem); }
+    .welcome__lead { display: none; }
+
+    .welcome .play-card {
+        aspect-ratio: auto;
+        padding: var(--sp-8) var(--sp-5) var(--sp-6);
+    }
+    .welcome .play-card__head { gap: var(--sp-1); margin-bottom: var(--sp-4); }
+    .welcome .play-card__title { font-size: clamp(1.9rem, 8vw, 2.4rem); }
+    .welcome .play-card__form { gap: var(--sp-3); }
+    .welcome .play-card__foot { padding-top: var(--sp-3); }
+
+    .welcome__games { gap: var(--sp-2); }
+    .welcome-game__art { aspect-ratio: 2 / 1; margin-bottom: var(--sp-1); border-radius: 10px; }
+    .welcome-game__name { font-size: 1.3rem; }
+    .welcome-game__rule { display: none; }
+
+    .welcome--register .welcome__games,
+    .welcome--forgot .welcome__games,
+    .welcome--register .welcome__pitch { display: none; }
+}
+/* A short phone: the strip steps aside on the sign-in card too. */
+@media (max-width: 959px) and (max-height: 700px) {
+    .welcome__games { display: none; }
+}
+
+/* A wide screen: the room on the left, the card standing to its right. */
+@media (min-width: 960px) {
+    .welcome {
+        grid-template-columns: minmax(0, 1fr) 400px;
+        grid-template-areas:
+            "bar  bar"
+            "room deal"
+            "foot foot";
+        justify-items: start;
+        align-items: center;
+        column-gap: clamp(48px, 7vw, 112px);
+        row-gap: var(--sp-8);
+    }
+    .welcome__room {
+        grid-area: room;
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-10);
+    }
+    .welcome__pitch { text-align: left; }
+    .welcome__lead { margin: var(--sp-4) 0 0; font-size: var(--fs-lg); }
+    .welcome__games {
+        max-width: 580px;
+        gap: var(--sp-5);
+    }
+    .welcome-game { align-items: flex-start; text-align: left; }
+}
+
 /* =====================================================================
    The game hub
    ===================================================================== */
