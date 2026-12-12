@@ -32,14 +32,14 @@ import { missedTurnsLeft } from '../utils/missedTurns';
 const COLOR_LABEL: Record<CheckerColor, string> = { white: 'белите', black: 'черните' };
 
 /**
- * Turn budget, matching the server's TABLA_TURN_SECONDS (45 + 10 + 3 slack).
+ * Turn budget, matching the server's TABLA_TURN_SECONDS (30 + 10 + 3 slack).
  *
- * A табла turn is several taps — roll, play each die, confirm — so it gets 45s
+ * A табла turn is several taps — roll, play each die, confirm — so it gets 30s
  * where Santase gets 20. Running out does not lose the game: like Santase, the
  * first two timeouts only raise the "still there?" prompt, and the third ends
  * the game.
  */
-const TURN_SECONDS = 45;
+const TURN_SECONDS = 30;
 /** Seconds on the prompt before the game is given up. */
 const WARNING_SECONDS = 10;
 /** Where the game auto-roll is on for is kept, so a reload mid-game keeps it. */
