@@ -938,6 +938,25 @@
 .account-dialog__lead svg { flex: none; margin-top: 1px; color: var(--gold); }
 .account-dialog__lead--danger svg { color: var(--danger-bright); }
 
+/* ---- The daily email limit: the settings' rows - what was sent, and when
+   the next may go ---- */
+
+.mail-limit__sent { gap: var(--sp-1); color: var(--gold); }
+.mail-limit__when {
+    gap: var(--sp-2);
+    font-size: var(--fs-md);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-1);
+}
+.mail-limit__when svg { color: var(--gold); }
+.mail-limit__text {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--text-3);
+}
+
 .account-dialog__fields {
     display: flex;
     flex-direction: column;

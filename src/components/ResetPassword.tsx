@@ -138,7 +138,7 @@ const ResetPassword: React.FC = () => {
     if (!token || isValidatingLink) {
         return (
             <main className="screen screen--flow lobby lobby-auth">
-                <header className="lobby-auth__bar"><Brand tone="felt" size="lg" /></header>
+                <header className="lobby-auth__bar"><Brand tone="felt" size="lg" home="start" /></header>
                 <div className="deal deal--center">
                     <section className="play-card" aria-labelledby="reset-title" aria-busy="true">
                         <CardIndex {...CARD} corner="tl" />
@@ -155,7 +155,7 @@ const ResetPassword: React.FC = () => {
 
     return (
         <main className="screen screen--flow lobby lobby-auth">
-                <header className="lobby-auth__bar"><Brand tone="felt" size="lg" /></header>
+                <header className="lobby-auth__bar"><Brand tone="felt" size="lg" home="start" /></header>
             <div className="deal deal--center">
                 <section className="play-card" aria-labelledby="reset-title">
                     <CardIndex {...CARD} corner="tl" />

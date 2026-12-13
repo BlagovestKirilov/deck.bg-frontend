@@ -54,7 +54,7 @@ const StatusScreen: React.FC<StatusScreenProps> = ({
     onSecondary,
 }) => (
     <main className="screen screen--flow lobby lobby-auth">
-        <header className="lobby-auth__bar"><Brand tone="felt" size="lg" /></header>
+        <header className="lobby-auth__bar"><Brand tone="felt" size="lg" home="start" /></header>
         <div className="deal deal--center">
             <section className="play-card status-card" aria-labelledby="status-title">
                 <CardIndex rank="K" suit="♣" red={false} corner="tl" />

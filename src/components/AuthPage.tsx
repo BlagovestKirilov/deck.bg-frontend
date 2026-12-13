@@ -5,6 +5,8 @@ import { rememberedUsername, useAuthContext } from '../context/AuthContext';
 import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import { authService } from '../api/authService';
 import { troubleOf } from '../api/serverTrouble';
+import { emailLimitOf } from '../api/emailLimit';
+import EmailLimitDialog from './EmailLimitDialog';
 import Button from './ui/Button';
 import Field from './ui/Field';
 import Note from './ui/Note';
@@ -61,6 +63,7 @@ const AuthPage: React.FC = () => {
     });
     const [forgotEmail, setForgotEmail] = useState('');
     const [errors, setErrors] = useState<Errors>({});
+    const [mailLimit, setMailLimit] = useState<Date | null>(null);
     const [formMessage, setFormMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
     const [isForgotLoading, setIsForgotLoading] = useState(false);
     // The name just registered: the card's button now leads to signing in
@@ -286,6 +289,11 @@ const AuthPage: React.FC = () => {
             });
             setForgotEmail('');
         } catch (err: any) {
+            const limit = emailLimitOf(err);
+            if (limit) {
+                setMailLimit(limit);
+                return;
+            }
             const trouble = troubleOf(err);
             if (trouble) {
                 setFormMessage({ tone: 'info', text: trouble });
@@ -322,7 +330,7 @@ const AuthPage: React.FC = () => {
 
             <div className={`welcome welcome--${mode}`}>
                 <header className="welcome__bar">
-                    <Brand tone="felt" size="lg" />
+                    <Brand tone="felt" size="lg" home="start" onHome={() => setMode('login')} />
                     <LanguageSwitch className="welcome__lang" />
                 </header>
 
@@ -536,6 +544,7 @@ const AuthPage: React.FC = () => {
                 </footer>
             </div>
 
+            {mailLimit && <EmailLimitDialog availableAt={mailLimit} onClose={() => setMailLimit(null)} />}
         </main>
     );
 };
