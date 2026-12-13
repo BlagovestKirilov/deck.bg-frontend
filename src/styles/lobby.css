@@ -231,12 +231,15 @@
    felt's gradient and halo blurred into the cream. */
 .play-card .btn--gold {
     background: var(--gold);
-    border-color: var(--gold-deep);
+    /* The very line the white button beside it has, so the pair match. */
+    border-color: var(--ink-line);
     color: var(--ink);
     box-shadow: none;
-    font-weight: 700;
 }
-.play-card .btn--gold:hover:not(:disabled) { background: color-mix(in srgb, var(--gold) 80%, var(--gold-deep)); }
+.play-card .btn--gold:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--gold) 80%, var(--gold-deep));
+    border-color: var(--ink-line);
+}
 
 .play-card__switch {
     display: flex;
