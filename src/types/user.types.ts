@@ -15,6 +15,19 @@ export interface GameStats {
     placementGamesRemaining: number;
 }
 
+/** `GET /user/stats`: the statistics page, a record per game. */
+export interface StatsResponse {
+    stats: Partial<Record<GameKey, GameStats>>;
+}
+
+/** `GET /user/settings`: the settings page, the account itself. */
+export interface SettingsResponse {
+    username: string;
+    email: string;
+    isEmailConfirmed: boolean;
+    language: 'bg' | 'en';
+}
+
 export interface ProfileResponse {
     /** Legacy SANTASE-only fields. Still sent; `stats` supersedes them. */
     santaseWins: number;

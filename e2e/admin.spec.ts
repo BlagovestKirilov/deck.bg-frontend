@@ -156,7 +156,8 @@ test.describe('the admin page', () => {
     test('the hub offers it to an admin, and to nobody else', async ({ page }) => {
         await signedIn(page, 'ADMIN');
         await page.goto('/');
-        await page.getByRole('button', { name: 'Админ' }).click();
+        await page.getByRole('button', { name: /Отвори профила/ }).click();
+        await page.getByRole('menuitem', { name: 'Админ' }).click();
         await expect(page).toHaveURL(/\/admin\/games$/);
         await expect(page.getByRole('heading', { name: 'Сантасе' })).toBeVisible();
     });
@@ -196,7 +197,9 @@ test.describe('the admin page', () => {
         await signedIn(page, 'USER');
         await page.goto('/');
         await expect(page.getByRole('heading', { name: 'Избери игра' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Админ' })).toHaveCount(0);
+        await page.getByRole('button', { name: /Отвори профила/ }).click();
+        await expect(page.getByRole('menuitem', { name: 'Приятели' })).toBeVisible();
+        await expect(page.getByRole('menuitem', { name: 'Админ' })).toHaveCount(0);
     });
 
     test('and is refused if they open it anyway', async ({ page }) => {

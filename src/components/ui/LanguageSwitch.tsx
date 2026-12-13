@@ -6,9 +6,11 @@ import { chooseLanguage } from '../../api/language';
 interface LanguageSwitchProps {
     /**
      * `short`: БГ | EN, for a top bar, where the pills speak for themselves.
-     * `full`: Български | English under a „Език“ legend, for the profile.
+     * `full`: Български | English under a „Език“ legend.
+     * `row`: Български | English, the legend kept for screen readers only —
+     * for a settings row, whose own label already says „Език“.
      */
-    variant?: 'short' | 'full';
+    variant?: 'short' | 'full' | 'row';
     className?: string;
 }
 
@@ -23,7 +25,7 @@ const LanguageSwitch: React.FC<LanguageSwitchProps> = ({ variant = 'short', clas
     return (
         <Choice<Language>
             legend={t('language.legend')}
-            legendHidden={short}
+            legendHidden={variant !== 'full'}
             className={['lang-switch', short ? 'lang-switch--short' : '', className ?? ''].filter(Boolean).join(' ')}
             value={language}
             onChange={chooseLanguage}

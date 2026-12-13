@@ -52,7 +52,8 @@ const Mark: React.FC<Required<Pick<BrandProps, 'tone' | 'size'>>> = ({ tone, siz
 
 const wordStyle: React.CSSProperties = {
     fontFamily: 'var(--font-display)',
-    fontSize: 'clamp(1.05rem, 4.2vw, 1.3rem)',
+    // A bar may set its own size (the hub's does), by --brand-size.
+    fontSize: 'var(--brand-size, clamp(1.05rem, 4.2vw, 1.3rem))',
     fontWeight: 700,
     lineHeight: 1.05,
     letterSpacing: '-0.01em',

@@ -16,6 +16,7 @@ import Icon from './ui/Icon';
 import Modal from './ui/Modal';
 import Toast from './ui/Toast';
 import ProfilePage from './ProfilePage';
+import AccountMenu, { AccountView } from './lobby/AccountMenu';
 import { GAMES } from './lobby/gameCatalogue';
 import { useFriendsContext } from '../context/FriendsContext';
 import FriendsPanel from './friends/FriendsPanel';
@@ -32,7 +33,7 @@ const GameHub: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useLanguage();
     const { user, logout } = useAuthContext();
-    const [showProfile, setShowProfile] = useState(false);
+    const [accountView, setAccountView] = useState<AccountView | null>(null);
     // The way to the admin page. Only shown, never trusted: the page asks the
     // server, which reads the role from the database.
     const [isAdmin, setIsAdmin] = useState(false);
@@ -123,56 +124,38 @@ const GameHub: React.FC = () => {
                 <nav className="hub-nav" aria-label={t('hub.navLabel')}>
                     <Brand home />
                     <div className="hub-nav__actions">
-                        {isAdmin && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                icon="userCog"
-                                className="btn--icon-on-phone"
-                                onClick={() => navigate('/admin')}
-                                aria-label={t('hub.admin')}
-                            >
-                                {t('hub.admin')}
-                            </Button>
-                        )}
-                        {/* Friends, with how many requests wait for an answer. */}
-                        <span className="hub-nav__friends">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                icon="users"
-                                className="btn--icon-on-phone"
-                                onClick={() => setShowFriends(true)}
-                                aria-label={waiting ? t('hub.friendsWaiting', { count: waiting }) : t('hub.friends')}
-                            >
-                                {t('hub.friends')}
-                            </Button>
-                            {waiting > 0 && <span className="hub-nav__count tabular" aria-hidden="true">{waiting}</span>}
-                        </span>
-                        {/* The same component as Изход, so the two cannot drift
-                            apart: one border, one height, one hover. */}
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            icon="user"
-                            onClick={() => setShowProfile(true)}
-                            aria-label={t('hub.openProfile', { username })}
-                        >
-                            <span className="truncate" style={{ maxWidth: '12ch', fontWeight: 700 }}>
-                                {username}
-                            </span>
-                        </Button>
+                        {/* Everything besides the games, under the name: friends
+                            (with how many wait for an answer), the player's own
+                            two pages, for an admin the admin page, and signing out. */}
+                        <AccountMenu
+                            username={username}
+                            items={[
+                                {
+                                    key: 'friends',
+                                    icon: 'users',
+                                    label: t('hub.friends'),
+                                    count: waiting,
+                                    ariaLabel: waiting ? t('hub.friendsWaiting', { count: waiting }) : undefined,
+                                    onSelect: () => setShowFriends(true),
+                                },
+                                { key: 'stats', icon: 'barChart', label: t('hub.menuStats'), onSelect: () => setAccountView('stats') },
+                                { key: 'settings', icon: 'sliders', label: t('hub.menuSettings'), onSelect: () => setAccountView('settings') },
+                                ...(isAdmin
+                                    ? [{ key: 'admin', icon: 'userCog' as const, label: t('hub.admin'), apart: true, onSelect: () => navigate('/admin') }]
+                                    : []),
+                                // Last and set apart, so it is never pressed for one of the others.
+                                {
+                                    key: 'logout',
+                                    icon: 'logout',
+                                    label: t('hub.logout'),
+                                    ariaLabel: t('hub.logoutLabel'),
+                                    apart: true,
+                                    quiet: true,
+                                    onSelect: () => setConfirmLogout(true),
+                                },
+                            ]}
+                        />
 
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            icon="logout"
-                            className="btn--icon-on-phone"
-                            onClick={() => setConfirmLogout(true)}
-                            aria-label={t('hub.logoutLabel')}
-                        >
-                            {t('hub.logout')}
-                        </Button>
                     </div>
                 </nav>
 
@@ -228,7 +211,14 @@ const GameHub: React.FC = () => {
                 </p>
             </div>
 
-            {showProfile && <ProfilePage username={username} onClose={() => setShowProfile(false)} />}
+            {accountView && (
+                <ProfilePage
+                    key={accountView}
+                    view={accountView}
+                    username={username}
+                    onClose={() => setAccountView(null)}
+                />
+            )}
 
             {showFriends && (
                 <FriendsPanel

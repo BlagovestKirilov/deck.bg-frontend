@@ -71,7 +71,11 @@
         "rules": "Game rules",
         "logoutTitle": "Sign out of your profile",
         "stay": "Stay",
-        "logoutText": "Next time you will need your name and password to sign in."
+        "logoutText": "Next time you will need your name and password to sign in.",
+        "menuLabel": "Your profile",
+        "menuStats": "Statistics",
+        "menuSettings": "Settings",
+        "openProfileWaiting": "Open {username}'s profile, {count} waiting for an answer"
     },
     "stats": {
         "label": "Record: {game}",
@@ -170,7 +174,20 @@
         "deleteFailed": "The account could not be deleted. Try again.",
         "deleteSentTitle": "Email sent",
         "deleteSentText": "We sent you an email to confirm deleting the account. Check your inbox and follow the steps there.",
-        "language": "Language"
+        "language": "Language",
+        "statsTitle": "Statistics",
+        "settingsTitle": "Settings",
+        "account": "Account",
+        "username": "Username",
+        "email": "Email",
+        "password": "Password",
+        "passwordText": "Changing it signs you out on your other devices.",
+        "deleteShort": "Removes your profile, record and rank for good.",
+        "emailConfirmedShort": "Confirmed",
+        "emailSentShort": "Sent, check your inbox",
+        "confirmEmail": "Confirm",
+        "change": "Change",
+        "delete": "Delete"
     },
     "friends": {
         "tagSent": "waiting for an answer",
@@ -658,8 +675,8 @@
     "deletion": {
         "steps": {
             "1": "Sign in to DECK.bg — in the browser or in the mobile app.",
-            "2": "Tap your username at the top right to open your profile.",
-            "3": "At the bottom, tap “Delete account”, enter your password and confirm.",
+            "2": "Tap your username at the top right and choose “Settings”.",
+            "3": "At the bottom, next to “Delete account”, tap “Delete”, enter your password and confirm.",
             "4": "You will get an email. Open the link in it.",
             "5": "On the page that opens, tap “Delete account”."
         },

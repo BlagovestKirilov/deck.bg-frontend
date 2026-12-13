@@ -1,10 +1,20 @@
 import apiClient from './apiClient';
-import {ProfileResponse} from '../types/user.types';
+import {ProfileResponse, SettingsResponse, StatsResponse} from '../types/user.types';
 import {t} from '../i18n';
 
 export const userService = {
     getProfile: async (signal?: AbortSignal): Promise<ProfileResponse> => {
         const {data} = await apiClient.get<ProfileResponse>('/user/profile', {signal});
+        return data;
+    },
+    /** The statistics page: the record at every game. */
+    getStats: async (signal?: AbortSignal): Promise<StatsResponse> => {
+        const {data} = await apiClient.get<StatsResponse>('/user/stats', {signal});
+        return data;
+    },
+    /** The settings page: name, address, whether it is confirmed, language. */
+    getSettings: async (signal?: AbortSignal): Promise<SettingsResponse> => {
+        const {data} = await apiClient.get<SettingsResponse>('/user/settings', {signal});
         return data;
     },
     resendEmail: async (): Promise<{ success: boolean; message: string }> => {
