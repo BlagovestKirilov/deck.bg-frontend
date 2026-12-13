@@ -73,7 +73,43 @@ function lookup(language: Language, key: string): unknown {
 
 function fill(text: string, vars?: Vars): string {
     if (!vars) return text;
-    return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
+    return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? inLatin(String(vars[name])) : whole));
+}
+
+/**
+ * Bulgarian letters as English readers spell them - the official
+ * streamlined system, with "Бай" as it is usually written.
+ */
+const LATIN: Record<string, string> = {
+    а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y',
+    к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u',
+    ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sht', ъ: 'a', ь: 'y', ю: 'yu', я: 'ya',
+};
+const WORDS: Record<string, string> = { Бай: 'Bai', Гост: 'Guest' };
+const CYRILLIC = /[\u0400-\u04FF]/;
+
+/**
+ * In English, a name written in Cyrillic, in Latin letters: the computer
+ * players (Бай Спас) and guests (Гост4821). A person's name is Latin already
+ * and passes through, and in Bulgarian everything does. Only for showing a
+ * name - the name itself, which the server knows the player by, stays as it is.
+ */
+function inLatin(text: string): string {
+    if (current !== 'en' || !CYRILLIC.test(text)) return text;
+    return text
+        .replace(/[\u0400-\u04FF]+/g, (word) => WORDS[word]
+            ?? [...word].map((letter) => {
+                const lower = letter.toLowerCase();
+                const latin = LATIN[lower] ?? letter;
+                return letter === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
+            }).join(''));
+}
+
+/** A player's name as this language shows it. See {@link inLatin}. */
+export function playerName(name: string): string;
+export function playerName(name: string | null | undefined): string | null | undefined;
+export function playerName(name: string | null | undefined): string | null | undefined {
+    return name == null ? name : inLatin(name);
 }
 
 /** A text in the language now chosen. Works outside React too (the API layer's messages). */

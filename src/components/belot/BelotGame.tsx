@@ -21,6 +21,7 @@ import {
 } from '../../types/belot.types';
 import Button from '../ui/Button';
 import GamePrelude from '../lobby/GamePrelude';
+import { askForComputerGame } from '../../api/guestRoom';
 import { BelotArt } from '../lobby/GameArt';
 import Icon from '../ui/Icon';
 import { ReactionButton, ReactionLayer, ReactionPlace } from '../ui/Reactions';
@@ -43,7 +44,7 @@ import '../../styles/belot.css';
 
 import { buzzTimeUp } from '../../utils/vibrate';
 import { belotHurry, playedForYou } from '../../utils/missedTurns';
-import { t, tc } from '../../i18n';
+import { playerName, t, tc } from '../../i18n';
 
 /** Play runs counter-clockwise, so the seat after yours sits to your right. */
 const ORDER: BelotSeatName[] = ['NORTH', 'WEST', 'SOUTH', 'EAST'];
@@ -548,6 +549,13 @@ const BelotGame: React.FC = () => {
     // it is full — the four places filling one by one were a waiting room.
     if (!state || state.status === 'WAITING') {
         const seated = state?.seats.length ?? 0;
+        // Computers fill the free seats only once every person at the table
+        // has said yes, so nobody is put at a game that does not count
+        // without choosing it.
+        const people = state?.seats.filter((seat) => !seat.bot) ?? [];
+        const agreed = people.filter((seat) => seat.wantsComputers);
+        const iAgreed = agreed.some((seat) => seat.username === username);
+        const othersAgreed = agreed.filter((seat) => seat.username !== username);
         return (
             <main className="screen screen--flow">
                 <GamePrelude
@@ -563,17 +571,23 @@ const BelotGame: React.FC = () => {
                         note: t('game.practiceNote'),
                         // Through the search, so the socket is up before the
                         // table is announced on it.
-                        onPick: () => startSearch(() => belotService.searchBot(false)),
+                        onPick: () => startSearch(() => askForComputerGame(() => belotService.searchBot(false))),
                     }}
                     fallback={{
                         afterSeconds: BOT_OFFER_SECONDS,
-                        title: t('belot.notFilling'),
-                        text: t('belot.fillText'),
+                        title: othersAgreed.length > 0 ? t('belot.fillAskedTitle') : t('belot.notFilling'),
+                        text: othersAgreed.length > 0
+                            ? t('belot.fillAsked', { names: othersAgreed.map((seat) => seat.username).join(', ') })
+                            : people.length > 1 ? t('belot.fillTextShared') : t('belot.fillText'),
                         label: t('belot.fill'),
                         onPick: () => { void belotService.searchBot(true).catch(() => undefined); },
+                        askNow: othersAgreed.length > 0,
+                        agreed: iAgreed,
                     }}
                     startLabel={t('belot.findTable')}
-                    searchingText={seated > 0 ? t('belot.searchingSeated', { n: seated }) : t('belot.searching')}
+                    searchingText={iAgreed
+                        ? t('belot.searchingAgreed', { n: agreed.length, total: people.length })
+                        : seated > 0 ? t('belot.searchingSeated', { n: seated }) : t('belot.searching')}
                 />
             </main>
         );
@@ -799,7 +813,7 @@ const BelotGame: React.FC = () => {
                         ].filter(Boolean).join(' ')}
                         data-reaction-anchor={you.username}
                         >
-                            <span className="belot__you-name">{you.username}</span>
+                            <span className="belot__you-name">{playerName(you.username)}</span>
                             {toAct === you.seat && (
                                 <TurnBar startedAt={state.turn?.startedAt} deadline={state.turn?.deadline}
                                          urgentSeconds={URGENT_SECONDS} className="belot__turnbar" />
@@ -949,7 +963,7 @@ const Opponent: React.FC<{
                         <Icon name="bot" size={16} />
                     </span>
                 )}
-                <span className="belot__name">{seat?.username ?? t('belot.free')}</span>
+                <span className="belot__name">{playerName(seat?.username) ?? t('belot.free')}</span>
                 {seat && !state.play && state.dealerSeat === seat.seat && <Dealer />}
                 {seat && toAct === seat.seat && (
                     <TurnBar startedAt={state.turn?.startedAt} deadline={state.turn?.deadline}

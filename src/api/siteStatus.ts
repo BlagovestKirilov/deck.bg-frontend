@@ -20,14 +20,26 @@ export async function fetchMaintenance(): Promise<boolean> {
  * only chooses which screen to show.
  */
 export function isAdminSession(): boolean {
-    const token = localStorage.getItem('token');
-    if (!token) return false;
+    return sessionRole() === 'ROLE_ADMIN';
+}
+
+/**
+ * Whether the stored session is a guest's - a visitor playing the computer
+ * without an account. Read from the token, like the admin check.
+ */
+export function isGuestSession(): boolean {
+    return sessionRole() === 'ROLE_GUEST';
+}
+
+function sessionRole(): string | null {
     try {
+        const token = localStorage.getItem('token');
+        if (!token) return null;
         const [, payload] = token.split('.');
         const { role } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-        return role === 'ROLE_ADMIN';
+        return typeof role === 'string' ? role : null;
     } catch {
-        return false;
+        return null;
     }
 }
 

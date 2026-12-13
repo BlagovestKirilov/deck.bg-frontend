@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import Icon, { IconName } from '../ui/Icon';
-import { useLanguage } from '../../i18n';
+import { playerName, useLanguage } from '../../i18n';
 
 export type AccountView = 'stats' | 'settings';
 
@@ -99,7 +99,7 @@ const AccountMenu: React.FC<AccountMenuProps> = ({ username, items }) => {
                 }}
             >
                 <span className="account-menu__face">
-                    <span className="btn__label truncate account-menu__name">{username}</span>
+                    <span className="btn__label truncate account-menu__name">{playerName(username)}</span>
                     {waiting > 0 && <span className="account-menu__count tabular" aria-hidden="true">{waiting}</span>}
                     <Icon name="chevronDown" className="account-menu__caret" />
                 </span>

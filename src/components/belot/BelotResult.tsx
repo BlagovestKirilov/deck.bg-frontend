@@ -2,7 +2,9 @@ import React from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { BelotState, BelotTeam } from '../../types/belot.types';
-import { t, tc } from '../../i18n';
+import { playerName, t, tc } from '../../i18n';
+import { useAuthContext } from '../../context/AuthContext';
+import GuestInvite from '../lobby/GuestInvite';
 
 interface Props {
     state: BelotState;
@@ -22,6 +24,7 @@ interface Props {
  * red an error would wear — the only difference is which number is larger.
  */
 const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
+    const { isGuest } = useAuthContext();
     const you = state.seats.find((seat) => seat.seat === state.yourSeat)?.username ?? null;
     // A table someone never came to is won by everyone who did come — your
     // partner staying away is not held against you.
@@ -97,6 +100,7 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
                     <Names names={themNames} />
                 </span>
             </p>}
+            {isGuest && <GuestInvite variant="result" />}
         </Modal>
     );
 };
@@ -104,7 +108,7 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
 /** A side's two players under its score, one name a line. */
 const Names: React.FC<{ names: string[] }> = ({ names }) => (
     <span className="game-result__who">
-        {names.map((name) => <span key={name} className="truncate">{name}</span>)}
+        {names.map((name) => <span key={name} className="truncate">{playerName(name)}</span>)}
     </span>
 );
 

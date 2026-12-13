@@ -26,6 +26,8 @@ import ClockChip from './ui/ClockChip';
 import StatusScreen from './ui/StatusScreen';
 import CardCentre from './ui/CardCentre';
 import GamePrelude from './lobby/GamePrelude';
+import GuestInvite from './lobby/GuestInvite';
+import { askForComputerGame } from '../api/guestRoom';
 import { SantaseDealOverlay, useSantaseDeal } from './santase/SantaseDeal';
 import { useDrawFlights } from './santase/useDrawFlights';
 import { SantaseArt } from './lobby/GameArt';
@@ -34,7 +36,7 @@ import { isSoundOn, playCardSound, playDealSound, playSound, playTrickTakenSound
 import { buzzTimeUp } from '../utils/vibrate';
 import { missedTurnsLeft } from '../utils/missedTurns';
 
-import { t, tc } from '../i18n';
+import { playerName, t, tc } from '../i18n';
 import { cardName } from '../utils/cardWords';
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -292,7 +294,7 @@ const TrickResultPopup: React.FC<{
                         { name: trickResult.p2Name, points: trickResult.p2Score },
                     ].map((row) => (
                         <div key={row.name} className={`sheet__row ${row.name === me ? 'sheet__row--me' : ''}`}>
-                            <span className="truncate">{row.name}</span>
+                            <span className="truncate">{playerName(row.name)}</span>
                             <span className="tabular sheet__row-points">{t('santase.pts', { n: row.points })}</span>
                         </div>
                     ))}
@@ -340,7 +342,7 @@ const BOT_OFFER_SECONDS = 15;
 
 const SantaseGame: React.FC = () => {
     const navigate = useNavigate();
-    const {user, logout} = useAuthContext();
+    const {user, logout, isGuest} = useAuthContext();
     const [gameState, setGameState] = useState<GameState | null>(null);
     const [isSearching, setIsSearching] = useState(false);
     // Opening the screen: asking whether a game is already under way.
@@ -418,6 +420,8 @@ const SantaseGame: React.FC = () => {
     // moved the player up a rank. The rank it compares against was recorded
     // by the lobby, from the profile it fetched to draw the cards.
     const refreshProfileAndCheckRank = async () => {
+        // A guest has no rank to move.
+        if (isGuest) return;
         try {
             const profile = await userService.getProfile();
             const current = rankIn(profile, 'SANTASE');
@@ -1710,7 +1714,7 @@ const SantaseGame: React.FC = () => {
                             note: t('game.practiceNote'),
                             // Through the search, so the socket is up before the
                             // game is announced on it, as a found opponent is.
-                            onPick: () => startSearch(() => gameService.searchBot(false)),
+                            onPick: () => startSearch(() => askForComputerGame(() => gameService.searchBot(false))),
                         }}
                         fallback={{
                             afterSeconds: BOT_OFFER_SECONDS,
@@ -1770,7 +1774,7 @@ const SantaseGame: React.FC = () => {
                                     </span>
                                 )}
                                 <span className="truncate">
-                                    {isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername}
+                                    {playerName(isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername)}
                                 </span>
                             </span>
                             <span className="tabular" style={scoreValueStyle('opponent')}>
@@ -1780,7 +1784,7 @@ const SantaseGame: React.FC = () => {
                             </span>
                         </div>
                         <div style={styles.scoreRow}>
-                            <span className="truncate" style={{color: 'var(--text-1)', fontWeight: 700}}>{username}</span>
+                            <span className="truncate" style={{color: 'var(--text-1)', fontWeight: 700}}>{playerName(username)}</span>
                             <span className="tabular" style={scoreValueStyle('me')}>
                                 {isFirstPlayerMe
                                     ? (heldScore?.first ?? gameState.firstPlayerResult)
@@ -2213,16 +2217,17 @@ const SantaseGame: React.FC = () => {
 
                                     <div className="result__score">
                                         <div className="result__score-side">
-                                            <div className="truncate result__score-name">{username}</div>
+                                            <div className="truncate result__score-name">{playerName(username)}</div>
                                             <div className={`tabular result__score-num ${iWon ? 'result__score-num--won' : ''}`}>{myScore}</div>
                                         </div>
                                         <span className="result__score-colon">:</span>
                                         <div className="result__score-side">
-                                            <div className="truncate result__score-name">{opponentName}</div>
+                                            <div className="truncate result__score-name">{playerName(opponentName)}</div>
                                             <div className={`tabular result__score-num ${iWon ? '' : 'result__score-num--won'}`}>{theirScore}</div>
                                         </div>
                                     </div>
                                     </>)}
+                                    {isGuest && <GuestInvite variant="result" />}
                                 </div>
                             </Modal>
                         );

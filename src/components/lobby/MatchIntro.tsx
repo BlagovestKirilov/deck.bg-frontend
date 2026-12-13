@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import '../../styles/match-intro.css';
+import { playerName } from '../../i18n';
 
 export type IntroPlace = 'top' | 'bottom' | 'left' | 'right';
 
@@ -102,8 +103,8 @@ export default function MatchIntro({ players, line, waitingLine, waitingNote, st
 
     const four = players.length > 2;
     const said = four
-        ? `${line}. ${players.map((p) => p.note ? `${p.name}, ${p.note}` : p.name).join('; ')}.`
-        : `${players.find((p) => !p.you)?.name ?? ''} ${line} ${players.find((p) => p.you)?.name ?? ''}.`;
+        ? `${line}. ${players.map((p) => p.note ? `${playerName(p.name)}, ${p.note}` : playerName(p.name)).join('; ')}.`
+        : `${playerName(players.find((p) => !p.you)?.name) ?? ''} ${line} ${playerName(players.find((p) => p.you)?.name) ?? ''}.`;
     const waiting = shown && starting && !gaveUp;
     // While waiting, the seam burns down to the word: the time the others
     // have left to come.
@@ -121,7 +122,7 @@ export default function MatchIntro({ players, line, waitingLine, waitingNote, st
             <span className="sr-only">{waiting ? `${waitingLine} ${waitingNote}` : said}</span>
             {players.map((p) => (
                 <div key={p.place} className={`match-intro__player match-intro__player--${p.place}${p.you ? ' is-you' : ''}`} aria-hidden="true">
-                    <span className="match-intro__name">{p.name}</span>
+                    <span className="match-intro__name">{playerName(p.name)}</span>
                     {p.note && <span className="match-intro__note">{p.note}</span>}
                 </div>
             ))}

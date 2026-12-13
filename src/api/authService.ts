@@ -12,6 +12,12 @@ export const authService = {
         return data;
     },
 
+    /** Play as a guest: the computer only, under a name the server makes up. */
+    guest: async (language: 'bg' | 'en'): Promise<AuthResponse> => {
+        const { data } = await apiClient.post<AuthResponse>('/auth/guest', { language });
+        return data;
+    },
+
     /**
      * Explicitly call refresh (used by the interceptor)
      */

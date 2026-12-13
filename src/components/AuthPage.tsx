@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { rememberedUsername } from '../context/AuthContext';
+import { rememberedUsername, useAuthContext } from '../context/AuthContext';
 import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import { authService } from '../api/authService';
 import { troubleOf } from '../api/serverTrouble';
@@ -40,7 +40,19 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const AuthPage: React.FC = () => {
     const { t, language } = useLanguage();
-    const [mode, setMode] = useState<Mode>('login');
+    const navigate = useNavigate();
+    // A guest who chose to register lands here on the registration card.
+    // The guest's session ends a moment before the address changes, so the
+    // card turns to registering when the address says so, not only at mount.
+    const [searchParams] = useSearchParams();
+    const [mode, setMode] = useState<Mode>(() => (searchParams.has('register') ? 'register' : 'login'));
+    const wantsRegister = searchParams.has('register');
+    useEffect(() => {
+        if (wantsRegister) setMode('register');
+    }, [wantsRegister]);
+    const { login } = useAuthContext();
+    const [isGuestLoading, setIsGuestLoading] = useState(false);
+    const [guestError, setGuestError] = useState<string | null>(null);
     // Signing in starts with the last name used on this device already filled,
     // so it pairs with the password the browser offers. Registration starts
     // blank — that is a new account, not the old one.
@@ -286,6 +298,21 @@ const AuthPage: React.FC = () => {
         }
     };
 
+    // Straight to the games, against the computer: no name, no password.
+    const playAsGuest = async () => {
+        setIsGuestLoading(true);
+        setGuestError(null);
+        try {
+            const response = await authService.guest(language);
+            if (!response.token || !response.username) throw new Error('No guest session');
+            login({ username: response.username }, response.token, response.refreshToken);
+            navigate('/', { replace: true });
+        } catch {
+            setGuestError(t('guest.failed'));
+            setIsGuestLoading(false);
+        }
+    };
+
     const title = t(`auth.cardTitle.${mode}`);
     const sub = t(`auth.cardSub.${mode}`);
 
@@ -481,6 +508,25 @@ const AuthPage: React.FC = () => {
                         )}
                     </footer>
                 </section>
+
+                {/* The other way in, under the card and off it: on the cloth,
+                    quieter than signing in, for someone who wants to see a
+                    game before giving a name. */}
+                <div className="welcome__guest">
+                    <Button
+                        variant="ghost"
+                        size="lg"
+                        block
+                        icon="bot"
+                        className="welcome__guest-btn"
+                        loading={isGuestLoading}
+                        onClick={() => void playAsGuest()}
+                    >
+                        {t('guest.play')}
+                    </Button>
+                    <p className="welcome__guest-note">{t('guest.playNote')}</p>
+                    {guestError && <Note tone="error">{guestError}</Note>}
+                </div>
             </div>
 
                 <footer className="welcome__foot lobby-auth__legal">
