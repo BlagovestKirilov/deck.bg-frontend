@@ -50,6 +50,10 @@ interface GamePreludeProps {
         /** The button that takes it. */
         label: string;
         onPick: () => void;
+        /** Asked at once, without waiting the seconds out - someone at the table already said yes. */
+        askNow?: boolean;
+        /** This player has said yes already: not asked again. */
+        agreed?: boolean;
     };
 }
 
@@ -101,7 +105,12 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
     useEffect(() => {
         if (!isSearching) setDeclined(false);
     }, [isSearching]);
-    const asking = waitedLong && !declined && !!fallback;
+    // Somebody else's yes is a new question, even to one who turned the last down.
+    const askNow = !!fallback?.askNow;
+    useEffect(() => {
+        if (askNow) setDeclined(false);
+    }, [askNow]);
+    const asking = !!fallback && !declined && !fallback.agreed && (waitedLong || askNow);
     // No new game while the site is closed or down: the maintenance screen,
     // as on every other screen. A game being played never comes here.
     // An admin goes to the update tab instead, where the site is opened.

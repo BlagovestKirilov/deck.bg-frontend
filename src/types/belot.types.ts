@@ -42,6 +42,12 @@ export interface BelotSeatView {
     missedTurns: number;
     /** The computer plays this seat: marked at the table. */
     bot?: boolean;
+    /**
+     * Waiting for a fourth, this player has said yes to computers in the free
+     * seats; the table is filled once every person at it has. Absent from a
+     * server from before the yes was asked of everyone.
+     */
+    wantsComputers?: boolean;
 }
 
 /** How a game ended early: given up, or left to run out. */

@@ -548,6 +548,13 @@ const BelotGame: React.FC = () => {
     // it is full — the four places filling one by one were a waiting room.
     if (!state || state.status === 'WAITING') {
         const seated = state?.seats.length ?? 0;
+        // Computers fill the free seats only once every person at the table
+        // has said yes, so nobody is put at a game that does not count
+        // without choosing it.
+        const people = state?.seats.filter((seat) => !seat.bot) ?? [];
+        const agreed = people.filter((seat) => seat.wantsComputers);
+        const iAgreed = agreed.some((seat) => seat.username === username);
+        const othersAgreed = agreed.filter((seat) => seat.username !== username);
         return (
             <main className="screen screen--flow">
                 <GamePrelude
@@ -567,13 +574,19 @@ const BelotGame: React.FC = () => {
                     }}
                     fallback={{
                         afterSeconds: BOT_OFFER_SECONDS,
-                        title: t('belot.notFilling'),
-                        text: t('belot.fillText'),
+                        title: othersAgreed.length > 0 ? t('belot.fillAskedTitle') : t('belot.notFilling'),
+                        text: othersAgreed.length > 0
+                            ? t('belot.fillAsked', { names: othersAgreed.map((seat) => seat.username).join(', ') })
+                            : people.length > 1 ? t('belot.fillTextShared') : t('belot.fillText'),
                         label: t('belot.fill'),
                         onPick: () => { void belotService.searchBot(true).catch(() => undefined); },
+                        askNow: othersAgreed.length > 0,
+                        agreed: iAgreed,
                     }}
                     startLabel={t('belot.findTable')}
-                    searchingText={seated > 0 ? t('belot.searchingSeated', { n: seated }) : t('belot.searching')}
+                    searchingText={iAgreed
+                        ? t('belot.searchingAgreed', { n: agreed.length, total: people.length })
+                        : seated > 0 ? t('belot.searchingSeated', { n: seated }) : t('belot.searching')}
                 />
             </main>
         );
