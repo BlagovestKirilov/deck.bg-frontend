@@ -1,12 +1,17 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
+import { isGuestSession } from '../api/siteStatus';
 
 interface User {
     username: string;
+    /** A visitor playing the computer without an account. */
+    guest?: boolean;
 }
 
 interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
+    /** Signed in as a guest: the computer only, nothing of an account. */
+    isGuest: boolean;
     login: (userData: User, token: string, refreshToken?: string) => void;
     logout: () => void;
 }
@@ -37,7 +42,7 @@ function storedSession(): User | null {
     try {
         const token = localStorage.getItem('token');
         const username = localStorage.getItem('username');
-        return token && username ? { username } : null;
+        return token && username ? { username, guest: isGuestSession() } : null;
     } catch {
         return null;
     }
@@ -47,16 +52,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [user, setUser] = useState<User | null>(storedSession);
     // Derived, not a second piece of state: the two cannot disagree.
     const isAuthenticated = user !== null;
+    const isGuest = !!user?.guest;
 
     const login = (userData: User, token: string, refreshToken?: string) => {
         localStorage.setItem('token', token);
         localStorage.setItem('username', userData.username);
         // Kept past logout so the login form can offer the name back, the way
-        // the browser offers the saved password.
-        localStorage.setItem(REMEMBERED_USERNAME, userData.username);
+        // the browser offers the saved password. Not a guest's: it signs in to nothing.
+        const guest = isGuestSession();
+        if (!guest) localStorage.setItem(REMEMBERED_USERNAME, userData.username);
         if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
 
-        setUser(userData);
+        setUser({ ...userData, guest });
     };
 
     const logout = () => {
@@ -71,7 +78,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     return (
-        <AuthContext.Provider value={{ user, isAuthenticated, login, logout }}>
+        <AuthContext.Provider value={{ user, isAuthenticated, isGuest, login, logout }}>
             {children}
         </AuthContext.Provider>
     );

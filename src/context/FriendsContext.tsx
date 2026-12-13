@@ -19,9 +19,10 @@ const FriendsContext = createContext<Friends | null>(null);
  * server will not let anyone challenge them.
  */
 export const FriendsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { user, isAuthenticated } = useAuthContext();
+    const { user, isAuthenticated, isGuest } = useAuthContext();
     const { pathname } = useLocation();
-    const active = isAuthenticated && !pathname.startsWith('/play/');
+    // A guest has no friends to hear from: no account, the computer only.
+    const active = isAuthenticated && !isGuest && !pathname.startsWith('/play/');
     const friends = useFriends(active ? user?.username ?? '' : '');
 
     return (

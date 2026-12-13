@@ -19,6 +19,7 @@ import ProfilePage from './ProfilePage';
 import AccountMenu, { AccountView } from './lobby/AccountMenu';
 import { GAMES } from './lobby/gameCatalogue';
 import { useFriendsContext } from '../context/FriendsContext';
+import GuestInvite, { useRegisterFromGuest } from './lobby/GuestInvite';
 import FriendsPanel from './friends/FriendsPanel';
 import { adoptLanguage, useLanguage } from '../i18n';
 
@@ -32,7 +33,8 @@ const VERSION_SEEN = 'versionNoticeSeen';
 const GameHub: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useLanguage();
-    const { user, logout } = useAuthContext();
+    const { user, logout, isGuest } = useAuthContext();
+    const registerFromGuest = useRegisterFromGuest();
     const [accountView, setAccountView] = useState<AccountView | null>(null);
     // The way to the admin page. Only shown, never trusted: the page asks the
     // server, which reads the role from the database.
@@ -75,6 +77,8 @@ const GameHub: React.FC = () => {
     const [belot, setBelot] = useState<BelotProfile | null>(null);
 
     useEffect(() => {
+        // A guest has no profile: no rank, no record, no saved language.
+        if (isGuest) return undefined;
         const controller = new AbortController();
         userService
             .getProfile(controller.signal)
@@ -97,12 +101,12 @@ const GameHub: React.FC = () => {
                 // hub must still be usable offline or on an older server.
             });
         return () => controller.abort();
-    }, []);
+    }, [isGuest]);
 
     const offersBelot = offered.some((game) => game.key === 'BELOT');
 
     useEffect(() => {
-        if (!offersBelot) return undefined;
+        if (!offersBelot || isGuest) return undefined;
 
         const controller = new AbortController();
         belotService.profile(controller.signal)
@@ -114,7 +118,7 @@ const GameHub: React.FC = () => {
                 // record, which is what a player with no games would see anyway.
             });
         return () => controller.abort();
-    }, [offersBelot]);
+    }, [offersBelot, isGuest]);
 
     // screen--flow, not the pinned .screen: the hub scrolls the document, which
     // is what lets a phone pull down to refresh.
@@ -129,7 +133,20 @@ const GameHub: React.FC = () => {
                             two pages, for an admin the admin page, and signing out. */}
                         <AccountMenu
                             username={username}
-                            items={[
+                            items={isGuest ? [
+                                // A guest has nothing of an account: the way to
+                                // one, and the way out.
+                                { key: 'register', icon: 'userPlus', label: t('guest.registerMenu'), onSelect: registerFromGuest },
+                                {
+                                    key: 'logout',
+                                    icon: 'logout',
+                                    label: t('guest.exit'),
+                                    ariaLabel: t('guest.exitLabel'),
+                                    apart: true,
+                                    quiet: true,
+                                    onSelect: logout,
+                                },
+                            ] : [
                                 {
                                     key: 'friends',
                                     icon: 'users',
@@ -160,9 +177,11 @@ const GameHub: React.FC = () => {
                 </nav>
 
                 <header className="hub__head">
-                    <p className="hub__hello">{t('hub.hello', { username })}</p>
+                    <p className="hub__hello">{isGuest ? t('guest.hello') : t('hub.hello', { username })}</p>
                     <h1 className="hub__title">{t('hub.title')}</h1>
                 </header>
+
+                {isGuest && <GuestInvite variant="strip" />}
 
                 {/* One popup at a time. */}
                 {versionNotice && !turnedAwayFrom && (
@@ -194,7 +213,12 @@ const GameHub: React.FC = () => {
                                 <span className="game-pick__text">
                                     <span className="game-pick__name">{title}</span>
                                     <span className="game-pick__rule">{tagline}</span>
-                                    {key === 'BELOT'
+                                    {isGuest ? (
+                                        <span className="hub-record hub-record--computer">
+                                            <Icon name="bot" size={18} />
+                                            {t('guest.computerOnly')}
+                                        </span>
+                                    ) : key === 'BELOT'
                                         ? belot && <GameRecord stats={belot} />
                                         : stats?.[key] && <GameRecord stats={stats[key]!} />}
                                 </span>

@@ -23,6 +23,7 @@ import StatusScreen from './ui/StatusScreen';
 import TurnBar from './ui/TurnBar';
 import ClockChip from './ui/ClockChip';
 import GamePrelude from './lobby/GamePrelude';
+import GuestInvite from './lobby/GuestInvite';
 import { TablaArt } from './lobby/GameArt';
 import { isSoundOn, playDiceSound, setSoundOn } from '../utils/sounds';
 import { buzzTimeUp } from '../utils/vibrate';
@@ -77,7 +78,7 @@ const OPENING_SEEN_KEY = 'tabla-opening-seen';
 
 const TablaGame: React.FC = () => {
     const navigate = useNavigate();
-    const { user } = useAuthContext();
+    const { user, isGuest } = useAuthContext();
     const username = user?.username ?? '';
 
     const [selected, setSelected] = useState<number | null>(null);
@@ -995,6 +996,7 @@ const TablaGame: React.FC = () => {
                             </p>
                         )}
                         </>)}
+                        {isGuest && <GuestInvite variant="result" />}
                     </div>
                 </Modal>
             )}

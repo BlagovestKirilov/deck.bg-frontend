@@ -1435,9 +1435,10 @@ code, kbd, samp { font-family: var(--font-mono); }
     }
 }
 
-/* Narrow phones: the name gives way too. */
+/* Narrow phones: the name gives way too - but the menu under it is the bar's
+   only button now, so a guest's Гост4821 still reads whole. */
 @media (max-width: 420px) {
-    .hub-nav .truncate { max-width: 7ch; }
+    .hub-nav .truncate { max-width: 10ch; }
 }
 
 /* =====================================================================

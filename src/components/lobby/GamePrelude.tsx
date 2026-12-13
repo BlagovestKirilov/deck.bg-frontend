@@ -6,6 +6,8 @@ import Modal from '../ui/Modal';
 import { useSiteStatus } from '../../context/SiteStatusContext';
 import MaintenanceScreen from '../MaintenanceScreen';
 import { t } from '../../i18n';
+import { useAuthContext } from '../../context/AuthContext';
+import GuestInvite from './GuestInvite';
 
 interface GamePreludeProps {
     title: string;
@@ -98,7 +100,11 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
     title, rule, Art, isSearching, onStart, onCancel, onBack, children,
     startLabel = t('prelude.find'), searchingText = t('prelude.searching'), practice, fallback,
 }) => {
-    const waitedLong = useSearchedFor(isSearching, fallback?.afterSeconds);
+    // A guest plays the computer and nothing else: the start button is the
+    // practice game, nothing is searched for, and nothing is offered after a
+    // wait - the way to people is registering.
+    const { isGuest } = useAuthContext();
+    const waitedLong = useSearchedFor(isSearching, isGuest ? undefined : fallback?.afterSeconds);
     const searchedFor = useSearchClock(isSearching);
     // Turned down once in this search: not asked again until the next one.
     const [declined, setDeclined] = useState(false);
@@ -136,7 +142,19 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
 
             {children}
 
-            {isSearching && onCancel ? (
+            {isGuest && practice ? (
+                <Button
+                    variant="primary"
+                    size="lg"
+                    block
+                    icon="bot"
+                    loading={isSearching}
+                    onClick={practice.onPick}
+                    className="prelude__start"
+                >
+                    {t('guest.preludePlay')}
+                </Button>
+            ) : isSearching && onCancel ? (
                 <Button
                     variant="ghost"
                     size="lg"
@@ -163,7 +181,7 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
                 the search starts; empty until then. The clock is not read
                 out every second - only the words are announced. */}
             <p className="prelude__status" role="status">
-                {isSearching && (
+                {isSearching && !isGuest && (
                     <>
                         {searchingText}
                         <span className="prelude__clock tabular" aria-hidden="true">{clock(searchedFor)}</span>
@@ -172,7 +190,9 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
             </p>
 
             {/* Quieter than finding a person, and gone once a search is on. */}
-            {practice && !isSearching && (
+            {isGuest && <GuestInvite variant="line" />}
+
+            {practice && !isSearching && !isGuest && (
                 <div className="prelude__practice">
                     <Button variant="ghost" icon="bot" block onClick={practice.onPick}>
                         {practice.label}
@@ -181,7 +201,7 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
                 </div>
             )}
 
-            {asking && fallback && (
+            {asking && fallback && !isGuest && (
                 <Modal
                     title={fallback.title}
                     width="narrow"

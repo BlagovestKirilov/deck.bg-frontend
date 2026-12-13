@@ -26,6 +26,7 @@ import ClockChip from './ui/ClockChip';
 import StatusScreen from './ui/StatusScreen';
 import CardCentre from './ui/CardCentre';
 import GamePrelude from './lobby/GamePrelude';
+import GuestInvite from './lobby/GuestInvite';
 import { SantaseDealOverlay, useSantaseDeal } from './santase/SantaseDeal';
 import { useDrawFlights } from './santase/useDrawFlights';
 import { SantaseArt } from './lobby/GameArt';
@@ -340,7 +341,7 @@ const BOT_OFFER_SECONDS = 15;
 
 const SantaseGame: React.FC = () => {
     const navigate = useNavigate();
-    const {user, logout} = useAuthContext();
+    const {user, logout, isGuest} = useAuthContext();
     const [gameState, setGameState] = useState<GameState | null>(null);
     const [isSearching, setIsSearching] = useState(false);
     // Opening the screen: asking whether a game is already under way.
@@ -418,6 +419,8 @@ const SantaseGame: React.FC = () => {
     // moved the player up a rank. The rank it compares against was recorded
     // by the lobby, from the profile it fetched to draw the cards.
     const refreshProfileAndCheckRank = async () => {
+        // A guest has no rank to move.
+        if (isGuest) return;
         try {
             const profile = await userService.getProfile();
             const current = rankIn(profile, 'SANTASE');
@@ -2223,6 +2226,7 @@ const SantaseGame: React.FC = () => {
                                         </div>
                                     </div>
                                     </>)}
+                                    {isGuest && <GuestInvite variant="result" />}
                                 </div>
                             </Modal>
                         );

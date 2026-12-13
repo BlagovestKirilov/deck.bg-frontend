@@ -831,5 +831,23 @@
         "surrendered": "Gave up",
         "lost": "Loss",
         "yearSuffix": ""
+    },
+    "guest": {
+        "play": "Play as a guest",
+        "playNote": "Against the computer, no sign-up.",
+        "failed": "Could not start a guest game. Try again in a moment.",
+        "hello": "Playing as a guest",
+        "menuLabel": "Guest menu",
+        "stripTitle": "You are playing the computer",
+        "stripText": "Register to play people and earn a rank.",
+        "register": "Register",
+        "registerMenu": "Register",
+        "exit": "Leave",
+        "exitLabel": "Stop playing as a guest",
+        "computerOnly": "Against the computer",
+        "preludePlay": "Play the computer",
+        "preludePeople": "Want to play people?",
+        "resultTitle": "Enjoyed it?",
+        "resultText": "Register to play people and earn a rank."
     }
 }

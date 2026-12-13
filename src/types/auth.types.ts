@@ -12,6 +12,8 @@ export interface AuthResponse {
     message: string;
     token?: string;
     refreshToken?: string;
+    /** The session's name - sent for a guest, whose name the server made up. */
+    username?: string;
 }
 
 export interface ApiError {
