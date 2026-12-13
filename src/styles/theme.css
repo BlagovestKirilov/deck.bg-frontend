@@ -880,6 +880,12 @@ code, kbd, samp { font-family: var(--font-mono); }
     to   { opacity: 1; transform: scale(1); }
 }
 
+/* A menu dropping from its button: short, from the corner it opens out of. */
+@keyframes menu-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @keyframes skeleton-slide {
     from { background-position: 100% 50%; }
     to   { background-position: 0 50%; }

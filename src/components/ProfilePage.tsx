@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { userService } from '../api/userService';
-import { GameKey, GameStats, ProfileResponse } from '../types/user.types';
+import { GameKey, GameStats, SettingsResponse } from '../types/user.types';
 import { useAuthContext } from '../context/AuthContext';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
@@ -9,27 +9,30 @@ import Field from './ui/Field';
 import Note from './ui/Note';
 import Icon from './ui/Icon';
 import GameStatsCard from './GameStatsCard';
-import { belotService } from '../api/belotService';
 import { servicesService } from '../api/servicesService';
-import { BelotProfile } from '../types/belot.types';
 import LanguageSwitch from './ui/LanguageSwitch';
 import { adoptLanguage, useLanguage } from '../i18n';
+import type { AccountView } from './lobby/AccountMenu';
 
 interface ProfilePageProps {
     username: string;
     onClose: () => void;
+    /** Which of the player's two pages: their record, or their settings. */
+    view?: AccountView;
 }
 
 type PasswordErrors = Partial<Record<'currentPassword' | 'newPassword' | 'confirmPassword', string>>;
 
 const PASSWORD_RE = /^[A-Za-z0-9!@#$%^&*()_+=\-.,?]+$/;
 
-const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
+const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'stats' }) => {
     const navigate = useNavigate();
     const { t } = useLanguage();
     const { logout } = useAuthContext();
 
-    const [profile, setProfile] = useState<ProfileResponse | null>(null);
+    // Each page asks for its own: the record at every game, or the account.
+    const [stats, setStats] = useState<Partial<Record<GameKey, GameStats>> | null>(null);
+    const [settings, setSettings] = useState<SettingsResponse | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -60,83 +63,55 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
         const controller = new AbortController();
         abortRef.current = controller;
 
-        const fetchProfile = async () => {
+        const fetchPage = async () => {
             try {
                 setIsLoading(true);
                 setError(null);
-                const data = await userService.getProfile(controller.signal);
-                if (!controller.signal.aborted) {
-                    setProfile(data);
-                    adoptLanguage(data.language);
+                if (view === 'stats') {
+                    const data = await userService.getStats(controller.signal);
+                    if (!controller.signal.aborted) setStats(data.stats ?? {});
+                } else {
+                    const data = await userService.getSettings(controller.signal);
+                    if (!controller.signal.aborted) {
+                        setSettings(data);
+                        adoptLanguage(data.language);
+                    }
                 }
             } catch (err: any) {
                 if (!controller.signal.aborted && err.name !== 'CanceledError' && !err.message?.includes('canceled')) {
                     setError(t('profile.loadFailed'));
-                    console.error('Error fetching profile:', err);
+                    console.error('Error fetching the page:', err);
                 }
             } finally {
                 if (!controller.signal.aborted) setIsLoading(false);
             }
         };
 
-        fetchProfile();
+        fetchPage();
         return () => controller.abort();
-    }, []);
+    }, [view]);
 
     useEffect(() => {
-        if (profile?.isEmailConfirmed) {
+        if (settings?.isEmailConfirmed) {
             setResendMessage(null);
             setEmailSent(false);
         }
-    }, [profile?.isEmailConfirmed]);
-
-    // Belot keeps its record in its own schema, so it is a second request —
-    // and only for a player who is offered belot at all. Everyone else is
-    // shown the two games they have.
-    const [belot, setBelot] = useState<BelotProfile | null>(null);
-
-    useEffect(() => {
-        const offered = servicesService.lastKnown();
-        if (!offered?.includes('BELOT')) return undefined;
-
-        const controller = new AbortController();
-        belotService.profile(controller.signal)
-            .then((record) => {
-                if (!controller.signal.aborted) setBelot(record);
-            })
-            .catch(() => {
-                // No record yet, or an older server: the card is left out.
-            });
-        return () => controller.abort();
-    }, []);
+    }, [settings?.isEmailConfirmed]);
 
     /**
-     * Rating and rank are per game, so the profile lists one card per game.
-     *
-     * `stats` is the current shape; the legacy top-level santaseWins/Losses are
-     * still read as a fallback so an older server does not blank the page.
+     * Rating and rank are per game, so the page lists one record per game —
+     * the games this player is offered, in the order the hub shows them, or
+     * all of them before the offer is known.
      */
-    const gameCards: { key: GameKey; title: string; stats: GameStats }[] =
-        profile
-            ? ([
-                  { key: 'SANTASE' as const, title: t('games.SANTASE.title') },
-                  { key: 'TABLA' as const, title: t('games.TABLA.title') },
-              ]
-                  .map((game) => {
-                      const stats = profile.stats?.[game.key]
-                          ?? (game.key === 'SANTASE'
-                              ? {
-                                    wins: profile.santaseWins ?? 0,
-                                    losses: profile.santaseLosses ?? 0,
-                                    rank: profile.rank,
-                                    placementGamesRemaining: Math.max(
-                                        0, 10 - (profile.santaseWins ?? 0) - (profile.santaseLosses ?? 0)),
-                                }
-                              : null);
-                      return stats ? { ...game, stats } : null;
-                  })
-                  .filter(Boolean) as { key: GameKey; title: string; stats: GameStats }[])
-            : [];
+    const offered = servicesService.lastKnown();
+    const gameCards: { key: GameKey; title: string; stats: GameStats }[] = stats
+        ? (['BELOT', 'SANTASE', 'TABLA'] as const)
+              .filter((key) => !offered || offered.includes(key))
+              .flatMap((key) => {
+                  const record = stats[key];
+                  return record ? [{ key, title: t(`games.${key}.title`), stats: record }] : [];
+              })
+        : [];
 
     /* ---------------- email confirmation ---------------- */
 
@@ -152,7 +127,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                 setEmailSent(true);
                 setTimeout(async () => {
                     try {
-                        setProfile(await userService.getProfile());
+                        setSettings(await userService.getSettings());
                     } catch (err) {
                         console.error('Error refreshing profile:', err);
                     }
@@ -277,58 +252,36 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
 
     return (
         <>
-            <Modal title={t('profile.title')} width="wide" onClose={onClose}>
+            <Modal
+                title={view === 'stats' ? t('profile.statsTitle') : t('profile.settingsTitle')}
+                width={view === 'stats' ? 'wide' : undefined}
+                onClose={onClose}
+            >
                 {isLoading ? (
                     <div className="lobby profile">
                         {/* Skeletons reserve the real layout so nothing jumps when data lands */}
-                        <div className="profile__id">
-                            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
+                        {view === 'stats' ? (
+                            <>
                                 <div className="skeleton" style={{ height: 34, width: '46%' }} />
-                                <div className="skeleton" style={{ height: 14, width: '70%' }} />
+                                <div className="profile__games">
+                                    <div className="skeleton" style={{ height: 156 }} />
+                                    <div className="skeleton" style={{ height: 156 }} />
+                                </div>
+                            </>
+                        ) : (
+                            <div className="settings">
+                                <div className="skeleton" style={{ height: 120 }} />
+                                <div className="skeleton" style={{ height: 88 }} />
+                                <div className="skeleton" style={{ height: 88 }} />
                             </div>
-                        </div>
-                        <div className="profile__games">
-                            <div className="skeleton" style={{ height: 156 }} />
-                            <div className="skeleton" style={{ height: 156 }} />
-                        </div>
+                        )}
                         <span className="sr-only">{t('profile.loading')}</span>
                     </div>
                 ) : error ? (
                     <Note tone="error">{error}</Note>
-                ) : profile ? (
+                ) : stats && view === 'stats' ? (
                     <div className="lobby profile">
-                        {/* Who this is, and whether their email is confirmed —
-                            the one thing on the page that may need doing. */}
-                        <header className="profile__id">
-                            <div className="profile__who">
-                                <h3 className="profile__name">{username}</h3>
-                                <p className="profile__email">
-                                    <span
-                                        className={`profile__email-state ${
-                                            profile.isEmailConfirmed
-                                                ? 'profile__email-state--ok'
-                                                : 'profile__email-state--bad'
-                                        }`}
-                                    >
-                                        <Icon name={profile.isEmailConfirmed ? 'checkCircle' : 'xCircle'} size={15} />
-                                        {profile.isEmailConfirmed ? t('profile.emailConfirmed') : t('profile.emailNotConfirmed')}
-                                    </span>
-
-                                    {!profile.isEmailConfirmed && !emailSent && (
-                                        <button
-                                            type="button"
-                                            className="btn btn--link"
-                                            disabled={isResendingEmail}
-                                            onClick={handleResendEmail}
-                                        >
-                                            {isResendingEmail ? t('profile.sending') : t('profile.sendConfirmation')}
-                                        </button>
-                                    )}
-                                </p>
-                            </div>
-                        </header>
-
-                        {resendMessage && <Note tone={resendMessage.tone}>{resendMessage.text}</Note>}
+                        <h3 className="profile__name">{username}</h3>
 
                         {/* One record per game, each with its own rank. Side by
                             side once there is room. */}
@@ -336,32 +289,106 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose }) => {
                             {gameCards.map((game) => (
                                 <GameStatsCard key={game.key} title={game.title} stats={game.stats} />
                             ))}
-                            {belot && <GameStatsCard title={t('games.BELOT.title')} stats={belot} />}
                         </div>
+                    </div>
+                ) : settings && view === 'settings' ? (
+                    <div className="lobby profile settings">
+                        {/* Every row the same: what it is on the left, what can
+                            be done about it on the right - on a phone too. */}
+                        <section className="settings__group" aria-label={t('profile.account')}>
+                            <div className="settings__row">
+                                <span className="settings__text">
+                                    <span className="settings__label">{t('profile.username')}</span>
+                                    <span className="settings__value">{username}</span>
+                                </span>
+                            </div>
+                            <div className="settings__row">
+                                <span className="settings__text">
+                                    <span className="settings__label">{t('profile.email')}</span>
+                                    {settings.email && (
+                                        <span className="settings__value truncate" title={settings.email}>
+                                            {settings.email}
+                                        </span>
+                                    )}
+                                </span>
+                                <span className="settings__control">
+                                    {settings.isEmailConfirmed ? (
+                                        <span className="profile__email-state profile__email-state--ok">
+                                            <Icon name="checkCircle" size={16} />
+                                            {t('profile.emailConfirmedShort')}
+                                        </span>
+                                    ) : emailSent ? (
+                                        <span className="profile__email-state profile__email-state--sent">
+                                            <Icon name="mail" size={16} />
+                                            {t('profile.emailSentShort')}
+                                        </span>
+                                    ) : (
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            icon="mail"
+                                            className="profile__confirm"
+                                            loading={isResendingEmail}
+                                            onClick={handleResendEmail}
+                                            aria-label={t('profile.sendConfirmation')}
+                                        >
+                                            {t('profile.confirmEmail')}
+                                        </Button>
+                                    )}
+                                </span>
+                            </div>
+                            {resendMessage && <Note tone={resendMessage.tone}>{resendMessage.text}</Note>}
+                        </section>
 
-                        {/* Kept on the account: another device and the emails
-                            follow it. */}
-                        <div className="profile__lang">
-                            <LanguageSwitch variant="full" />
-                        </div>
+                        <section className="settings__group">
+                            {/* Kept on the account: another device and the emails follow it. */}
+                            <div className="settings__row">
+                                <span className="settings__text">
+                                    <span className="settings__label">{t('profile.language')}</span>
+                                </span>
+                                <LanguageSwitch variant="row" className="settings__control" />
+                            </div>
+                            <div className="settings__row">
+                                <span className="settings__text">
+                                    <span className="settings__label">{t('profile.password')}</span>
+                                    <span className="settings__hint">{t('profile.passwordText')}</span>
+                                </span>
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    icon="lock"
+                                    className="settings__control"
+                                    onClick={openPasswordChange}
+                                    aria-label={t('profile.changePassword')}
+                                >
+                                    {t('profile.change')}
+                                </Button>
+                            </div>
+                        </section>
 
-                        <div className="profile__actions">
-                            <Button variant="secondary" icon="lock" onClick={openPasswordChange}>
-                                {t('profile.changePassword')}
-                            </Button>
-
-                            <button
-                                type="button"
-                                className="btn btn--link profile__delete"
-                                onClick={() => {
-                                    setDeletePassword('');
-                                    setDeleteError(null);
-                                    setShowDeleteConfirm(true);
-                                }}
-                            >
-                                {t('profile.deleteAccount')}
-                            </button>
-                        </div>
+                        {/* Destructive, so set apart at the foot, in red. */}
+                        <section className="settings__group settings__group--danger">
+                            <div className="settings__row">
+                                <span className="settings__text">
+                                    <span className="settings__label">{t('profile.deleteTitle')}</span>
+                                    <span className="settings__hint">{t('profile.deleteShort')}</span>
+                                </span>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    icon="trash"
+                                    className="settings__control profile__delete-btn"
+                                    onClick={() => {
+                                        setDeletePassword('');
+                                        setDeleteError(null);
+                                        setShowDeleteConfirm(true);
+                                    }}
+                                    aria-label={t('profile.deleteAccount')}
+                                >
+                                    {t('profile.delete')}
+                                </Button>
+                            </div>
+                        </section>
                     </div>
                 ) : null}
             </Modal>

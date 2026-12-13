@@ -33,6 +33,8 @@ export type IconName =
     | 'arrowRight'
     | 'chevronDown'
     | 'chevronRight'
+    | 'barChart'
+    | 'sliders'
     | 'info'
     | 'shield'
     | 'trash'
@@ -196,6 +198,24 @@ const PATHS: Record<IconName, React.ReactNode> = {
     ),
     chevronDown: <path d="m6 9.5 6 6 6-6" />,
     chevronRight: <path d="m9.5 6 6 6-6 6" />,
+    /* Three bars on a baseline: a record, in numbers. */
+    barChart: (
+        <>
+            <path d="M4 20h16" />
+            <path d="M7 16.5V11" />
+            <path d="M12 16.5V5.5" />
+            <path d="M17 16.5V8.5" />
+        </>
+    ),
+    /* Two sliders: things this player sets for themself. */
+    sliders: (
+        <>
+            <path d="M4 8h9M17 8h3" />
+            <circle cx="15" cy="8" r="2" />
+            <path d="M4 16h3M11 16h9" />
+            <circle cx="9" cy="16" r="2" />
+        </>
+    ),
     info: (
         <>
             <circle cx="12" cy="12" r="9" />
