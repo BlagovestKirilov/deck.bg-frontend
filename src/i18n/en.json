@@ -13,6 +13,7 @@
         "retry": "Something went wrong. Try again.",
         "serverDown": "DECK.bg is being looked after. Try again in a few minutes.",
         "toGames": "DECK.bg, back to the games",
+        "toStart": "DECK.bg, back to the start",
         "secondsLeft": {
             "one": "{count} second left",
             "other": "{count} seconds left"
@@ -115,7 +116,7 @@
         "noAccount": "No profile yet?",
         "haveAccount": "Already have a profile?",
         "signedIn": "Signed in.",
-        "registered": "Done. Check your email — if the address is new to us, a confirmation link is waiting there.",
+        "registered": "Done. Check your email — if the address is new to us, a confirmation link is waiting there. Nothing came? Sign in and send it again from Settings.",
         "forgotSent": "If a profile has this email, we sent it a link for a new password.",
         "forgotFailed": "The email could not be sent.",
         "legalRules": "Rules",
@@ -133,7 +134,8 @@
             "tooMany": "Too many tries. Try again in 15 minutes.",
             "badLogin": "Wrong username or password.",
             "invalid": "Some of the details are not valid."
-        }
+        },
+        "or": "or"
     },
     "password": {
         "empty": "Enter a password.",
@@ -834,7 +836,6 @@
     },
     "guest": {
         "play": "Play as a guest",
-        "playNote": "Against the computer, no sign-up.",
         "failed": "Could not start a guest game. Try again in a moment.",
         "hello": "Playing as a guest",
         "menuLabel": "Guest menu",
@@ -850,5 +851,19 @@
         "resultTitle": "Enjoyed it?",
         "full": "Many guests are playing right now. Try again in a moment, or register.",
         "resultText": "Register to play people and earn a rank."
+    },
+    "mailLimit": {
+        "title": "No more emails today",
+        "lead": "We send one address at most 3 emails in 24 hours.",
+        "sent": "Sent",
+        "sentHint": "3 of 3 in the last 24 hours",
+        "spent": "3 of 3 emails sent",
+        "next": "Next one",
+        "today": "today at {time}",
+        "tomorrow": "tomorrow at {time}",
+        "spam": "Check your inbox and spam folder — the last one may already be there.",
+        "soonTitle": "Wait a moment",
+        "soonLead": "At least a minute passes between two emails to one address.",
+        "at": "at {time}"
     }
 }

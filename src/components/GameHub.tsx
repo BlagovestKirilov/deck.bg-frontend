@@ -126,7 +126,13 @@ const GameHub: React.FC = () => {
         <main className="screen screen--flow lobby" style={{ alignItems: 'flex-start' }}>
             <div className="hub">
                 <nav className="hub-nav" aria-label={t('hub.navLabel')}>
-                    <Brand home />
+                    {/* Home for a guest is the sign-in card, so the mark ends the
+                        guest's visit as the menu's Изход does; a player is
+                        already home here, and it takes them back to the top. */}
+                    <Brand
+                        home={isGuest ? 'start' : 'games'}
+                        onHome={isGuest ? logout : () => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    />
                     <div className="hub-nav__actions">
                         {/* Everything besides the games, under the name: friends
                             (with how many wait for an answer), the player's own

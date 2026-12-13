@@ -11,24 +11,32 @@ interface BrandProps {
     tone?: 'felt' | 'card';
     size?: 'md' | 'lg';
     /**
-     * The mark is the way back to the games — on screens a signed-in player
-     * reaches from the hub. Left off where there is nowhere to go back to:
-     * the sign-in card, and the tables, where a stray tap must not walk a
-     * player out of a game.
+     * The mark is the way home, to `/`: back to the games on screens a
+     * signed-in player reaches from the hub (`'games'`), back to the sign-in
+     * card on the screens around it (`'start'`). Left off on the tables, where
+     * a stray tap must not walk a player out of a game, and on the
+     * maintenance screen, which has nowhere to go.
      */
-    home?: boolean;
+    home?: boolean | 'games' | 'start';
+    /** Also run on the way home - the sign-in screen uses it to turn back to the sign-in card. */
+    onHome?: () => void;
 }
 
 /**
  * DECK.bg wordmark. Announced as a single name so a screen reader says
  * "DECK.bg" rather than reading the two coloured halves apart.
  */
-const Brand: React.FC<BrandProps> = ({ tone = 'felt', size = 'md', home = false }) => {
+const Brand: React.FC<BrandProps> = ({ tone = 'felt', size = 'md', home = false, onHome }) => {
     const { t } = useLanguage();
     const mark = <Mark tone={tone} size={size} />;
     if (!home) return mark;
     return (
-        <Link to="/" className="brand-link" aria-label={t('common.toGames')}>
+        <Link
+            to="/"
+            className="brand-link"
+            aria-label={t(home === 'start' ? 'common.toStart' : 'common.toGames')}
+            onClick={onHome}
+        >
             {mark}
         </Link>
     );

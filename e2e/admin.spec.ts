@@ -187,10 +187,13 @@ test.describe('the admin page', () => {
         await expect(page.getByRole('heading', { name: 'Избери игра' })).toBeVisible();
     });
 
-    test('on the sign-in card the logo is only a name', async ({ page }) => {
-        await page.goto('/');
-        await expect(page.getByRole('img', { name: 'DECK.bg' })).toBeVisible();
+    test('signed out, the logo leads back to the sign-in card', async ({ page }) => {
+        await page.goto('/?register');
         await expect(page.getByRole('link', { name: 'DECK.bg, към игрите' })).toHaveCount(0);
+        await page.getByRole('link', { name: 'DECK.bg, към началото' }).click();
+        await expect(page).toHaveURL(/\/$/);
+        await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
+        await expect(page.getByLabel('Повтори паролата')).toHaveCount(0);
     });
 
     test('a player who is not an admin sees no way in', async ({ page }) => {

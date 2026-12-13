@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { userService } from '../api/userService';
+import { emailLimitOf, type EmailLimit } from '../api/emailLimit';
+import EmailLimitDialog from './EmailLimitDialog';
 import { GameKey, GameStats, SettingsResponse } from '../types/user.types';
 import { useAuthContext } from '../context/AuthContext';
 import Modal from './ui/Modal';
@@ -51,6 +53,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [isDeletingAccount, setIsDeletingAccount] = useState(false);
     const [showDeleteSuccess, setShowDeleteSuccess] = useState(false);
+    const [mailLimit, setMailLimit] = useState<EmailLimit | null>(null);
 
     const abortRef = useRef<AbortController | null>(null);
     const currentPwRef = useRef<HTMLInputElement>(null);
@@ -134,6 +137,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
                 }, 1000);
             }
         } catch (err) {
+            const limit = emailLimitOf(err);
+            if (limit) {
+                setMailLimit(limit);
+                return;
+            }
             setResendMessage({ tone: 'error', text: t('profile.emailFailed') });
             console.error('Error resending email:', err);
         } finally {
@@ -241,6 +249,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
                 setDeleteError(result.message);
             }
         } catch (err) {
+            const limit = emailLimitOf(err);
+            if (limit) {
+                setShowDeleteConfirm(false);
+                setMailLimit(limit);
+                return;
+            }
             setDeleteError(t('profile.deleteFailed'));
             console.error('Error deleting account:', err);
         } finally {
@@ -508,6 +522,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
                     </div>
                 </Modal>
             )}
+
+            {/* ---- the address has had its emails for today ---- */}
+            {mailLimit && <EmailLimitDialog limit={mailLimit} onClose={() => setMailLimit(null)} />}
 
             {/* ---- deletion email sent ---- */}
             {showDeleteSuccess && (

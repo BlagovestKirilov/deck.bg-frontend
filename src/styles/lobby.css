@@ -109,8 +109,10 @@
         0 22px 44px -14px rgba(0, 0, 0, 0.7);
     transform-origin: 50% 50%;
     /* Turned face-up when it arrives, and again whenever the mode changes —
-       the card is keyed by mode, so a new mode is a new card. */
-    animation: card-turn 420ms var(--ease-out) both;
+       the card is keyed by mode, so a new mode is a new card. Backwards, not
+       both: held at its last frame the card stayed a GPU layer at a
+       fraction of a pixel, and everything printed on it went soft. */
+    animation: card-turn 420ms var(--ease-out) backwards;
 }
 
 @keyframes card-turn {
@@ -135,6 +137,17 @@
 .card-index--red { color: var(--suit-red); }
 .card-index--tl { top: clamp(12px, 3.6vw, 18px); left: clamp(10px, 3.4vw, 16px); }
 .card-index--br { bottom: clamp(12px, 3.6vw, 18px); right: clamp(10px, 3.4vw, 16px); transform: rotate(180deg); }
+/* The bottom corner's suit sat behind the last button - on the sign-in
+   card at every width, and on a phone on every card: the rank stays, the
+   suit goes. */
+.play-card:has(.play-card__doors) .card-index--br .card-index__suit { display: none; }
+/* The buttons are the card's last line: room under them for the bottom
+   corner's rank, so it sits below them and never behind. Three classes, to
+   outrank every width's own padding for the card. */
+.welcome .play-card:has(.play-card__doors) { padding-bottom: clamp(52px, 13vw, 60px); }
+@media (max-width: 559px) {
+    .card-index--br .card-index__suit { display: none; }
+}
 .card-index__rank {
     font-family: var(--lobby-display);
     font-size: clamp(1.7rem, 7vw, 2.1rem);
@@ -180,6 +193,51 @@
     margin-top: auto;
     padding-top: var(--sp-5);
 }
+/* No profile yet: "or", then the two ways in side by side - a profile, or
+   the gold one, a game against the computer straight away. */
+.play-card__new {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+    width: 100%;
+    margin-top: var(--sp-3);
+}
+.play-card__or {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    width: 100%;
+    margin: 0 0 var(--sp-1);
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+}
+.play-card__or::before,
+.play-card__or::after { content: ''; flex: 1; height: 1px; background: var(--ink-line); }
+.play-card__new-title { margin: 0; font-weight: 700; color: var(--ink-2); }
+.play-card__doors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-2);
+    width: 100%;
+}
+.play-card__doors .btn {
+    min-height: var(--tap);
+    padding-inline: var(--sp-2);
+    font-family: var(--lobby-body);
+    white-space: nowrap;
+}
+/* Printed on the card like Влез: one flat ink, a crisp edge, no glow - the
+   felt's gradient and halo blurred into the cream. */
+.play-card .btn--gold {
+    background: var(--gold);
+    border-color: var(--gold-deep);
+    color: var(--ink);
+    box-shadow: none;
+    font-weight: 700;
+}
+.play-card .btn--gold:hover:not(:disabled) { background: color-mix(in srgb, var(--gold) 80%, var(--gold-deep)); }
+
 .play-card__switch {
     display: flex;
     flex-wrap: wrap;
@@ -482,6 +540,9 @@
     }
     .welcome { gap: var(--sp-3); }
     .welcome__title { font-size: clamp(1.75rem, 8vw, 2.6rem); }
+    /* The English name of the three games is a fifth longer than the
+       Bulgarian: a size smaller keeps it on one line too. */
+    html[lang='en'] .welcome__title { font-size: clamp(1.3rem, 6.5vw, 2.6rem); }
     .welcome__lead { display: none; }
 
     .welcome .play-card {
@@ -533,6 +594,38 @@
         gap: var(--sp-5);
     }
     .welcome-game { align-items: flex-start; text-align: left; }
+
+    /* The whole room on one screen: the card's height follows its form
+       instead of a real card's 5:7, which ran it past the fold. */
+    .lobby-auth:has(.welcome) { padding-block: var(--sp-5); justify-content: flex-start; }
+    /* The room fills the screen: the logo pinned to the top and the links
+       to the bottom, only the middle row centred - so turning from signing
+       in to registering moves the card, not the frame around it. */
+    .welcome {
+        row-gap: var(--sp-5);
+        flex: 1 0 auto;
+        grid-template-rows: auto 1fr auto;
+    }
+    .welcome__foot { align-self: end; }
+    .welcome .play-card {
+        aspect-ratio: auto;
+        padding: var(--sp-10) var(--sp-8) var(--sp-8);
+    }
+    .welcome .play-card__head { margin-bottom: var(--sp-5); }
+    .welcome .play-card__form { gap: var(--sp-3); }
+    .welcome .play-card__foot { padding-top: var(--sp-4); }
+}
+/* A laptop's short screen: the card packs tighter still, so signing in
+   fits without a scroll there too. */
+@media (min-width: 960px) and (max-height: 820px) {
+    .lobby-auth:has(.welcome) { padding-block: var(--sp-3); }
+    .welcome { row-gap: var(--sp-3); }
+    .welcome .play-card { padding: var(--sp-6) var(--sp-8) var(--sp-5); }
+    .welcome .play-card__head { gap: var(--sp-1); margin-bottom: var(--sp-3); }
+    .welcome .play-card__title { font-size: 2.2rem; }
+    .welcome .play-card__foot { padding-top: var(--sp-2); }
+    .welcome .play-card__new { margin-top: var(--sp-1); gap: var(--sp-1); }
+    .welcome .play-card__or { margin-bottom: 0; }
 }
 
 /* =====================================================================
@@ -937,6 +1030,25 @@
 }
 .account-dialog__lead svg { flex: none; margin-top: 1px; color: var(--gold); }
 .account-dialog__lead--danger svg { color: var(--danger-bright); }
+
+/* ---- The daily email limit: the settings' rows - what was sent, and when
+   the next may go ---- */
+
+.mail-limit__sent { gap: var(--sp-1); color: var(--gold); }
+.mail-limit__when {
+    gap: var(--sp-2);
+    font-size: var(--fs-md);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-1);
+}
+.mail-limit__when svg { color: var(--gold); }
+.mail-limit__text {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--text-3);
+}
 
 .account-dialog__fields {
     display: flex;
@@ -2129,26 +2241,6 @@ button.mini-table__chair:hover { background: var(--felt-ink-wash); }
 
 /* Sign-in: the other way in, on the cloth under the card - quieter than
    signing in, but a full-width target. */
-.welcome__guest {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--sp-2);
-    width: 100%;
-    margin-top: var(--sp-4);
-}
-.btn.welcome__guest-btn {
-    min-height: var(--tap);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-pill);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--text-1);
-    font-family: var(--lobby-body);
-}
-.btn.welcome__guest-btn:hover:not(:disabled) { border-color: var(--line-gold); background: rgba(255, 255, 255, 0.07); }
-.welcome__guest-btn svg { color: var(--gold); }
-.welcome__guest-note { margin: 0; font-size: var(--fs-sm); color: var(--text-2); text-align: center; }
-
 /* The hub and a finished game: a mark, two lines, the button. */
 .guest-invite {
     display: flex;
