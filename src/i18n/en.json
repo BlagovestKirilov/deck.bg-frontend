@@ -134,7 +134,8 @@
             "tooMany": "Too many tries. Try again in 15 minutes.",
             "badLogin": "Wrong username or password.",
             "invalid": "Some of the details are not valid."
-        }
+        },
+        "or": "or"
     },
     "password": {
         "empty": "Enter a password.",
@@ -835,7 +836,6 @@
     },
     "guest": {
         "play": "Play as a guest",
-        "playNote": "Against the computer, no sign-up.",
         "failed": "Could not start a guest game. Try again in a moment.",
         "hello": "Playing as a guest",
         "menuLabel": "Guest menu",
@@ -861,6 +861,9 @@
         "next": "Next one",
         "today": "today at {time}",
         "tomorrow": "tomorrow at {time}",
-        "spam": "Check your inbox and spam folder — the last one may already be there."
+        "spam": "Check your inbox and spam folder — the last one may already be there.",
+        "soonTitle": "Wait a moment",
+        "soonLead": "At least a minute passes between two emails to one address.",
+        "at": "at {time}"
     }
 }

@@ -5,7 +5,7 @@ import { rememberedUsername, useAuthContext } from '../context/AuthContext';
 import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import { authService } from '../api/authService';
 import { troubleOf } from '../api/serverTrouble';
-import { emailLimitOf } from '../api/emailLimit';
+import { emailLimitOf, type EmailLimit } from '../api/emailLimit';
 import EmailLimitDialog from './EmailLimitDialog';
 import Button from './ui/Button';
 import Field from './ui/Field';
@@ -63,7 +63,7 @@ const AuthPage: React.FC = () => {
     });
     const [forgotEmail, setForgotEmail] = useState('');
     const [errors, setErrors] = useState<Errors>({});
-    const [mailLimit, setMailLimit] = useState<Date | null>(null);
+    const [mailLimit, setMailLimit] = useState<EmailLimit | null>(null);
     const [formMessage, setFormMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
     const [isForgotLoading, setIsForgotLoading] = useState(false);
     // The name just registered: the card's button now leads to signing in
@@ -502,39 +502,39 @@ const AuthPage: React.FC = () => {
                                 <Icon name="arrowLeft" size={16} />
                                 {t('auth.backToLogin')}
                             </button>
-                        ) : registeredAs ? null : (
+                        ) : registeredAs ? null : isLogin ? (
+                            // Someone with no profile reads down to here: both
+                            // ways in side by side, a profile or a game straight
+                            // away. Signing in above is left as it was.
+                            <div className="play-card__new">
+                                <p className="play-card__or"><span>{t('auth.or')}</span></p>
+                                <p className="play-card__new-title">{t('auth.noAccount')}</p>
+                                <div className="play-card__doors">
+                                    <Button type="button" variant="ghost" onClick={() => setMode('register')}>
+                                        {t('auth.createAccount')}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="gold"
+                                        loading={isGuestLoading}
+                                        onClick={() => void playAsGuest()}
+                                    >
+                                        {t('guest.play')}
+                                    </Button>
+                                </div>
+                                {guestError && <Note tone="error">{guestError}</Note>}
+                            </div>
+                        ) : (
                             <p className="play-card__switch">
-                                {isLogin ? t('auth.noAccount') : t('auth.haveAccount')}
-                                <button
-                                    type="button"
-                                    className="btn btn--link"
-                                    onClick={() => setMode(isLogin ? 'register' : 'login')}
-                                >
-                                    {isLogin ? t('auth.createAccount') : t('auth.signIn')}
+                                {t('auth.haveAccount')}
+                                <button type="button" className="btn btn--link" onClick={() => setMode('login')}>
+                                    {t('auth.signIn')}
                                 </button>
                             </p>
                         )}
                     </footer>
                 </section>
 
-                {/* The other way in, under the card and off it: on the cloth,
-                    quieter than signing in, for someone who wants to see a
-                    game before giving a name. */}
-                <div className="welcome__guest">
-                    <Button
-                        variant="ghost"
-                        size="lg"
-                        block
-                        icon="bot"
-                        className="welcome__guest-btn"
-                        loading={isGuestLoading}
-                        onClick={() => void playAsGuest()}
-                    >
-                        {t('guest.play')}
-                    </Button>
-                    <p className="welcome__guest-note">{t('guest.playNote')}</p>
-                    {guestError && <Note tone="error">{guestError}</Note>}
-                </div>
             </div>
 
                 <footer className="welcome__foot lobby-auth__legal">
@@ -544,7 +544,7 @@ const AuthPage: React.FC = () => {
                 </footer>
             </div>
 
-            {mailLimit && <EmailLimitDialog availableAt={mailLimit} onClose={() => setMailLimit(null)} />}
+            {mailLimit && <EmailLimitDialog limit={mailLimit} onClose={() => setMailLimit(null)} />}
         </main>
     );
 };

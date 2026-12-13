@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { userService } from '../api/userService';
-import { emailLimitOf } from '../api/emailLimit';
+import { emailLimitOf, type EmailLimit } from '../api/emailLimit';
 import EmailLimitDialog from './EmailLimitDialog';
 import { GameKey, GameStats, SettingsResponse } from '../types/user.types';
 import { useAuthContext } from '../context/AuthContext';
@@ -53,7 +53,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [isDeletingAccount, setIsDeletingAccount] = useState(false);
     const [showDeleteSuccess, setShowDeleteSuccess] = useState(false);
-    const [mailLimit, setMailLimit] = useState<Date | null>(null);
+    const [mailLimit, setMailLimit] = useState<EmailLimit | null>(null);
 
     const abortRef = useRef<AbortController | null>(null);
     const currentPwRef = useRef<HTMLInputElement>(null);
@@ -524,7 +524,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
             )}
 
             {/* ---- the address has had its emails for today ---- */}
-            {mailLimit && <EmailLimitDialog availableAt={mailLimit} onClose={() => setMailLimit(null)} />}
+            {mailLimit && <EmailLimitDialog limit={mailLimit} onClose={() => setMailLimit(null)} />}
 
             {/* ---- deletion email sent ---- */}
             {showDeleteSuccess && (
