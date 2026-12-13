@@ -400,8 +400,24 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
                     onClose={() => setShowPasswordChange(false)}
                     width="narrow"
                     dismissOnScrim={false}
+                    className="account-dialog"
+                    actions={
+                        <>
+                            <Button variant="ghost" onClick={() => setShowPasswordChange(false)}>
+                                {t('common.cancel')}
+                            </Button>
+                            <Button type="submit" form="password-form" variant="primary" loading={isChangingPassword}>
+                                {t('profile.change')}
+                            </Button>
+                        </>
+                    }
                 >
-                    <form onSubmit={handleChangePassword} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+                    <form id="password-form" className="account-dialog__body" onSubmit={handleChangePassword} noValidate>
+                        <p className="account-dialog__lead">
+                            <Icon name="lock" size={18} />
+                            {t('profile.passwordText')}
+                        </p>
+                        <div className="account-dialog__fields">
                         <Field
                             ref={currentPwRef}
                             label={t('profile.currentPassword')}
@@ -439,12 +455,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
                             placeholder="••••••••"
                             required
                         />
+                        </div>
 
                         {passwordBanner && <Note tone={passwordBanner.tone}>{passwordBanner.text}</Note>}
-
-                        <Button type="submit" variant="primary" block loading={isChangingPassword}>
-                            {t('profile.changePassword')}
-                        </Button>
                     </form>
                 </Modal>
             )}
@@ -457,26 +470,25 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
                     width="narrow"
                     onClose={() => setShowDeleteConfirm(false)}
                     dismissOnScrim={false}
+                    className="account-dialog"
                     actions={
                         <>
                             <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>
                                 {t('common.cancel')}
                             </Button>
                             <Button variant="danger" loading={isDeletingAccount} onClick={handleDeleteAccount}>
-                                {t('profile.deleteAccount')}
+                                {t('profile.delete')}
                             </Button>
                         </>
                     }
                 >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-                        <Note tone="warning">
+                    <div className="account-dialog__body">
+                        <p className="account-dialog__lead account-dialog__lead--danger">
+                            <Icon name="trash" size={18} />
                             {t('profile.deleteWarning')}
-                        </Note>
-
-                        <p style={{ color: 'var(--text-2)', fontSize: 'var(--fs-sm)' }}>
-                            {t('profile.deleteText')}
                         </p>
 
+                        <div className="account-dialog__fields">
                         <Field
                             ref={deletePwRef}
                             label={t('auth.password')}
@@ -488,9 +500,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ username, onClose, view = 'st
                                 if (deleteError) setDeleteError(null);
                             }}
                             error={deleteError}
+                            hint={t('profile.deleteText')}
                             placeholder="••••••••"
                             required
                         />
+                        </div>
                     </div>
                 </Modal>
             )}
