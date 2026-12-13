@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { tc } from '../../i18n';
+import { playerName, tc } from '../../i18n';
 
 interface TurnBarProps {
     /** When the turn began: an ISO moment from the server. */
@@ -64,7 +64,7 @@ const TurnBar: React.FC<TurnBarProps> = ({
         <span
             className={`turnbar ${urgent ? 'is-urgent' : ''} ${className}`}
             role="timer"
-            aria-label={label && spoken ? `${label}: ${spoken}` : spoken}
+            aria-label={label && spoken ? `${playerName(label)}: ${spoken}` : spoken}
             // The same fraction for a table that draws the time as something
             // other than a bar: belot's ring round a player's plate.
             style={{ '--turn-left': share } as React.CSSProperties}

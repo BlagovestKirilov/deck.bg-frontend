@@ -848,6 +848,7 @@
         "preludePlay": "Play the computer",
         "preludePeople": "Want to play people?",
         "resultTitle": "Enjoyed it?",
+        "full": "Many guests are playing right now. Try again in a moment, or register.",
         "resultText": "Register to play people and earn a rank."
     }
 }

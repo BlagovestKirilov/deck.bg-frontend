@@ -3,7 +3,7 @@ import { CheckerColor, OpeningThrow } from '../../types/tabla.types';
 import { prefersReducedMotion, THROW_MS, useDiceRoll } from '../../hooks/useDiceRoll';
 import { Die } from './TablaBoard';
 import { playDiceSound } from '../../utils/sounds';
-import { t } from '../../i18n';
+import { playerName, t } from '../../i18n';
 
 /** How long a tie stays on the table before both players throw again. */
 const TIE_HOLD_MS = 1300;
@@ -141,7 +141,7 @@ const OpeningRoll: React.FC<{
             style={{ cursor: decided ? 'pointer' : 'default' }}
         >
             <div className="opening__seat">
-                <span className="opening__name truncate">{opponentName}</span>
+                <span className="opening__name truncate">{playerName(opponentName)}</span>
                 {theirDie != null
                     ? <Die value={theirDie} color={theirColor} {...theirThrow} used={decided && iStart} />
                     : <span className="opening__slot" aria-label={t('opening.notThrown')} role="img" />}

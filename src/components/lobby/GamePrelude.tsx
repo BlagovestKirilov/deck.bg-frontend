@@ -8,6 +8,8 @@ import MaintenanceScreen from '../MaintenanceScreen';
 import { t } from '../../i18n';
 import { useAuthContext } from '../../context/AuthContext';
 import GuestInvite from './GuestInvite';
+import Note from '../ui/Note';
+import { useGuestsFull } from '../../api/guestRoom';
 
 interface GamePreludeProps {
     title: string;
@@ -104,6 +106,7 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
     // practice game, nothing is searched for, and nothing is offered after a
     // wait - the way to people is registering.
     const { isGuest } = useAuthContext();
+    const guestsFull = useGuestsFull();
     const waitedLong = useSearchedFor(isSearching, isGuest ? undefined : fallback?.afterSeconds);
     const searchedFor = useSearchClock(isSearching);
     // Turned down once in this search: not asked again until the next one.
@@ -190,6 +193,7 @@ const GamePrelude: React.FC<GamePreludeProps> = ({
             </p>
 
             {/* Quieter than finding a person, and gone once a search is on. */}
+            {isGuest && guestsFull && !isSearching && <Note tone="info">{t('guest.full')}</Note>}
             {isGuest && <GuestInvite variant="line" />}
 
             {practice && !isSearching && !isGuest && (

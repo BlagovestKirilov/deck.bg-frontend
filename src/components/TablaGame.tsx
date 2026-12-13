@@ -24,12 +24,13 @@ import TurnBar from './ui/TurnBar';
 import ClockChip from './ui/ClockChip';
 import GamePrelude from './lobby/GamePrelude';
 import GuestInvite from './lobby/GuestInvite';
+import { askForComputerGame } from '../api/guestRoom';
 import { TablaArt } from './lobby/GameArt';
 import { isSoundOn, playDiceSound, setSoundOn } from '../utils/sounds';
 import { buzzTimeUp } from '../utils/vibrate';
 import { missedTurnsLeft } from '../utils/missedTurns';
 
-import { t, tc } from '../i18n';
+import { playerName, t, tc } from '../i18n';
 /** What the badge's colour is called aloud; the badge itself is decoration. */
 const colorLabel = (color: CheckerColor): string => t(color === 'white' ? 'tabla.white' : 'tabla.black');
 
@@ -578,7 +579,7 @@ const TablaGame: React.FC = () => {
                         note: t('game.practiceNote'),
                         // Through the search, so the socket is up before the
                         // game is announced on it, as a found opponent is.
-                        onPick: () => startSearch(() => tablaService.searchBot(false)),
+                        onPick: () => startSearch(() => askForComputerGame(() => tablaService.searchBot(false))),
                     }}
                     fallback={{
                         afterSeconds: BOT_OFFER_SECONDS,
@@ -653,7 +654,7 @@ const TablaGame: React.FC = () => {
                             </span>
                         )}
                         <span className="truncate" style={{ color: 'var(--text-1)', fontWeight: 700 }}>
-                            {opponentName}
+                            {playerName(opponentName)}
                         </span>
                     </span>
                     <span className="pip-count">
@@ -729,7 +730,7 @@ const TablaGame: React.FC = () => {
                     <div className="tabla-hud__me">
                         <span className="tabla-hud__name" data-reaction-anchor={username}>
                             <span className="truncate" style={{ color: 'var(--gold)', fontWeight: 700 }}>
-                                {username}
+                                {playerName(username)}
                             </span>
                             <span className="pip-count">
                                 <PipDie color={myColor} />

@@ -21,6 +21,7 @@ import {
 } from '../../types/belot.types';
 import Button from '../ui/Button';
 import GamePrelude from '../lobby/GamePrelude';
+import { askForComputerGame } from '../../api/guestRoom';
 import { BelotArt } from '../lobby/GameArt';
 import Icon from '../ui/Icon';
 import { ReactionButton, ReactionLayer, ReactionPlace } from '../ui/Reactions';
@@ -43,7 +44,7 @@ import '../../styles/belot.css';
 
 import { buzzTimeUp } from '../../utils/vibrate';
 import { belotHurry, playedForYou } from '../../utils/missedTurns';
-import { t, tc } from '../../i18n';
+import { playerName, t, tc } from '../../i18n';
 
 /** Play runs counter-clockwise, so the seat after yours sits to your right. */
 const ORDER: BelotSeatName[] = ['NORTH', 'WEST', 'SOUTH', 'EAST'];
@@ -570,7 +571,7 @@ const BelotGame: React.FC = () => {
                         note: t('game.practiceNote'),
                         // Through the search, so the socket is up before the
                         // table is announced on it.
-                        onPick: () => startSearch(() => belotService.searchBot(false)),
+                        onPick: () => startSearch(() => askForComputerGame(() => belotService.searchBot(false))),
                     }}
                     fallback={{
                         afterSeconds: BOT_OFFER_SECONDS,
@@ -812,7 +813,7 @@ const BelotGame: React.FC = () => {
                         ].filter(Boolean).join(' ')}
                         data-reaction-anchor={you.username}
                         >
-                            <span className="belot__you-name">{you.username}</span>
+                            <span className="belot__you-name">{playerName(you.username)}</span>
                             {toAct === you.seat && (
                                 <TurnBar startedAt={state.turn?.startedAt} deadline={state.turn?.deadline}
                                          urgentSeconds={URGENT_SECONDS} className="belot__turnbar" />
@@ -962,7 +963,7 @@ const Opponent: React.FC<{
                         <Icon name="bot" size={16} />
                     </span>
                 )}
-                <span className="belot__name">{seat?.username ?? t('belot.free')}</span>
+                <span className="belot__name">{playerName(seat?.username) ?? t('belot.free')}</span>
                 {seat && !state.play && state.dealerSeat === seat.seat && <Dealer />}
                 {seat && toAct === seat.seat && (
                     <TurnBar startedAt={state.turn?.startedAt} deadline={state.turn?.deadline}
