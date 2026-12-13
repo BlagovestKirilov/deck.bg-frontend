@@ -919,6 +919,51 @@
     .settings__group { padding: 0 var(--sp-3); }
 }
 
+/* ---- Password and deletion dialogs: the settings page's language - one
+   quiet line with a gold icon, then the fields in a single framed group
+   split by hairlines, labels in sentence case ---- */
+
+.account-dialog .btn { font-family: var(--lobby-body); }
+.account-dialog__body { display: flex; flex-direction: column; gap: var(--sp-4); }
+
+.account-dialog__lead {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--text-2);
+}
+.account-dialog__lead svg { flex: none; margin-top: 1px; color: var(--gold); }
+.account-dialog__lead--danger svg { color: var(--danger-bright); }
+
+.account-dialog__fields {
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--sp-4);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+}
+.account-dialog__fields .field { padding: var(--sp-4) 0; }
+.account-dialog__fields .field + .field { border-top: 1px solid var(--line); }
+.account-dialog__fields .field__label {
+    font-size: var(--fs-md);
+    color: var(--text-1);
+    letter-spacing: 0;
+    text-transform: none;
+}
+.account-dialog__fields .field__hint { color: var(--text-3); }
+.modal--danger.account-dialog .account-dialog__fields {
+    border-color: rgba(255, 154, 154, 0.22);
+    background: rgba(194, 65, 63, 0.06);
+}
+
+@media (max-width: 420px) {
+    .account-dialog__fields { padding: 0 var(--sp-3); }
+}
+
 /* ---- The username's menu in the top bar ---- */
 
 .account-menu { position: relative; display: inline-flex; min-width: 0; }
