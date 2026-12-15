@@ -2227,7 +2227,7 @@ const SantaseGame: React.FC = () => {
                                         </div>
                                     </div>
                                     </>)}
-                                    {isGuest && <GuestInvite variant="result" />}
+                                    {isGuest && <GuestInvite variant="result" game={{ id: gameState.gameId, won: iWon }} />}
                                 </div>
                             </Modal>
                         );

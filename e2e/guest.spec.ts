@@ -64,7 +64,8 @@ test.describe('guest play', () => {
         await page.goto('/play/tabla');
 
         await expect(page.getByRole('button', { name: /Търси/ })).toHaveCount(0);
-        await expect(page.getByText('Искаш срещу хора?')).toBeVisible();
+        // A new guest is not asked to register before a game.
+        await expect(page.getByText('Искаш срещу хора?')).toHaveCount(0);
         await page.getByRole('button', { name: 'Играй срещу компютъра' }).click();
 
         // The game is asked for once the socket is up, which needs a server;
@@ -74,19 +75,55 @@ test.describe('guest play', () => {
         await expect(page.getByText(/Търсим/)).toHaveCount(0);
     });
 
-    test('registering ends the guest and opens the registration card', async ({ page }) => {
-        await mockApi(page);
-        await page.addInitScript((token) => {
+    /** A guest who has played: `games` finished, `wins` of them won. */
+    async function seedGuest(page: Page, games: number, wins: number) {
+        await page.addInitScript(([token, played, won]) => {
             if (!sessionStorage.getItem('seeded')) {
-                localStorage.setItem('token', token);
+                localStorage.setItem('token', token as string);
                 localStorage.setItem('username', 'Гост4821');
+                localStorage.setItem('guestTally', JSON.stringify({ username: 'Гост4821', games: played, wins: won, counted: [] }));
                 sessionStorage.setItem('seeded', '1');
             }
-        }, TOKEN);
+        }, [TOKEN, games, wins] as const);
+    }
+
+    test('no invitation before the first win or the third game', async ({ page }) => {
+        await mockApi(page);
+        await seedGuest(page, 2, 0);
+        await page.goto('/');
+
+        await expect(page.getByRole('heading', { name: 'Избери игра' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Регистрация' })).toHaveCount(0);
+        // The way to an account is still in the menu.
+        await page.getByRole('button', { name: /Гост4821/ }).click();
+        await expect(page.getByRole('menuitem', { name: /Регистрирай се/ })).toBeVisible();
+    });
+
+    test('after the first win the invitation names it', async ({ page }) => {
+        await mockApi(page);
+        await seedGuest(page, 1, 1);
+        await page.goto('/');
+
+        await expect(page.getByText('Една победа срещу компютъра досега.', { exact: false })).toBeVisible();
+    });
+
+    test('after the third game, won or not, it is asked too', async ({ page }) => {
+        await mockApi(page);
+        await seedGuest(page, 3, 0);
+        await page.goto('/');
+
+        await expect(page.getByText('3 изиграни игри срещу компютъра.', { exact: false })).toBeVisible();
+    });
+
+    test('registering ends the guest and opens the registration card', async ({ page }) => {
+        await mockApi(page);
+        await seedGuest(page, 3, 1);
         await page.goto('/');
 
         await page.getByRole('button', { name: 'Регистрация' }).click();
         await expect(page.getByRole('heading', { name: 'Нов профил' })).toBeVisible();
         expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull();
+        // The guest's tally goes with the guest.
+        expect(await page.evaluate(() => localStorage.getItem('guestTally'))).toBeNull();
     });
 });

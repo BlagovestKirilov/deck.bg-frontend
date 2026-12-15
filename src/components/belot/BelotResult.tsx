@@ -100,7 +100,7 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
                     <Names names={themNames} />
                 </span>
             </p>}
-            {isGuest && <GuestInvite variant="result" />}
+            {isGuest && <GuestInvite variant="result" game={{ id: state.gameId, won }} />}
         </Modal>
     );
 };

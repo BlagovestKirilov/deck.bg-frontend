@@ -997,7 +997,7 @@ const TablaGame: React.FC = () => {
                             </p>
                         )}
                         </>)}
-                        {isGuest && <GuestInvite variant="result" />}
+                        {isGuest && <GuestInvite variant="result" game={{ id: state.gameId, won: iWon }} />}
                     </div>
                 </Modal>
             )}

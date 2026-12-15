@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../../context/AuthContext';
 import { useLanguage } from '../../i18n';
 import Button from '../ui/Button';
 import Icon from '../ui/Icon';
+import { countGuestGame, guestTally, inviteDue, type GuestTally } from './guestTally';
 
 /**
  * From a guest's session to registering: the guest's session ends - a guest
@@ -25,15 +26,30 @@ interface GuestInviteProps {
      * start button, `result` at the foot of a finished game.
      */
     variant: 'strip' | 'line' | 'result';
+    /** On a result: the game just finished, counted into the guest's tally. */
+    game?: { id: string; won: boolean };
 }
 
 /**
  * The one thing a guest is asked: register, to play people. Said the same
- * way wherever it stands, and never in the way of the game itself.
+ * way wherever it stands, and never in the way of the game itself - and not
+ * before the guest's first win or third game, so it asks someone who has had
+ * a game worth coming back for, and says what they have played so far.
  */
-const GuestInvite: React.FC<GuestInviteProps> = ({ variant }) => {
-    const { t } = useLanguage();
+const GuestInvite: React.FC<GuestInviteProps> = ({ variant, game }) => {
+    const { t, tc } = useLanguage();
+    const { user } = useAuthContext();
     const register = useRegisterFromGuest();
+    const username = user?.username ?? '';
+    // Counted once, as the result is first drawn; the tally skips a game it
+    // has already counted, so a redraw (or React's double render) adds nothing.
+    const [tally] = useState<GuestTally>(() =>
+        game ? countGuestGame(username, game.id, game.won) : guestTally(username));
+
+    if (!inviteDue(tally)) return null;
+
+    const sofar = tally.wins > 0 ? tc('guest.tallyWins', tally.wins) : tc('guest.tallyGames', tally.games);
+    const firstWin = !!game?.won && tally.wins === 1;
 
     if (variant === 'line') {
         return (
@@ -56,10 +72,12 @@ const GuestInvite: React.FC<GuestInviteProps> = ({ variant }) => {
             </span>
             <span className="guest-invite__text">
                 <span className="guest-invite__title">
-                    {variant === 'result' ? t('guest.resultTitle') : t('guest.stripTitle')}
+                    {variant === 'result'
+                        ? (firstWin ? t('guest.firstWin') : t('guest.resultTitle'))
+                        : t('guest.stripTitle')}
                 </span>
                 <span className="guest-invite__body">
-                    {variant === 'result' ? t('guest.resultText') : t('guest.stripText')}
+                    {sofar} {t('guest.stripText')}
                 </span>
             </span>
             <Button variant="secondary" size="sm" className="guest-invite__go" onClick={register}>
