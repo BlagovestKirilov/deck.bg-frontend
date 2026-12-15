@@ -1,6 +1,6 @@
 {
   "appId": "com.santase.game",
-  "appName": "Santase Game",
+  "appName": "DECK.BG",
   "webDir": "dist",
   "server": {
     "androidScheme": "https",
