@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The pages worth finding. The rules pages are written out as plain HTML
+     at build time (scripts/prerender.mjs), so a crawler reads them without
+     running the app. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://deck.bg/</loc></url>
+  <url><loc>https://deck.bg/rules/belot</loc></url>
+  <url><loc>https://deck.bg/rules/santase</loc></url>
+  <url><loc>https://deck.bg/rules/tabla</loc></url>
+  <url><loc>https://deck.bg/privacy</loc></url>
+</urlset>

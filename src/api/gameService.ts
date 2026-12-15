@@ -1,10 +1,14 @@
 import { ReactionCode } from '../utils/reactions';
 import apiClient from './apiClient';
+import { track } from './analytics';
+import { isGuestSession } from './siteStatus';
 import { ActiveGameResponse } from '../types/game.types';
 
 export const gameService = {
-    searchGame: () =>
-        apiClient.post('/santase/search'),
+    searchGame: () => {
+        track('search', { game: 'santase' });
+        return apiClient.post('/santase/search');
+    },
 
     /** Leaves the queue. */
     cancelSearch: () => apiClient.post('/santase/cancel-search'),
@@ -15,8 +19,10 @@ export const gameService = {
      * the rank. The game is announced on the search topic, as a found
      * opponent is.
      */
-    searchBot: (ranked: boolean) =>
-        apiClient.post('/santase/search-bot', null, { params: { ranked } }),
+    searchBot: (ranked: boolean) => {
+        track('bot_game', { game: 'santase', ranked, guest: isGuestSession() });
+        return apiClient.post('/santase/search-bot', null, { params: { ranked } });
+    },
 
     /** Cut the deck of a new deal, when this player leads it: `at` 2..22 of the 24. */
     cut: (at: number) =>

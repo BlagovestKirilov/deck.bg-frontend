@@ -1,5 +1,7 @@
 import { ReactionCode } from '../utils/reactions';
 import apiClient from './apiClient';
+import { track } from './analytics';
+import { isGuestSession } from './siteStatus';
 import { ActiveGameResponse } from '../types/game.types';
 
 /**
@@ -7,7 +9,10 @@ import { ActiveGameResponse } from '../types/game.types';
  * empty body and the real state arrives over STOMP.
  */
 export const tablaService = {
-    searchGame: () => apiClient.post('/tabla/search'),
+    searchGame: () => {
+        track('search', { game: 'tabla' });
+        return apiClient.post('/tabla/search');
+    },
     /** Leaves the queue. */
     cancelSearch: () => apiClient.post('/tabla/cancel-search'),
 
@@ -17,7 +22,10 @@ export const tablaService = {
      * the rank. The game is announced on the search topic, as a found
      * opponent is.
      */
-    searchBot: (ranked: boolean) => apiClient.post('/tabla/search-bot', null, { params: { ranked } }),
+    searchBot: (ranked: boolean) => {
+        track('bot_game', { game: 'tabla', ranked, guest: isGuestSession() });
+        return apiClient.post('/tabla/search-bot', null, { params: { ranked } });
+    },
 
     getInitialState: () => apiClient.get('/tabla/state'),
 

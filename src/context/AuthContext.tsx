@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { isGuestSession } from '../api/siteStatus';
+import { forgetGuestTally } from '../components/lobby/guestTally';
 
 interface User {
     username: string;
@@ -73,6 +74,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         localStorage.removeItem('token');
         localStorage.removeItem('refreshToken');
         localStorage.removeItem('username');
+        // A guest's games go with the guest.
+        forgetGuestTally();
 
         setUser(null);
     };

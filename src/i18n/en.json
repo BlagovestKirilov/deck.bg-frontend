@@ -850,7 +850,15 @@
         "preludePeople": "Want to play people?",
         "resultTitle": "Enjoyed it?",
         "full": "Many guests are playing right now. Try again in a moment, or register.",
-        "resultText": "Register to play people and earn a rank."
+        "firstWin": "First win!",
+        "tallyWins": {
+            "one": "One win against the computer so far.",
+            "other": "{count} wins against the computer so far."
+        },
+        "tallyGames": {
+            "one": "{count} game against the computer so far.",
+            "other": "{count} games against the computer so far."
+        }
     },
     "mailLimit": {
         "title": "No more emails today",

@@ -1,5 +1,6 @@
 import apiClient from './apiClient';
 import { AuthRequest, AuthResponse } from '../types/auth.types';
+import { track } from './analytics';
 
 export const authService = {
     login: async (credentials: AuthRequest): Promise<AuthResponse> => {
@@ -9,12 +10,14 @@ export const authService = {
 
     register: async (credentials: AuthRequest): Promise<AuthResponse> => {
         const { data } = await apiClient.post<AuthResponse>('/auth/register', credentials);
+        track('register');
         return data;
     },
 
     /** Play as a guest: the computer only, under a name the server makes up. */
     guest: async (language: 'bg' | 'en'): Promise<AuthResponse> => {
         const { data } = await apiClient.post<AuthResponse>('/auth/guest', { language });
+        track('guest_start', { language });
         return data;
     },
 
