@@ -38,3 +38,6 @@ android/app/*.keystore
 # Build output. The Dockerfile runs npm run build itself and serves that,
 # so a committed bundle is never the one deployed.
 /dist
+
+# The rules pages' server render, used once by the build and removed by it
+/dist-ssr

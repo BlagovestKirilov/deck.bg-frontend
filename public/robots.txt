@@ -1,3 +1,7 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+# Behind a sign-in, or nothing to read: the admin page and the game tables.
+Disallow: /admin
+Disallow: /play/
+
+Sitemap: https://deck.bg/sitemap.xml

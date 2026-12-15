@@ -62,7 +62,8 @@ function stored(): Language {
 
 let current: Language = stored();
 const listeners = new Set<() => void>();
-document.documentElement.lang = current;
+// Not when the build renders the rules pages ahead of time: there is no document.
+if (typeof document !== 'undefined') document.documentElement.lang = current;
 
 function lookup(language: Language, key: string): unknown {
     return key.split('.').reduce<unknown>(
