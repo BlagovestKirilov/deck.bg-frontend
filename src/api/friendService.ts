@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import { track } from './analytics';
 import {
     ChallengeAcceptedResponse, ChallengeGame, FriendRanksResponse, FriendSearchResponse, FriendsResponse, TableRole,
 } from '../types/friends.types';
@@ -30,8 +31,11 @@ export const friendService = {
     remove: async (username: string): Promise<FriendsResponse> =>
         (await apiClient.delete<FriendsResponse>(`/friends/${encodeURIComponent(username)}`)).data,
 
-    challenge: async (username: string, game: ChallengeGame): Promise<FriendsResponse> =>
-        (await apiClient.post<FriendsResponse>('/friends/challenges', { username, game })).data,
+    challenge: async (username: string, game: ChallengeGame): Promise<FriendsResponse> => {
+        const { data } = await apiClient.post<FriendsResponse>('/friends/challenges', { username, game });
+        track('challenge_sent', { game: game.toLowerCase() });
+        return data;
+    },
 
     acceptChallenge: async (id: string): Promise<ChallengeAcceptedResponse> =>
         (await apiClient.post<ChallengeAcceptedResponse>(`/friends/challenges/${id}/accept`)).data,
@@ -43,8 +47,11 @@ export const friendService = {
         (await apiClient.delete<FriendsResponse>(`/friends/challenges/${id}`)).data,
 
     /** Gathers a belot table: three friends asked to the seats around you. */
-    gatherTable: async (partner: string, left: string, right: string): Promise<FriendsResponse> =>
-        (await apiClient.post<FriendsResponse>('/friends/tables', { game: 'BELOT', partner, left, right })).data,
+    gatherTable: async (partner: string, left: string, right: string): Promise<FriendsResponse> => {
+        const { data } = await apiClient.post<FriendsResponse>('/friends/tables', { game: 'BELOT', partner, left, right });
+        track('table_invite', { game: 'belot' });
+        return data;
+    },
 
     acceptTable: async (id: string): Promise<FriendsResponse> =>
         (await apiClient.post<FriendsResponse>(`/friends/tables/${id}/accept`)).data,

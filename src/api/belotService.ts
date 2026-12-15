@@ -1,5 +1,7 @@
 import { ReactionCode } from '../utils/reactions';
 import apiClient from './apiClient';
+import { track } from './analytics';
+import { isGuestSession } from './siteStatus';
 import { BelotBidKind, BelotCard, BelotContract, BelotProfile, BelotState } from '../types/belot.types';
 
 /**
@@ -12,14 +14,20 @@ import { BelotBidKind, BelotCard, BelotContract, BelotProfile, BelotState } from
  */
 export const belotService = {
     /** Sit down: at the table this player already has, or at one short of four. */
-    search: () => apiClient.post('/belot/search'),
+    search: () => {
+        track('search', { game: 'belot' });
+        return apiClient.post('/belot/search');
+    },
 
     /**
      * A table with the computer at it: practice - you and three computers -
      * or, with `fill`, the table you are waiting at with its free seats taken
      * by computers. Neither counts for the rank. The state is the answer.
      */
-    searchBot: (fill: boolean) => apiClient.post('/belot/search-bot', null, { params: { fill } }),
+    searchBot: (fill: boolean) => {
+        track('bot_game', { game: 'belot', fill, guest: isGuestSession() });
+        return apiClient.post('/belot/search-bot', null, { params: { fill } });
+    },
 
     /**
      * This seat's view: 200 with it, also sent on the socket, or 204 at no

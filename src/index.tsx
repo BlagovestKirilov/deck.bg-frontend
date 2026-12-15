@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
+import { initAnalytics } from './api/analytics';
+
+initAnalytics();
 
 const root = ReactDOM.createRoot(
     document.getElementById('root') as HTMLElement
