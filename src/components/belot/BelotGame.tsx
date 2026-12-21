@@ -550,8 +550,8 @@ const BelotGame: React.FC = () => {
     if (!state || state.status === 'WAITING') {
         const seated = state?.seats.length ?? 0;
         // Computers fill the free seats only once every person at the table
-        // has said yes, so nobody is put at a game that does not count
-        // without choosing it.
+        // has said yes, so nobody is put at a ranked game with a computer
+        // for a partner without choosing it.
         const people = state?.seats.filter((seat) => !seat.bot) ?? [];
         const agreed = people.filter((seat) => seat.wantsComputers);
         const iAgreed = agreed.some((seat) => seat.username === username);
