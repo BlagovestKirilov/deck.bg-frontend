@@ -550,8 +550,8 @@ const BelotGame: React.FC = () => {
     if (!state || state.status === 'WAITING') {
         const seated = state?.seats.length ?? 0;
         // Computers fill the free seats only once every person at the table
-        // has said yes, so nobody is put at a game that does not count
-        // without choosing it.
+        // has said yes, so nobody is put at a ranked game with a computer
+        // for a partner without choosing it.
         const people = state?.seats.filter((seat) => !seat.bot) ?? [];
         const agreed = people.filter((seat) => seat.wantsComputers);
         const iAgreed = agreed.some((seat) => seat.username === username);
@@ -696,7 +696,7 @@ const BelotGame: React.FC = () => {
                                     {doubling === 'CONTRA' ? '×2' : '×4'}
                                 </span>
                             )}
-                            {declarer && <span className="belot__declared-by">{declarer}</span>}
+                            {declarer && <span className="belot__declared-by">{playerName(declarer)}</span>}
                         </span>
                     )}
                     {state.hangingPoints > 0 && (
@@ -967,7 +967,7 @@ const Opponent: React.FC<{
                 {seat && !state.play && state.dealerSeat === seat.seat && <Dealer />}
                 {seat && toAct === seat.seat && (
                     <TurnBar startedAt={state.turn?.startedAt} deadline={state.turn?.deadline}
-                             urgentSeconds={URGENT_SECONDS} className="belot__turnbar" label={seat.username} />
+                             urgentSeconds={URGENT_SECONDS} className="belot__turnbar" label={playerName(seat.username)} />
                 )}
             </span>
         </div>

@@ -279,9 +279,10 @@
 .belot__score {
     position: relative;
     display: grid;
-    grid-template-columns: auto auto;
+    /* Two equal columns with nothing between them but the rule, so the rule
+       is the middle of the sheet and each side is centred in its own half. */
+    grid-template-columns: 1fr 1fr;
     align-items: baseline;
-    gap: 0 var(--sp-3);
     min-height: var(--tap);
     padding: var(--sp-1) var(--sp-3);
     border: 0;
@@ -330,6 +331,10 @@
    hand, and a player checks it more often than anything else here. */
 .belot__declared {
     grid-column: 1 / -1;
+    /* As wide as the two columns and never wider: a long name is cut short
+       here rather than pushing the sheet out over the player opposite. */
+    width: 0;
+    min-width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -341,7 +346,7 @@
 }
 .belot__declared .belot__suit { font-size: var(--fs-md); }
 .belot__declared-by {
-    max-width: 12ch;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -965,9 +970,8 @@
  */
 /* What a seat announced: the same white bubble its call was made in, in the
    same place, because a терца is said out loud from that chair exactly as a
-   bid is. It pops, is read, and goes; its whole life matches the moment it
-   is shown for (ANNOUNCED_FOR_MS in BelotGame). `scale` rather than
-   `transform`, which the seat already uses to put the bubble in place. */
+   bid is. It fades in, is read, and goes; its whole life matches the moment
+   it is shown for (ANNOUNCED_FOR_MS in BelotGame). */
 .belot__said--announce { animation: announce-life 3500ms var(--ease-out); }
 /* A call lands as it is said - each one, so a second pass is seen as one. */
 .belot__said:not(.belot__said--announce) { animation: call-said var(--dur-slow) var(--ease-out) both; }
@@ -1795,6 +1799,14 @@ button.belot__spread:focus-visible {
        their plate on the lower half of it. Their hand is yours turned half
        round — held from above the glass, opening down towards you. */
     .belot__seat--partner { top: calc(var(--belot-back-h) * 0.1 - var(--sp-2)); }
+    /* Their plate keeps to the gap between the score sheet and the two
+       buttons: past that, the name is cut short instead of covered. */
+    .belot__seat--partner .belot__plate {
+        max-width: max(84px, calc(100vw - 2 * 132px));
+        padding-inline: var(--sp-2);
+    }
+    .belot__seat--partner .belot__name { min-width: 0; }
+    .belot__score { padding-inline: var(--sp-2); }
     .belot__seat--partner > .belot__backs { transform: translateY(-35%); }
     .belot__seat--partner .card-back {
         transform-origin: 50% -130%;
@@ -1849,4 +1861,18 @@ button.belot__spread:focus-visible {
     .belot__held:has(.pcard--playable) { translate: none; }
     .belot__hand .pcard--playable:hover,
     .belot__hand .pcard--playable:active { transform: none; }
+}
+
+/* A phone held upright: the bid panel leaves each side player about ninety
+   pixels, too few for the computer's mark and a name in one line. The mark
+   goes over the name, and the name is cut short where the panel begins
+   (half the screen less half its narrowest width, 196px) rather than
+   running under it. */
+@media (max-width: 640px) {
+    .belot__seat--left .belot__who,
+    .belot__seat--right .belot__who { flex-direction: column; gap: 0; line-height: 1.2; }
+    .belot__seat--left .belot__name,
+    .belot__seat--right .belot__name {
+        max-width: min(8ch, calc(50vw - 98px - var(--belot-edge) - var(--sp-2)));
+    }
 }

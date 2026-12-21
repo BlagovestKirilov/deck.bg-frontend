@@ -80,10 +80,10 @@ const BelotResult: React.FC<Props> = ({ state, ourTeam, onLeave, onAgain }) => {
             <h2 className="game-result__verdict">{verdict}</h2>
             {versus && <p className="game-result__versus">{versus}</p>}
             {reason && <p className="game-result__reason">{reason}</p>}
-            {state.friendly && (
+            {(state.friendly || state.seats.some((seat) => seat.bot)) && (
                 <p className="game-result__reason">
-                    {state.seats.some((seat) => seat.bot)
-                        ? t('belot.botTable')
+                    {!state.friendly ? t('game.botRanked')
+                        : state.seats.some((seat) => seat.bot) ? t('belot.botTable')
                         : t('belot.friendly')}
                 </p>
             )}
