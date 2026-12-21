@@ -696,7 +696,7 @@ const BelotGame: React.FC = () => {
                                     {doubling === 'CONTRA' ? '×2' : '×4'}
                                 </span>
                             )}
-                            {declarer && <span className="belot__declared-by">{declarer}</span>}
+                            {declarer && <span className="belot__declared-by">{playerName(declarer)}</span>}
                         </span>
                     )}
                     {state.hangingPoints > 0 && (
@@ -967,7 +967,7 @@ const Opponent: React.FC<{
                 {seat && !state.play && state.dealerSeat === seat.seat && <Dealer />}
                 {seat && toAct === seat.seat && (
                     <TurnBar startedAt={state.turn?.startedAt} deadline={state.turn?.deadline}
-                             urgentSeconds={URGENT_SECONDS} className="belot__turnbar" label={seat.username} />
+                             urgentSeconds={URGENT_SECONDS} className="belot__turnbar" label={playerName(seat.username)} />
                 )}
             </span>
         </div>
