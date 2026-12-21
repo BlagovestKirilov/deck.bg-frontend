@@ -287,6 +287,8 @@ test.describe('the admin page', () => {
         const { lists } = await signedIn(page, 'ADMIN');
         await page.goto('/admin/players');
         const rows = page.locator('.admin-player__name');
+        // What was asked for is polled: the row a filter leads to can be on
+        // screen already from the one before, ahead of the new request.
 
         await page.getByLabel('Потребителско име').fill('KO9');
         await expect(rows).toHaveText(['petko91']);
@@ -295,7 +297,7 @@ test.describe('the admin page', () => {
         await page.getByRole('button', { name: 'Изчисти филтрите' }).click();
         await page.getByLabel('Роля').selectOption('ADMIN');
         await expect(rows).toHaveText(['boss']);
-        expect(lists.at(-1)!.searchParams.get('role')).toBe('ADMIN');
+        await expect.poll(() => lists.at(-1)!.searchParams.get('role')).toBe('ADMIN');
 
         await page.getByLabel('Роля').selectOption('');
         await page.getByLabel('Достъп до игрите').selectOption('BETA');
@@ -304,11 +306,11 @@ test.describe('the admin page', () => {
         await page.getByLabel('Достъп до игрите').selectOption('');
         await page.getByLabel('Подреди').selectOption('username,asc');
         await expect(rows.first()).toHaveText('boss');
-        expect(lists.at(-1)!.searchParams.get('sort')).toBe('username,asc');
+        await expect.poll(() => lists.at(-1)!.searchParams.get('sort')).toBe('username,asc');
 
         await page.getByLabel('Подреди').selectOption('lastLoginAt,desc');
         await expect(rows.first()).toHaveText('petko91');
-        expect(lists.at(-1)!.searchParams.get('sort')).toBe('lastLoginAt,desc');
+        await expect.poll(() => lists.at(-1)!.searchParams.get('sort')).toBe('lastLoginAt,desc');
 
         await page.getByLabel('Потребителско име').fill('zzz');
         await expect(page.getByText('Никой потребител не отговаря на тези филтри.')).toBeVisible();
