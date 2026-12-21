@@ -78,6 +78,11 @@ export interface BelotPlayedCard {
 export interface BelotPlayView {
     contract: BelotContract;
     declarer: BelotSeatName;
+    /**
+     * Whether it was doubled - and so which call closed the bidding, a pass or
+     * a recontra. Absent from an older server.
+     */
+    doubling?: BelotDoubling;
     toAct: BelotSeatName;
     trickNo: number;
     /** The trick in progress, or the one just finished until somebody leads. */

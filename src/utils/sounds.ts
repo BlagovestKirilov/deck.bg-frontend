@@ -109,6 +109,14 @@ function audioFor(name: Sound): HTMLAudioElement {
     return audio;
 }
 
+/**
+ * Fetches recordings before they are wanted. One fetched only when it is
+ * said comes after its bubble by however long the network takes.
+ */
+export function preloadSounds(names: Sound[]): void {
+    names.forEach(audioFor);
+}
+
 function sayNext(): void {
     const name = queue.shift();
     if (!name) {

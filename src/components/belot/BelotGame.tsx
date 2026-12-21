@@ -32,7 +32,7 @@ import TurnBar from '../ui/TurnBar';
 import BelotCardFace from './BelotCardFace';
 import { DeclarePanel, keyOf } from './BelotChoices';
 import Announced, { announcementsBySeat, soundOfAnnouncement } from './BelotDeclarations';
-import { isSoundOn, playCardSound, playSound, playTrickTakenSound, setSoundOn, Sound } from '../../utils/sounds';
+import { isSoundOn, playCardSound, playSound, preloadSounds, playTrickTakenSound, setSoundOn, Sound } from '../../utils/sounds';
 import { DealOverlay, useDealRun } from './BelotDealAnimation';
 import BelotHandResult from './BelotHandResult';
 import BelotResult from './BelotResult';
@@ -159,6 +159,11 @@ const CONTRACT_SOUND: Record<BelotContract, Sound> = {
     ALL_TRUMPS: 'allTrumps',
 };
 
+/** Everything that can be said at the table, fetched as the screen opens. */
+const CALL_SOUNDS: Sound[] = [
+    'pass', ...Object.values(CONTRACT_SOUND), 'contra', 'recontra', 'belote', 'terz', 'quarte', 'quinte', 'carre',
+];
+
 function soundOfBid(bid: BelotBidView): Sound | undefined {
     switch (bid.kind) {
         case 'PASS': return 'pass';
@@ -191,6 +196,7 @@ const BelotGame: React.FC = () => {
     const navigate = useNavigate();
     const { user } = useAuthContext();
     const username = user?.username ?? '';
+    useEffect(() => preloadSounds(CALL_SOUNDS), []);
 
     const { state: live, isConnected, noTable, searching, startSearch, cancelSearch, unavailable } = useBelotTable(username);
     // The bidding's last word stays on the table a moment before the hand goes on.
