@@ -1862,3 +1862,17 @@ button.belot__spread:focus-visible {
     .belot__hand .pcard--playable:hover,
     .belot__hand .pcard--playable:active { transform: none; }
 }
+
+/* A phone held upright: the bid panel leaves each side player about ninety
+   pixels, too few for the computer's mark and a name in one line. The mark
+   goes over the name, and the name is cut short where the panel begins
+   (half the screen less half its narrowest width, 196px) rather than
+   running under it. */
+@media (max-width: 640px) {
+    .belot__seat--left .belot__who,
+    .belot__seat--right .belot__who { flex-direction: column; gap: 0; line-height: 1.2; }
+    .belot__seat--left .belot__name,
+    .belot__seat--right .belot__name {
+        max-width: min(8ch, calc(50vw - 98px - var(--belot-edge) - var(--sp-2)));
+    }
+}
