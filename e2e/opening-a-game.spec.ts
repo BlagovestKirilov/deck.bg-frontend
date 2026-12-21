@@ -306,6 +306,34 @@ test('opening belot at a table: drawn from the answer while the socket connects'
     await expect(page.getByText('ninja2011').first()).toBeVisible();
 });
 
+/** The belot socket, answered here: `push` sends the table a state, as the server does. */
+async function belotSocket(page: Page): Promise<{ push: (state: unknown) => void; subscribed: () => boolean }> {
+    await page.route('**/ws-game/info**', (route) => route.fulfill({
+        json: { websocket: true, origins: ['*:*'], cookie_needed: false, entropy: 1 },
+    }));
+    let push: (state: unknown) => void = () => undefined;
+    let subscribed = false;
+    await page.routeWebSocket(/ws-game/, (socket) => {
+        socket.send('o');
+        socket.onMessage((message) => {
+            const frames: string[] = JSON.parse(String(message));
+            frames.forEach((frame) => {
+                if (frame.startsWith('CONNECT')) {
+                    socket.send(`a${JSON.stringify(['CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0'])}`);
+                }
+                const topic = /destination:(\/topic\/belot\/.*)/.exec(frame)?.[1];
+                if (!frame.startsWith('SUBSCRIBE') || !topic) return;
+                const id = /id:(.*)/.exec(frame)![1];
+                push = (state) => socket.send(`a${JSON.stringify([
+                    `MESSAGE\nsubscription:${id}\nmessage-id:1\ndestination:${topic}\n\n${JSON.stringify(state)}\0`,
+                ])}`);
+                subscribed = true;
+            });
+        });
+    });
+    return { push: (state) => push(state), subscribed: () => subscribed };
+}
+
 test('belot: speaking first after the cut does not buzz, running out of time does', async ({ page }) => {
     await signedIn(page);
     await page.addInitScript(() => {
@@ -338,33 +366,11 @@ test('belot: speaking first after the cut does not buzz, running out of time doe
     // The deck is being cut by somebody else, on a clock already under the
     // ten seconds a player is warned at.
     await page.route(`${API}/belot/state`, (route) => route.fulfill({ json: table(null, other, 8) }));
-    await page.route('**/ws-game/info**', (route) => route.fulfill({
-        json: { websocket: true, origins: ['*:*'], cookie_needed: false, entropy: 1 },
-    }));
-    let push: (state: unknown) => void = () => undefined;
-    let subscribed = false;
-    await page.routeWebSocket(/ws-game/, (socket) => {
-        socket.send('o');
-        socket.onMessage((message) => {
-            const frames: string[] = JSON.parse(String(message));
-            frames.forEach((frame) => {
-                if (frame.startsWith('CONNECT')) {
-                    socket.send(`a${JSON.stringify(['CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0'])}`);
-                }
-                const topic = /destination:(\/topic\/belot\/.*)/.exec(frame)?.[1];
-                if (!frame.startsWith('SUBSCRIBE') || !topic) return;
-                const id = /id:(.*)/.exec(frame)![1];
-                push = (state) => socket.send(`a${JSON.stringify([
-                    `MESSAGE\nsubscription:${id}\nmessage-id:1\ndestination:${topic}\n\n${JSON.stringify(state)}\0`,
-                ])}`);
-                subscribed = true;
-            });
-        });
-    });
+    const { push, subscribed } = await belotSocket(page);
 
     await page.goto('/play/belot');
     await expect(page.locator('.belot__table')).toBeVisible();
-    await expect.poll(() => subscribed).toBe(true);
+    await expect.poll(subscribed).toBe(true);
     // The count of the cut has to be on the screen before the turn replaces it.
     await page.waitForTimeout(700);
 
@@ -376,3 +382,97 @@ test('belot: speaking first after the cut does not buzz, running out of time doe
     await expect(page.locator('.belot__hurry')).toBeVisible();
     expect(await buzzes(), 'a turn that is running out').toBeGreaterThan(0);
 });
+
+/** Which seat said what, as its bubble went up and as its recording started, in milliseconds. */
+type Heard = { bubbles: { seat: string; at: number }[]; sounds: { file: string; at: number }[] };
+
+for (const { name, open, live, closed, sounds } of [
+    {
+        name: 'a pass made for a seat with no choice is shown as it is said',
+        open: { said: [['SOUTH', 'BID', 'ALL_TRUMPS']], toAct: 'EAST', doubling: 'NONE' },
+        live: { said: [['SOUTH', 'BID', 'ALL_TRUMPS'], ['EAST', 'PASS'], ['NORTH', 'PASS']], toAct: 'WEST', doubling: 'NONE' },
+        sounds: ['pas', 'pas'],
+    },
+    {
+        name: 'a recontra nobody can answer is said, then the three passes',
+        open: { said: [['SOUTH', 'BID', 'ALL_TRUMPS'], ['EAST', 'CONTRA']], toAct: 'NORTH', doubling: 'CONTRA' },
+        live: null,
+        sounds: ['rekontra', 'pas', 'pas', 'pas'],
+    },
+    {
+        name: 'a recontra said after two passes is not taken for a third pass',
+        open: {
+            said: [['SOUTH', 'BID', 'ALL_TRUMPS'], ['EAST', 'CONTRA'], ['NORTH', 'PASS'], ['WEST', 'PASS']],
+            toAct: 'SOUTH', doubling: 'CONTRA',
+        },
+        live: null,
+        closed: 'RECONTRA',
+        sounds: ['rekontra', 'pas', 'pas', 'pas'],
+    },
+    {
+        name: 'a third pass over a contra is said as a pass',
+        open: {
+            said: [['SOUTH', 'BID', 'ALL_TRUMPS'], ['EAST', 'CONTRA'], ['NORTH', 'PASS'], ['WEST', 'PASS']],
+            toAct: 'SOUTH', doubling: 'CONTRA',
+        },
+        live: null,
+        closed: 'CONTRA',
+        sounds: ['pas'],
+    },
+]) {
+    test(`belot: ${name}`, async ({ page }) => {
+        await signedIn(page);
+        await page.addInitScript(() => {
+            const heard: Heard = { bubbles: [], sounds: [] };
+            Object.assign(window, { heard });
+            // As long as a real one, on a machine with no sound to play it.
+            HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
+                const file = /belot\/(.*)\.mp3/.exec(this.src)?.[1];
+                if (file) heard.sounds.push({ file, at: performance.now() });
+                setTimeout(() => this.onended?.(new Event('ended')), file === 'rekontra' ? 650 : 480);
+                return Promise.resolve();
+            };
+            new MutationObserver((changes) => changes.forEach((change) => change.addedNodes.forEach((node) => {
+                if (node instanceof HTMLElement && node.classList.contains('belot__said')) {
+                    heard.bubbles.push({ seat: node.parentElement?.className ?? '', at: performance.now() });
+                }
+            }))).observe(document, { subtree: true, childList: true });
+        });
+
+        const table = (bidding: { said: string[][]; toAct: string; doubling: string }) => ({
+            ...BELOT_TABLE,
+            dealStatus: 'BIDDING',
+            play: null,
+            lastTrick: null,
+            starting: false,
+            cutAt: 12,
+            bidding: {
+                toAct: bidding.toAct, highestBid: 'ALL_TRUMPS', bidder: 'SOUTH', doubling: bidding.doubling, yours: [],
+                said: bidding.said.map(([seat, kind, contract]) => ({ seat, kind, contract: contract ?? null })),
+            },
+            turn: null,
+        });
+        await page.route(`${API}/belot/state`, (route) => route.fulfill({ json: table(open) }));
+        const { push, subscribed } = await belotSocket(page);
+        await page.goto('/play/belot');
+        await expect(page.locator('.belot__table')).toBeVisible();
+        await expect.poll(subscribed).toBe(true);
+        await page.waitForTimeout(500);
+        await page.evaluate(() => { (window as unknown as { heard: Heard }).heard.bubbles.length = 0; });
+
+        push(live ? table(live) : {
+            ...BELOT_TABLE,
+            dealStatus: 'PLAYING',
+            bidding: null,
+            starting: false,
+            play: { ...BELOT_TABLE.play, doubling: closed },
+        });
+
+        const heard = () => page.evaluate(() => (window as unknown as { heard: Heard }).heard);
+        await expect.poll(async () => (await heard()).sounds.map((sound) => sound.file), { timeout: 8000 }).toEqual(sounds);
+        const { bubbles, sounds: said } = await heard();
+        expect(bubbles.length, 'a bubble for every call').toBe(sounds.length);
+        bubbles.forEach((bubble, i) =>
+            expect(Math.abs(bubble.at - said[i].at), `call ${i + 1}: bubble and word together`).toBeLessThan(150));
+    });
+}
