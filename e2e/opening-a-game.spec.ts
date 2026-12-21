@@ -305,3 +305,74 @@ test('opening belot at a table: drawn from the answer while the socket connects'
     await expect(page.locator('.belot__bar')).toBeVisible({ timeout: 1500 });
     await expect(page.getByText('ninja2011').first()).toBeVisible();
 });
+
+test('belot: speaking first after the cut does not buzz, running out of time does', async ({ page }) => {
+    await signedIn(page);
+    await page.addInitScript(() => {
+        const buzzes: unknown[] = [];
+        Object.assign(window, { buzzes });
+        navigator.vibrate = (pattern) => { buzzes.push(pattern); return true; };
+    });
+    const buzzes = () => page.evaluate(() => (window as unknown as { buzzes: unknown[] }).buzzes.length);
+
+    const me = BELOT_TABLE.yourSeat;
+    const other = BELOT_TABLE.seats.find((taken) => taken.seat !== me)!.seat;
+    const table = (cutAt: number | null, seat: string, seconds: number) => ({
+        ...BELOT_TABLE,
+        dealStatus: 'BIDDING',
+        play: null,
+        lastTrick: null,
+        starting: false,
+        cutAt,
+        bidding: {
+            toAct: me, highestBid: null, bidder: null, doubling: 'NONE', said: [],
+            yours: seat === me ? [{ seat: me, kind: 'PASS', contract: null }] : [],
+        },
+        turn: {
+            seat,
+            startedAt: new Date().toISOString(),
+            deadline: new Date(Date.now() + seconds * 1000).toISOString(),
+        },
+    });
+
+    // The deck is being cut by somebody else, on a clock already under the
+    // ten seconds a player is warned at.
+    await page.route(`${API}/belot/state`, (route) => route.fulfill({ json: table(null, other, 8) }));
+    await page.route('**/ws-game/info**', (route) => route.fulfill({
+        json: { websocket: true, origins: ['*:*'], cookie_needed: false, entropy: 1 },
+    }));
+    let push: (state: unknown) => void = () => undefined;
+    let subscribed = false;
+    await page.routeWebSocket(/ws-game/, (socket) => {
+        socket.send('o');
+        socket.onMessage((message) => {
+            const frames: string[] = JSON.parse(String(message));
+            frames.forEach((frame) => {
+                if (frame.startsWith('CONNECT')) {
+                    socket.send(`a${JSON.stringify(['CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0'])}`);
+                }
+                const topic = /destination:(\/topic\/belot\/.*)/.exec(frame)?.[1];
+                if (!frame.startsWith('SUBSCRIBE') || !topic) return;
+                const id = /id:(.*)/.exec(frame)![1];
+                push = (state) => socket.send(`a${JSON.stringify([
+                    `MESSAGE\nsubscription:${id}\nmessage-id:1\ndestination:${topic}\n\n${JSON.stringify(state)}\0`,
+                ])}`);
+                subscribed = true;
+            });
+        });
+    });
+
+    await page.goto('/play/belot');
+    await expect(page.locator('.belot__table')).toBeVisible();
+    await expect.poll(() => subscribed).toBe(true);
+    // The count of the cut has to be on the screen before the turn replaces it.
+    await page.waitForTimeout(700);
+
+    push(table(12, me, 20));
+    await expect(page.locator('.belot__bidding')).toBeVisible({ timeout: 8000 });
+    expect(await buzzes(), 'a turn that has just begun').toBe(0);
+
+    push(table(12, me, 9));
+    await expect(page.locator('.belot__hurry')).toBeVisible();
+    expect(await buzzes(), 'a turn that is running out').toBeGreaterThan(0);
+});
