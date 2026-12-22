@@ -776,7 +776,7 @@
 }
 /* Yours floats over your name rather than sitting in its row, so a call or a
    терца never pushes your name and clock sideways. */
-.belot__you { position: relative; }
+.belot__you { position: relative; z-index: 3; }
 .belot__you > .belot__said {
     position: absolute;
     z-index: 2;
@@ -1187,13 +1187,12 @@
 .belot__held + .belot__held {
     margin-left: calc(var(--belot-card-hand) * var(--belot-overlap) * -1);
 }
-/* The card under the pointer comes out from under its neighbour, but only a
-   card that can be played: one that cannot stays where it lies, so the hand
-   does not offer what the table would refuse. The wrapper is its own
-   stacking context (it carries a transform) so the card inside cannot do
-   this by itself, however high its z-index. */
-.belot__held:has(.pcard--playable):hover,
-.belot__held:focus-within { z-index: 2; }
+/* A card under the pointer rises where it lies, behind the next one. Brought
+   to the front it covered that card's corner, and a touch left it there, so
+   the next card could not be read. Only the keyboard brings one forward, so
+   its focus ring is whole. The wrapper is its own stacking context (it carries
+   a transform), so the card inside cannot do this by itself. */
+.belot__held:has(.pcard:focus-visible) { z-index: 2; }
 
 @media (min-width: 700px) {
     .belot__hand { --belot-overlap: 0.38; }
@@ -1586,11 +1585,16 @@
 
 .belot__deal {
     position: fixed;
-    z-index: 30;
+    z-index: 0;
     width: 0;
     height: 0;
     pointer-events: none;
 }
+/* No card ever covers a name. While cards are in the air - dealt out, or a
+   trick swept to its taker - the seats lie over them, and the cards slide in
+   under the hand they belong to. Only then: the rest of the time the calls in
+   the middle are over the side hands. */
+.belot__table:has(> .belot__deal, .belot__trick.is-collected) .belot__seat { z-index: 1; }
 /* One soft shadow under the spread deck, rather than one under every card:
    thirty-two of those stacked into a black band. Only while it is spread:
    over flying cards the browser repainted that shadow across the whole

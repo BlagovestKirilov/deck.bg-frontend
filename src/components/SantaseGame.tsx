@@ -22,30 +22,32 @@ import { ReactionButton, ReactionLayer } from './ui/Reactions';
 import { useReactionFeed } from '../hooks/useReactionFeed';
 import Modal from './ui/Modal';
 import TurnBar from './ui/TurnBar';
-import ClockChip from './ui/ClockChip';
 import StatusScreen from './ui/StatusScreen';
-import CardCentre from './ui/CardCentre';
 import GamePrelude from './lobby/GamePrelude';
+import GameResult from './lobby/GameResult';
 import GuestInvite from './lobby/GuestInvite';
 import { askForComputerGame } from '../api/guestRoom';
 import { SantaseDealOverlay, useSantaseDeal } from './santase/SantaseDeal';
 import { useDrawFlights } from './santase/useDrawFlights';
+import { Backs, DealOver, DealResult, Deck, Hand, ScorePlate, Trick, useTrickTaker } from './santase/SantaseTable';
 import { SantaseArt } from './lobby/GameArt';
-import { SUIT_COLOR, SUIT_ON_DARK } from '../styles/tokens';
+import { SUIT_ON_DARK } from '../styles/tokens';
 import { isSoundOn, playCardSound, playDealSound, playSound, playTrickTakenSound, setSoundOn } from '../utils/sounds';
 import { buzzTimeUp } from '../utils/vibrate';
 import { missedTurnsLeft } from '../utils/missedTurns';
 
 import { playerName, t, tc } from '../i18n';
 import { cardName } from '../utils/cardWords';
+import '../styles/santase.css';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 
-const SUIT_MAP: Record<Suit, { symbol: string; color: string }> = {
-    SPADES: {symbol: '♠', color: SUIT_COLOR.black},
-    HEARTS: {symbol: '♥', color: SUIT_COLOR.red},
-    DIAMONDS: {symbol: '♦', color: SUIT_COLOR.red},
-    CLUBS: {symbol: '♣', color: SUIT_COLOR.black}
+const SUIT_MARK: Record<Suit, { symbol: string; color: string }> = {
+    SPADES: {symbol: '♠', color: SUIT_ON_DARK.black},
+    HEARTS: {symbol: '♥', color: SUIT_ON_DARK.red},
+    DIAMONDS: {symbol: '♦', color: SUIT_ON_DARK.red},
+    CLUBS: {symbol: '♣', color: SUIT_ON_DARK.black}
 };
 
 const RANK_ORDER: Record<string, number> = {
@@ -63,9 +65,6 @@ const RANK_PRIORITY: Record<string, number> = {
     'LEGEND': 6,
 };
 
-
-/** The one or two characters a card shows in its corner. */
-const rankGlyph = (rank: string) => rank === 'NINE' ? '9' : rank === 'TEN' ? '10' : rank[0];
 
 /** The opponent's bar turns red once they are being asked whether they are still
  *  there: the server's deadline is that question's ten seconds plus three of slack. */
@@ -100,131 +99,6 @@ function phaseOfServerTime(serverSeconds: number): { warning: boolean; seconds: 
     };
 }
 
-/** The deck's column in the middle row — and the empty one balancing it on the right. */
-const DECK_SIDE_WIDTH = 'clamp(80px, 22vw, 120px)';
-
-/**
- * A playing card.
- *
- * Sizes come from clamp() rather than a measured window width, so cards scale
- * continuously instead of snapping at two breakpoints — and resizing no longer
- * re-renders the whole table. A playable card is a real <button>: it can be
- * reached with the keyboard and announces itself ("Асо пика").
- */
-const CardComponent: React.FC<{
-    card: Card;
-    onClick?: () => void;
-    isPlayable?: boolean;
-    isSelected?: boolean;
-    isSmall?: boolean;
-    isLastDrawn?: boolean;
-    /** A card in your hand: the only place a card arrives to be turned over. */
-    inHand?: boolean;
-    /** The card on the table that has just taken the trick. */
-    isTaken?: boolean;
-    /** Overrides the size step. The trump has to match the pile exactly. */
-    width?: string;
-}> = ({card, onClick, isPlayable = true, isSelected, isSmall, isLastDrawn = false, inHand = false, isTaken = false, width: fixedWidth}) => {
-    const suit = SUIT_MAP[card.suit] || {symbol: '?', color: SUIT_COLOR.black};
-    const displayRank = rankGlyph(card.rank);
-    const name = cardName(card.rank, card.suit);
-
-    const width = fixedWidth ?? (isSmall ? 'clamp(52px, 14vw, 98px)' : 'clamp(74px, 20vw, 104px)');
-    // The face is a share of the card's own width — the same proportions as
-    // a belot card — so a card is the same card on a phone as on a desk, only
-    // smaller. Sized on the screen instead, the corner shrank faster than the
-    // card did and a phone's hand read as a fainter deck.
-    const cornerSize = `calc(${width} * 0.185)`;
-    const pipSize = `calc(${width} * 0.34)`;
-    const padding = `calc(${width} * 0.065)`;
-
-    const interactive = isPlayable && !!onClick;
-
-    /* A drawn card lands back up and is turned over in its place, as a dealt
-       card is at the belot table — so the eye finds it wherever the sort put it.
-       The turn belongs to the moment the card arrives, not to the card.
-       isLastDrawn stays set on it until the next draw, and playing a card
-       reorders the hand — React moves the remaining nodes, and re-inserting a
-       node restarts any CSS animation on it. So it turns once, and drops the
-       class when the animation reports itself done. */
-    const [turning, setTurning] = useState(isLastDrawn);
-    const turned = useRef(isLastDrawn);
-    useEffect(() => {
-        if (isLastDrawn && !turned.current) {
-            turned.current = true;
-            setTurning(true);
-        }
-    }, [isLastDrawn]);
-
-    const className = [
-        'pcard',
-        interactive ? 'pcard--playable' : '',
-        !isPlayable ? 'pcard--blocked' : '',
-        isSelected ? 'pcard--selected' : '',
-        isTaken ? 'pcard--taken' : '',
-    ].filter(Boolean).join(' ');
-
-    // Named, so another animation ending inside the card cannot cut this one short.
-    const onAnimationEnd = (e: React.AnimationEvent) => {
-        if (e.animationName === 'card-turn-over') setTurning(false);
-    };
-
-    const style: React.CSSProperties = {
-        width,
-        padding,
-        aspectRatio: '71 / 103',
-        color: suit.color,
-    };
-
-    const face = (
-        <>
-            <span className="pcard__corner" style={{alignSelf: 'flex-start', fontSize: cornerSize}}>
-                <span>{displayRank}</span>
-                <span>{suit.symbol}</span>
-            </span>
-            <CardCentre glyph={displayRank} symbol={suit.symbol} width={width} pipSize={pipSize} />
-            <span
-                className="pcard__corner"
-                style={{alignSelf: 'flex-end', fontSize: cornerSize, transform: 'rotate(180deg)'}}
-                aria-hidden="true"
-            >
-                <span>{displayRank}</span>
-                <span>{suit.symbol}</span>
-            </span>
-        </>
-    );
-
-    // The card always sits in the same wrapper, so the turn coming and going
-    // never re-mounts it — a button that lost focus, or a hover cut short.
-    // Only a hand card has one: the trump and the table keep their own markup.
-    const flip = (card: React.ReactNode) => !inHand ? card : (
-        <span className={turning ? 'card-flip is-turning' : 'card-flip'} onAnimationEnd={onAnimationEnd}>
-            {card}
-            {turning && <span className="card-back card-flip__back" aria-hidden="true" />}
-        </span>
-    );
-
-    if (!interactive) {
-        return flip(
-            <div className={className} style={style} role="img" aria-label={name}>
-                {face}
-            </div>
-        );
-    }
-
-    return flip(
-        <button
-            type="button"
-            className={className}
-            style={style}
-            onClick={onClick}
-            aria-label={t('game.play', { card: name })}
-        >
-            {face}
-        </button>
-    );
-};
-
 /** Confirm / acknowledge dialog used across the table. */
 const AppModal: React.FC<{
     title?: string;
@@ -255,88 +129,6 @@ const AppModal: React.FC<{
     </Modal>
 );
 
-/** End-of-deal scoreboard. Dismisses itself after 2s — no button to hunt for. */
-const TrickResultPopup: React.FC<{
-    trickResult: {
-        winner: string; p1Name: string; p1Score: number; p2Name: string; p2Score: number;
-        /** The game points the hand gave its winner: 1, 2 or 3. */
-        gained: number;
-    };
-    /** Who is looking: the hand reads as won or lost from their side. */
-    me: string;
-    onDismiss: () => void;
-}> = ({trickResult, me, onDismiss}) => {
-    useEffect(() => {
-        const timer = setTimeout(onDismiss, 2000);
-        return () => clearTimeout(timer);
-    }, [onDismiss]);
-    const mine = trickResult.winner === me;
-
-    return (
-        <Modal title={t('santase.dealOver')} width="narrow" className="lobby sheet" dismissOnScrim={false}>
-            <div style={{display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)'}}>
-                {/* Whose hand it was, from your side of the table: your own on
-                    the table's green with a gold trophy, theirs in red with a
-                    flag — told by the words and the mark as well as the colour. */}
-                <div className={`sheet__taker ${mine ? 'sheet__taker--won' : 'sheet__taker--lost'}`}>
-                    <Icon name={mine ? 'trophy' : 'flag'} size={18}/>
-                    <span className="truncate">
-                        {mine ? t('santase.youTook') : t('santase.theyTook', { name: trickResult.winner })}
-                    </span>
-                    {trickResult.gained > 0 && (
-                        <span className="sheet__gain tabular">{t('santase.gained', { n: trickResult.gained })}</span>
-                    )}
-                </div>
-
-                <div>
-                    {[
-                        { name: trickResult.p1Name, points: trickResult.p1Score },
-                        { name: trickResult.p2Name, points: trickResult.p2Score },
-                    ].map((row) => (
-                        <div key={row.name} className={`sheet__row ${row.name === me ? 'sheet__row--me' : ''}`}>
-                            <span className="truncate">{playerName(row.name)}</span>
-                            <span className="tabular sheet__row-points">{t('santase.pts', { n: row.points })}</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </Modal>
-    );
-};
-
-/**
- * Coarse layout breakpoints via matchMedia.
- *
- * The table used to keep the exact window width in state and re-render the
- * whole game on every resize/scroll-driven viewport change. Only two structural
- * decisions actually depend on width, so only those two booleans are tracked;
- * everything else scales with clamp() in CSS.
- */
-const useLayout = () => {
-    const query = (q: string) => typeof window !== 'undefined' && window.matchMedia(q).matches;
-
-    const [layout, setLayout] = useState(() => ({
-        isMobile: query('(max-width: 768px)'),
-        isSmallMobile: query('(max-width: 480px)'),
-    }));
-
-    useEffect(() => {
-        const mobile = window.matchMedia('(max-width: 768px)');
-        const small = window.matchMedia('(max-width: 480px)');
-        const sync = () => setLayout({isMobile: mobile.matches, isSmallMobile: small.matches});
-
-        sync();
-        mobile.addEventListener('change', sync);
-        small.addEventListener('change', sync);
-        return () => {
-            mobile.removeEventListener('change', sync);
-            small.removeEventListener('change', sync);
-        };
-    }, []);
-
-    return layout;
-};
-
 /** How long a search goes on before the computer is offered instead. */
 const BOT_OFFER_SECONDS = 15;
 
@@ -357,14 +149,7 @@ const SantaseGame: React.FC = () => {
         confirmText?: string;
         cancelText?: string;
     }>(null);
-    const [trickResult, setTrickResult] = useState<null | {
-        winner: string;
-        p1Name: string;
-        p1Score: number;
-        p2Name: string;
-        p2Score: number;
-        gained: number;
-    }>(null);
+    const [trickResult, setTrickResult] = useState<DealOver | null>(null);
     const [finalWinner, setFinalWinner] = useState<string | null>(null);
     // The game score as it stood before a hand ended, kept on the scoreboard
     // until that hand's result has been seen: the server sends the new score
@@ -379,7 +164,7 @@ const SantaseGame: React.FC = () => {
         setSoundOnState(!soundOn);
     };
     const [notifications, setNotifications] = useState<{ id: number, message: string }[]>([]);
-    const {isMobile, isSmallMobile} = useLayout();
+    const trickTaker = useTrickTaker(gameState);
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [showProfile, setShowProfile] = useState<boolean>(false);
     const prevGameStateRef = useRef<GameState | null>(null);
@@ -1663,7 +1448,7 @@ const SantaseGame: React.FC = () => {
     };
 
     return (
-        <div style={styles.table}>
+        <main className={gameState ? 'screen belot santase' : undefined} style={gameState ? undefined : styles.room}>
             {intro.show && gameState && (
                 <MatchIntro
                     line={t('game.vs')}
@@ -1726,24 +1511,7 @@ const SantaseGame: React.FC = () => {
                     />
                 </div>
             ) : (
-                <div style={styles.gameWrapper}>
-
-                    {dealt.run && (
-                        <SantaseDealOverlay
-                            run={dealt.run}
-                            onCutDone={dealt.cutDone}
-                            serverCutAt={gameState.awaitingCut ? null : (gameState.cutAt ?? null)}
-                            cutStartedAt={gameState.cutStartedAt}
-                            cutDeadline={gameState.cutDeadline}
-                        />
-                    )}
-
-                    {activeBonuses.map(b => (
-                        <div key={b.id} className="bonus-bubble" style={{top: b.isOpponent ? '25%' : '65%'}}>
-                            {t('santase.bonus', { n: b.val })}
-                        </div>
-                    ))}
-
+                <>
                     {/* Transient game messages. aria-live so they are announced
                         without stealing focus; wrapping instead of nowrap so long
                         Bulgarian strings do not overflow a narrow phone. */}
@@ -1753,320 +1521,211 @@ const SantaseGame: React.FC = () => {
                         </div>
                     ))}
 
-                    {/* Scoreboard. One markup path for phone and desktop — only the
-                        offsets differ, and those come from clamp(). Scores are tabular
-                        so the digits do not jitter as they change. */}
-                    <div
-                        className="hud"
-                        style={{
-                            ...styles.scoreBoard,
-                            top: 'calc(var(--sa-top) + clamp(10px, 2.5vw, 32px))',
-                            left: 'calc(var(--sa-left) + clamp(10px, 2.5vw, 20px))',
-                        }}
-                    >
-                        <div style={{...styles.scoreRow, paddingBottom: 'var(--sp-2)', borderBottom: '1px solid var(--line)'}}>
-                            {/* The computer is marked where its name is: nobody
-                                should take it for a person. */}
-                            <span className="seat-who">
-                                {gameState.opponentBot && (
-                                    <span className="seat-bot" title={t('game.computerTitle')} aria-hidden="true">
-                                        <Icon name="bot" size={16} />
-                                    </span>
-                                )}
-                                <span className="truncate">
-                                    {playerName(isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername)}
-                                </span>
-                            </span>
-                            <span className="tabular" style={scoreValueStyle('opponent')}>
-                                {isFirstPlayerMe
-                                    ? (heldScore?.second ?? gameState.secondPlayerResult)
-                                    : (heldScore?.first ?? gameState.firstPlayerResult)}
-                            </span>
-                        </div>
-                        <div style={styles.scoreRow}>
-                            <span className="truncate" style={{color: 'var(--text-1)', fontWeight: 700}}>{playerName(username)}</span>
-                            <span className="tabular" style={scoreValueStyle('me')}>
-                                {isFirstPlayerMe
-                                    ? (heldScore?.first ?? gameState.firstPlayerResult)
-                                    : (heldScore?.second ?? gameState.secondPlayerResult)}
-                            </span>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={handleLeaveGame}
-                        className="round-btn round-btn--danger"
-                        data-exit
-                        aria-label={t('game.leaveLabel')}
-                        style={{
-                            position: 'absolute',
-                            top: 'calc(var(--sa-top) + clamp(10px, 2.5vw, 20px))',
-                            right: 'calc(var(--sa-right) + clamp(10px, 2.5vw, 20px))',
-                            zIndex: 'var(--z-hud)' as unknown as number,
-                        }}
-                    >
-                        <Icon name="x" size={20}/>
-                    </button>
-
-                    {/* The sound on or off, beside the way out: both are about the
-                        session rather than the hand. */}
-                    <button
-                        type="button"
-                        onClick={toggleSound}
-                        className="round-btn round-btn--quiet"
-                        aria-label={soundOn ? t('game.soundOff') : t('game.soundOn')}
-                        aria-pressed={!soundOn}
-                        style={{
-                            position: 'absolute',
-                            top: 'calc(var(--sa-top) + clamp(10px, 2.5vw, 20px))',
-                            right: 'calc(var(--sa-right) + clamp(10px, 2.5vw, 20px) + var(--tap) + var(--sp-2))',
-                            zIndex: 'var(--z-hud)' as unknown as number,
-                        }}
-                    >
-                        <Icon name={soundOn ? 'volume' : 'volumeOff'} size={20}/>
-                    </button>
-
-                    {/* Reactions: the button in the bottom-right corner, as at
-                        every table, and the pictures in the air over the table. */}
-                    <ReactionButton onSend={(code) => { void gameService.react(code).catch(() => undefined); }} />
-                    <ReactionLayer shown={reactions} placeOf={(from) => (from === username ? 'bottom' : 'top')} />
-
-
                     {(() => {
-                                                
+                        const opponent = isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername;
+                        const first = heldScore?.first ?? gameState.firstPlayerResult;
+                        const second = heldScore?.second ?? gameState.secondPlayerResult;
+                        const theirCards = gameState.opponentPlayerCardsCount ?? 0;
+                        const bothDown = !!gameState.playedCard && !!gameState.opponentPlayedCard;
+                        // Nobody is waited for while a trick is being taken, a deal
+                        // is laid down or its result is up.
+                        const waiting = !gameState.winnerUsername && !dealing && !trickResult && !bothDown;
+                        const myTurn = waiting && gameState.isOnTurn && gameState.deck.length > 0;
+                        const theirTurn = waiting && !gameState.isOnTurn && !!gameState.opponentDeadline && theirCards > 0;
+                        const iTake = trickTaker === username;
+                        const theyTake = !!trickTaker && !iTake;
+                        const trump = gameState.trumpCard;
+                        // The trump is not on the table until the deal turns it up.
+                        const trumpUp = !(dealt.shown && dealt.shown.table === 0);
+                        const deckUsable = gameState.isOnTurn && !gameState.isClosed && isConnected && !dealing
+                            && gameState.remainingCardsCount < 12 && gameState.remainingCardsCount > 2;
+                        // Not before the hand's first trick: with nothing taken there
+                        // are no points to have 66 of, and the press could only lose
+                        // the hand. Until then the stock is whole and both hold six.
+                        const noTrickYet = gameState.remainingCardsCount === 12
+                            && gameState.deck.length === 6
+                            && (gameState.opponentPlayerCardsCount ?? 6) === 6;
+                        const canFinishDeal = gameState.isOnTurn && !gameState.playedCard
+                            && !gameState.opponentPlayedCard && isConnected && !noTrickYet && !dealing;
+                        const said = (theirs: boolean) => activeBonuses
+                            .filter((bonus) => bonus.isOpponent === theirs)
+                            .map((bonus) => (
+                                <span key={bonus.id} className="belot__said belot__said--announce santase__call" role="status">
+                                    {bonus.val}
+                                </span>
+                            ));
+
                         return (
                             <>
-                                <div style={{
-                                    ...styles.topSection,
-                                    height: 'clamp(18vh, 20vh, 25vh)',
-                                    // clears the absolutely positioned scoreboard on phones
-                                    paddingTop: isMobile ? 'clamp(66px, 17vw, 78px)' : '0',
-                                }}>
-                                    <div className="opponent-hand">
-                                        <div
-                                            style={{...styles.handOpponent, gap: 'clamp(-14px, -3vw, -8px)'}}
-                                            // Their reactions pop beside their cards: where they sit.
-                                            data-reaction-anchor={isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername}
-                                            data-reaction-side="right"
-                                            role="img"
-                                            aria-label={t('santase.opponentCards', { n: gameState.opponentPlayerCardsCount || 0 })}
+                                <header className="belot__bar">
+                                    <ScorePlate
+                                        mine={isFirstPlayerMe ? first : second}
+                                        theirs={isFirstPlayerMe ? second : first}
+                                        opponent={opponent}
+                                    />
+                                    <div className="belot__bar-actions">
+                                        <ReactionButton onSend={(code) => { void gameService.react(code).catch(() => undefined); }} />
+                                        <ReactionLayer shown={reactions} placeOf={(from) => (from === username ? 'bottom' : 'top')} />
+                                        {/* The sound on or off, beside the way out: both are
+                                            about the session rather than the hand. */}
+                                        <button
+                                            type="button"
+                                            onClick={toggleSound}
+                                            className="round-btn round-btn--quiet"
+                                            aria-label={soundOn ? t('game.soundOff') : t('game.soundOn')}
+                                            aria-pressed={!soundOn}
                                         >
-                                            {Array.from({length: dealt.shown
-                                                ? Math.min(dealt.shown.opponent, gameState.opponentPlayerCardsCount || 0)
-                                                : Math.max(0, (gameState.opponentPlayerCardsCount || 0) - (drawHeld.theirs ? 1 : 0)),
-                                            }).map((_, i) => (
-                                                <div
-                                                    key={i}
-                                                    className="card-back opponent-hand__card"
-                                                    style={{aspectRatio: '71 / 103'}}
-                                                />
-                                            ))}
-                                        </div>
-                                        {/* Their time under their cards, burning down while the
-                                            move is theirs: the server's own two moments, so a
-                                            Continue on their side refills it here. The slot is
-                                            always there, so the hand never moves between turns. */}
-                                        {(() => {
-                                            const opponent = isFirstPlayerMe ? gameState.secondPlayerUsername : gameState.firstPlayerUsername;
-                                            const theirTurn = !gameState.isOnTurn && !gameState.winnerUsername
-                                                && !!gameState.opponentDeadline && !dealing && !trickResult
-                                                && (gameState.opponentPlayerCardsCount ?? 0) > 0;
-                                            return (
-                                                <div className="santase-time">
-                                                    {theirTurn ? (
-                                                        <TurnBar
-                                                            startedAt={gameState.opponentTurnStartedAt}
-                                                            deadline={gameState.opponentDeadline}
-                                                            urgentSeconds={OPPONENT_URGENT_SECONDS}
-                                                            label={opponent}
-                                                        />
-                                                    ) : null}
-                                                </div>
-                                            );
-                                        })()}
+                                            <Icon name={soundOn ? 'volume' : 'volumeOff'} size={20}/>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleLeaveGame}
+                                            className="round-btn round-btn--danger"
+                                            data-exit
+                                            aria-label={t('game.leaveLabel')}
+                                        >
+                                            <Icon name="x" size={20}/>
+                                        </button>
                                     </div>
-                                </div>
+                                </header>
 
-                                <div className="santase-mid" style={{
-                                    ...styles.midSection,
-                                    padding: '0 clamp(10px, 4vw, 60px)',
-                                    gap: 'clamp(15px, 4vw, 30px)',
-                                }}>
-                                    <div className="santase-deck-side" style={{
-                                        ...styles.deckSide,
-                                        width: DECK_SIDE_WIDTH,
-                                        justifyContent: 'flex-start',
-                                    }}>
-                                        {dealt.shown && dealt.shown.table === 0 ? null
-                                        : gameState.remainingCardsCount > 0 && !gameState.isClosed ? (
-                                            <div className="deck-cluster" style={{
-                                                // One token sets the whole cluster: the pile is this
-                                                // wide, the trump is one card turned on its side and
-                                                // placed against it. They used to carry three
-                                                // unrelated clamps and drifted apart at every width.
-                                                '--deck-w': 'clamp(80px, 22vw, 120px)',
-                                            } as React.CSSProperties}>
-                                                <div
-                                                    className={`trump-slot ${dealt.shown?.table === 1 ? 'is-turning' : ''}`}
-                                                    role="img"
-                                                    aria-label={t('santase.trump', { card: cardName(gameState.trumpCard!.rank, gameState.trumpCard!.suit) })}
-                                                    onClick={async () => {
-                                                        if (gameState.isOnTurn && gameState.remainingCardsCount < 12 && gameState.remainingCardsCount > 2 && isConnected) {
-                                                            setShowInactivityPopup(false);
-                                                            try {
-                                                                await gameService.replaceCard();
-                                                                // Reset timer to 22 seconds after replace card
-                                                                setTurnTimeRemaining(22);
-                                                                setIsInWarningPhase(false);
-                                                                saveTurnStartTime(Date.now());
-                                                            } catch (e) {
-                                                                console.error(e);
-                                                            }
-                                                        }
-                                                    }}
-                                                >
-                                                    {/* The same card the hand is dealt, at the pile's
-                                                        size. role="img" above carries the name, so
-                                                        this is not announced twice. */}
-                                                    <CardComponent card={gameState.trumpCard!} width="var(--deck-w)"/>
-                                                </div>
-                                                {!(dealt.shown && dealt.shown.table < 2) && <div className="deck-pile" onClick={() => {
-                                                    if (gameState.isOnTurn && gameState.remainingCardsCount < 12 && gameState.remainingCardsCount > 2 && isConnected) {
-                                                        setConfirmAction({
-                                                            title: t('santase.closeTitle'),
-                                                            message: t('santase.closeAsk'),
-                                                            action: async () => {
-                                                                setShowInactivityPopup(false);
-                                                                try {
-                                                                    await gameService.closeDeck();
-                                                                    // Reset timer to 22 seconds after close deck
-                                                                    setTurnTimeRemaining(22);
-                                                                    setIsInWarningPhase(false);
-                                                                    saveTurnStartTime(Date.now());
-                                                                } catch (e) {
-                                                                    console.error(e);
-                                                                }
-                                                                setConfirmAction(null);
-                                                            }
-                                                        });
+                                <div className="belot__table">
+                                    <div className={[
+                                        'belot__seat belot__seat--partner',
+                                        theirTurn ? 'is-turn' : '',
+                                        theyTake ? 'is-taking' : '',
+                                    ].filter(Boolean).join(' ')}
+                                    >
+                                        <Backs
+                                            cards={dealt.shown
+                                                ? Math.min(dealt.shown.opponent, theirCards)
+                                                : Math.max(0, theirCards - (drawHeld.theirs ? 1 : 0))}
+                                            label={t('santase.opponentCards', { n: theirCards })}
+                                        />
+                                        <div className="belot__plate" data-reaction-anchor={opponent}>
+                                            <span className="belot__who">
+                                                {/* The computer is marked where its name is: nobody
+                                                    should take it for a person. */}
+                                                {gameState.opponentBot && (
+                                                    <span className="belot__bot" title={t('game.computerTitle')} aria-hidden="true">
+                                                        <Icon name="bot" size={16} />
+                                                    </span>
+                                                )}
+                                                <span className="belot__name">{playerName(opponent)}</span>
+                                                {/* The server's own two moments, so a Continue on
+                                                    their side refills it here. */}
+                                                {theirTurn && (
+                                                    <TurnBar
+                                                        startedAt={gameState.opponentTurnStartedAt}
+                                                        deadline={gameState.opponentDeadline}
+                                                        urgentSeconds={OPPONENT_URGENT_SECONDS}
+                                                        className="belot__turnbar"
+                                                        label={opponent}
+                                                    />
+                                                )}
+                                            </span>
+                                        </div>
+                                        {said(true)}
+                                    </div>
+
+                                    <div className="belot__middle santase-mid">
+                                        <Trick
+                                            mine={gameState.playedCard}
+                                            theirs={gameState.opponentPlayedCard}
+                                            takenBy={iTake ? 'you' : theyTake ? 'partner' : null}
+                                        />
+                                    </div>
+
+                                    <div className="santase-deck-side">
+                                        {!trumpUp || !trump ? null : gameState.remainingCardsCount > 0 ? (
+                                            <Deck
+                                                trump={trump}
+                                                trumpName={t('santase.trump', { card: cardName(trump.rank, trump.suit) })}
+                                                left={gameState.remainingCardsCount}
+                                                closed={gameState.isClosed}
+                                                turning={dealt.shown?.table === 1}
+                                                pile={!(dealt.shown && dealt.shown.table < 2)}
+                                                usable={deckUsable}
+                                                onTrump={async () => {
+                                                    setShowInactivityPopup(false);
+                                                    try {
+                                                        await gameService.replaceCard();
+                                                        // Reset timer to 22 seconds after replace card
+                                                        setTurnTimeRemaining(22);
+                                                        setIsInWarningPhase(false);
+                                                        saveTurnStartTime(Date.now());
+                                                    } catch (e) {
+                                                        console.error(e);
                                                     }
-                                                }}>
-                                                    <div style={{
-                                                        ...styles.deckCount,
-                                                        fontSize: 'clamp(1.3rem, 4.4vw, 1.8rem)',
-                                                    }}>{gameState.remainingCardsCount}</div>
-                                                </div>}
-                                            </div>
+                                                }}
+                                                onPile={() => setConfirmAction({
+                                                    title: t('santase.closeTitle'),
+                                                    message: t('santase.closeAsk'),
+                                                    action: async () => {
+                                                        setShowInactivityPopup(false);
+                                                        try {
+                                                            await gameService.closeDeck();
+                                                            // Reset timer to 22 seconds after close deck
+                                                            setTurnTimeRemaining(22);
+                                                            setIsInWarningPhase(false);
+                                                            saveTurnStartTime(Date.now());
+                                                        } catch (e) {
+                                                            console.error(e);
+                                                        }
+                                                        setConfirmAction(null);
+                                                    }
+                                                })}
+                                            />
                                         ) : (
-                                            <div style={{
-                                                ...styles.closedTrump,
-                                                width: 'clamp(60px, 16vw, 80px)',
-                                                height: 'clamp(60px, 16vw, 80px)',
-                                                fontSize: 'clamp(1.8rem, 6vw, 2.5rem)',
-                                            }}>
-                                                <span style={{
-                                                    fontSize: 'var(--fs-xs)',
-                                                    letterSpacing: '0.08em',
-                                                    color: 'var(--text-3)',
-                                                }}>{t('santase.trumpMark')}</span>
-                                                {gameState.trumpCard && (() => {
-                                                    const suit = SUIT_MAP[gameState.trumpCard.suit];
-                                                    const isRed = suit?.color === SUIT_COLOR.red;
-                                                    return (
-                                                        <span style={{color: isRed ? SUIT_ON_DARK.red : SUIT_ON_DARK.black, lineHeight: 1}}>
-                                                            {suit?.symbol ?? '?'}
-                                                        </span>
-                                                    );
-                                                })()}
+                                            <div className="santase__trump-mark">
+                                                <span>{t('santase.trumpMark')}</span>
+                                                <span style={{color: SUIT_MARK[trump.suit].color}}>
+                                                    {SUIT_MARK[trump.suit].symbol}
+                                                </span>
                                             </div>
                                         )}
                                     </div>
 
-                                    <div style={{
-                                        ...styles.tableCenter,
-                                        gap: 'clamp(15px, 5vw, 30px)',
-                                    }}>
-                                        <div style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                        }}>{gameState.opponentPlayedCard &&
-                                            <CardComponent
-                                                card={gameState.opponentPlayedCard}
-                                                isPlayable={true}
-                                                isTaken={!!gameState.trickTakenBy && gameState.trickTakenBy !== username}
-                                            />}</div>
-                                        <div style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                        }}>{gameState.playedCard &&
-                                            <CardComponent
-                                                card={gameState.playedCard}
-                                                isPlayable={true}
-                                                isTaken={gameState.trickTakenBy === username}
-                                            />}</div>
-                                    </div>
-                                    {/* The deck's twin on the right, empty. With the deck alone
-                                        on the left the trick was centred in what was left of the
-                                        row — half a deck right of the hands above and below it.
-                                        Not on a phone, where the middle cannot spare the room. */}
-                                    {!isMobile && (
-                                        <div aria-hidden="true" style={{width: DECK_SIDE_WIDTH, flex: 'none'}}/>
+                                    {dealt.run && (
+                                        <SantaseDealOverlay
+                                            run={dealt.run}
+                                            onCutDone={dealt.cutDone}
+                                            serverCutAt={gameState.awaitingCut ? null : (gameState.cutAt ?? null)}
+                                            cutStartedAt={gameState.cutStartedAt}
+                                            cutDeadline={gameState.cutDeadline}
+                                        />
                                     )}
                                 </div>
 
-                                <div style={{
-                                    ...styles.bottomSection,
-                                    height: 'clamp(30vh, 32vh, 35vh)',
-                                    position: 'relative',
-                                    paddingBottom: 'clamp(15px, 4vw, 25px)',
-                                }}>
-                                    {/* Turn state + the "66" claim, in a plain centred flex row.
-                                        The button used to be absolutely positioned with magic
-                                        pixel offsets measured from the pill's centre. */}
-                                    {(() => {
-                                        // Not before the hand's first trick: with nothing
-                                        // taken there are no points to have 66 of, and the
-                                        // press could only lose the hand. Until then the
-                                        // stock is whole and both hands hold six.
-                                        const noTrickYet = gameState.remainingCardsCount === 12
-                                            && gameState.deck.length === 6
-                                            && (gameState.opponentPlayerCardsCount ?? 6) === 6;
-                                        const canFinishDeal = gameState.isOnTurn && !gameState.playedCard
-                                            && !gameState.opponentPlayedCard && isConnected && !noTrickYet && !dealing;
-
-                                        return (
-                                            <div style={turnRowStyle}>
-                                              <div className="santase-claim">
-                                                {/* Your time and the 66, one group centred over your
-                                                    hand: the bar only on your move, the 66 only when
-                                                    it can be pressed. The row keeps its height when
-                                                    both are gone, so the hand below never moves. The
-                                                    words are for a screen reader. */}
-                                                <span className="clock-slot" role="status" aria-live="polite">
-                                                    <span className="sr-only">
-                                                        {gameState.isOnTurn ? t('game.yourTurn') : t('game.opponentTurn')}
-                                                    </span>
-                                                    {/* Not once the deal is played out: with no card
-                                                        left, the last trick's pause and the result
-                                                        showed a clock for a move nobody could make. */}
-                                                    {gameState.isOnTurn && !gameState.winnerUsername && !dealing
-                                                        && !trickResult && gameState.deck.length > 0 && (
-                                                        <ClockChip
-                                                            seconds={turnTimeRemaining}
-                                                            total={OWN_TURN_SECONDS}
-                                                            urgentSeconds={5}
-                                                            label={username}
-                                                        />
-                                                    )}
-                                                </span>
-
-                                                {canFinishDeal && (
+                                <section className="belot__hand" aria-label={t('belot.yourCards')}>
+                                    <div className="belot__hand-head">
+                                        <span className="sr-only" role="status" aria-live="polite">
+                                            {gameState.isOnTurn ? t('game.yourTurn') : t('game.opponentTurn')}
+                                        </span>
+                                        <div className={[
+                                            'belot__you',
+                                            myTurn ? 'is-turn' : '',
+                                            iTake ? 'is-taking' : '',
+                                        ].filter(Boolean).join(' ')}
+                                        data-reaction-anchor={username}
+                                        >
+                                            <span className="belot__you-name">{playerName(username)}</span>
+                                            {myTurn && (
+                                                <TurnBar
+                                                    startedAt={null}
+                                                    deadline={null}
+                                                    fraction={turnTimeRemaining / OWN_TURN_SECONDS}
+                                                    seconds={turnTimeRemaining}
+                                                    urgentSeconds={5}
+                                                    className="belot__turnbar"
+                                                    label={username}
+                                                />
+                                            )}
+                                            {said(false)}
+                                            {canFinishDeal && (
                                                 <button
                                                     type="button"
-                                                    className="round-btn round-btn--claim santase-claim__66"
+                                                    className="round-btn round-btn--claim santase__66"
                                                     aria-label={t('santase.claim')}
                                                     onClick={() => setConfirmAction({
                                                         title: t('santase.claimTitle'),
@@ -2080,70 +1739,19 @@ const SantaseGame: React.FC = () => {
                                                 >
                                                     66
                                                 </button>
-                                                )}
-                                              </div>
-                                            </div>
-                                        );
-                                    })()}
-
-                                    {/* Cards section. Your reactions pop beside your cards,
-                                        across the table from theirs. */}
-                                    <div
-                                        className="santase-hand"
-                                        data-reaction-anchor={username}
-                                        data-reaction-side="right"
-                                        data-reaction-avoid
-                                        style={{
-                                        ...styles.handPlayer,
-                                        // phones fan the cards with a negative margin instead of a gap
-                                        gap: isMobile ? '0' : 'var(--sp-3)',
-                                        flexWrap: 'nowrap' as const,
-                                        width: '100%',
-                                        // clip sideways so a wide fan cannot push the table into a
-                                        // horizontal scroll, but stay open upwards: a lifted or
-                                        // selected card rises 10px and wears a ring, and plain
-                                        // overflow:hidden cut both off.
-                                        overflowX: 'clip' as const,
-                                        overflowY: 'visible' as const,
-                                        padding: '0 clamp(10px, 3vw, 20px)',
-                                        marginTop: isMobile ? 'clamp(20px, 5vw, 25px)' : '0',
-                                    }}>
-                                        {getSortedCards(gameState.deck)
-                                            .filter((card) => card.id !== drawHeld.mine)
-                                            .slice(0, dealt.shown ? dealt.shown.you : undefined)
-                                            .map((card, index) => (
-                                            <div
-                                                key={card.id}
-                                                style={{
-                                                    /* The fan is set by how much of each card stays
-                                                       visible, not by a fixed negative margin: that
-                                                       left ~23px showing on a 390px phone, half the
-                                                       44px a finger needs. The margin is the card's
-                                                       own width minus the strip we want to keep, so
-                                                       the strip is never below 44px however the card
-                                                       scales. Six cards still fit: at 320px the hand
-                                                       is 74 + 5x44 = 294px inside ~300px of room. */
-                                                    // As much of each card shows as on a
-                                                    // belot hand of the same size: six fit
-                                                    // at 320px (74 + 5 x 44 = 294px) and
-                                                    // every card's middle stays in view.
-                                                    marginLeft: isMobile && index > 0
-                                                        ? 'calc(clamp(74px, 20vw, 104px) * -0.4)'
-                                                        : '0',
-                                                }}
-                                            >
-                                                <CardComponent
-                                                    card={card}
-                                                    isPlayable={card.isPlayable && gameState.isOnTurn}
-                                                    isSelected={announcedSuit === card.suit && (card.rank === 'KING' || card.rank === 'QUEEN')}
-                                                    isLastDrawn={card.isLastDrawn}
-                                                    inHand
-                                                    onClick={() => handlePlayCard(card)}
-                                                />
-                                            </div>
-                                        ))}
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
+                                    <Hand
+                                        cards={getSortedCards(gameState.deck)
+                                            .filter((card) => card.id !== drawHeld.mine)
+                                            .slice(0, dealt.shown ? dealt.shown.you : undefined)}
+                                        onTurn={gameState.isOnTurn}
+                                        locked={isUiLocked || dealing || !isConnected}
+                                        called={announcedSuit}
+                                        onPlay={handlePlayCard}
+                                    />
+                                </section>
                             </>
                         );
                     })()}
@@ -2163,76 +1771,32 @@ const SantaseGame: React.FC = () => {
                         const looksWon = noShow ? noShow.won : iWon;
 
                         return (
-                            <Modal
-                                // Same wording as табла, and in the same case:
-                                // the two result dialogs disagreed on both.
-                                title={noShow ? noShow.title : iWon ? t('game.won') : t('game.lost')}
-                                // The game is over, so this is the lobby
-                                // talking, not the table: same card the sign-in
-                                // and the logout are printed on. modal--result
-                                // keeps the title centred over the mark.
-                                className={`lobby sheet result modal--result ${looksWon ? '' : 'modal--loss'}`}
-                                width="narrow"
-                                dismissOnScrim={false}
-                                actions={
-                                    <Button variant="primary" size="lg" onClick={() => finishGameAndReturn()}>
-                                        {t('game.toStart')}
-                                    </Button>
-                                }
+                            <GameResult
+                                won={looksWon}
+                                verdict={noShow ? noShow.title : iWon ? t('game.won') : t('game.lost')}
+                                // Against whom, or how it ended. Same wording as табла.
+                                line={noShow ? noShow.line
+                                    : isSurrender
+                                        ? (opponentSurrendered
+                                            ? t('game.theySurrendered', { name: surrenderedPlayer ?? '' })
+                                            : t('game.youSurrendered', { name: opponentName }))
+                                        : (iWon
+                                            ? t('game.youBeat', { name: opponentName })
+                                            : t('game.youLostTo', { name: opponentName }))}
+                                note={noShow ? noShow.note
+                                    : gameState.opponentBot
+                                        ? (gameState.friendly ? t('game.botFriendly') : t('game.botRanked'))
+                                        : undefined}
+                                score={noShow ? undefined : { mine: myScore, theirs: theirScore }}
+                                me={username}
+                                opponent={opponentName}
+                                onLeave={() => void finishGameAndReturn()}
                             >
-                                <div className="result__body">
-                                    {/* icon + wording both carry the outcome, so it reads
-                                        the same in grayscale or to a screen reader */}
-                                    <span className={`result__mark ${looksWon ? 'result__mark--win' : 'result__mark--loss'}`}>
-                                        <Icon name={looksWon ? 'trophy' : 'flag'} size="50%"/>
-                                    </span>
-
-                                    {noShow && (
-                                        <>
-                                            <p className="result__line">{noShow.line}</p>
-                                            <p className="result__note">{noShow.note}</p>
-                                        </>
-                                    )}
-                                    {!noShow && (<>
-
-                                    {/* The title carries the outcome; this line
-                                        says against whom, or how it ended. Same
-                                        wording as табла. */}
-                                    <p className="result__line">
-                                        {isSurrender
-                                            ? (opponentSurrendered
-                                                ? t('game.theySurrendered', { name: surrenderedPlayer ?? '' })
-                                                : t('game.youSurrendered', { name: opponentName }))
-                                            : (iWon
-                                                ? t('game.youBeat', { name: opponentName })
-                                                : t('game.youLostTo', { name: opponentName }))}
-                                    </p>
-                                    {gameState.opponentBot && (
-                                        <p className="result__note">
-                                            {gameState.friendly
-                                                ? t('game.botFriendly')
-                                                : t('game.botRanked')}
-                                        </p>
-                                    )}
-
-                                    <div className="result__score">
-                                        <div className="result__score-side">
-                                            <div className="truncate result__score-name">{playerName(username)}</div>
-                                            <div className={`tabular result__score-num ${iWon ? 'result__score-num--won' : ''}`}>{myScore}</div>
-                                        </div>
-                                        <span className="result__score-colon">:</span>
-                                        <div className="result__score-side">
-                                            <div className="truncate result__score-name">{playerName(opponentName)}</div>
-                                            <div className={`tabular result__score-num ${iWon ? '' : 'result__score-num--won'}`}>{theirScore}</div>
-                                        </div>
-                                    </div>
-                                    </>)}
-                                    {isGuest && <GuestInvite variant="result" game={{ id: gameState.gameId, won: iWon }} />}
-                                </div>
-                            </Modal>
+                                {isGuest && <GuestInvite variant="result" game={{ id: gameState.gameId, won: iWon }} />}
+                            </GameResult>
                         );
                     })()}
-                </div>
+                </>
             )}
 
             {/* Your time ran out: табла's card, word for word — Continue, or
@@ -2304,14 +1868,16 @@ const SantaseGame: React.FC = () => {
                 />
             )}
 
-            {trickResult && <TrickResultPopup 
-                trickResult={trickResult}
-                me={username}
-                onDismiss={() => {
-                    setTrickResult(null);
-                    setHeldScore(null);
-                }}
-            />}
+            {trickResult && (
+                <DealResult
+                    result={trickResult}
+                    me={username}
+                    onClose={() => {
+                        setTrickResult(null);
+                        setHeldScore(null);
+                    }}
+                />
+            )}
 
             {showProfile && (
                 <ProfilePage
@@ -2319,145 +1885,32 @@ const SantaseGame: React.FC = () => {
                     onClose={() => setShowProfile(false)}
                 />
             )}
-        </div>
+        </main>
     );
 };
 
-/* ---------------------------------------------------------------------------
-   Table styles. Every value is a token; sizes that used to be picked from a
-   measured window width are clamp() expressions so they scale continuously.
-   --------------------------------------------------------------------------- */
-
+/* The way into a game, before there is a table: that wears belot.css and santase.css. */
 const styles: Record<string, React.CSSProperties> = {
-    table: {
+    room: {
         position: 'absolute',
         inset: 0,
         display: 'flex',
         flexDirection: 'column',
-        width: '100%',
-        height: '100%',
         overflow: 'hidden',
         background: 'var(--felt)',
         touchAction: 'manipulation',
-    },
-    gameWrapper: {
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        overflow: 'hidden',
-        paddingTop: 'var(--sa-top)',
-        paddingBottom: 'var(--sa-bottom)',
     },
     lobby: {
         flex: 1,
         display: 'flex',
         // Stretch, not centre: the prelude centres its own body, and a short
-        // phone in landscape needs this box to scroll rather than clip — the
-        // table around it hides overflow for the game.
+        // phone in landscape needs this box to scroll rather than clip.
         alignItems: 'stretch',
         justifyContent: 'center',
         overflowY: 'auto',
         padding: 'var(--sp-5)',
         paddingBottom: 'calc(var(--sp-5) + var(--sa-bottom))',
     },
-    scoreBoard: {
-        position: 'absolute',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--sp-2)',
-        padding: 'var(--sp-3) var(--sp-4)',
-        minWidth: 'clamp(150px, 42vw, 200px)',
-        zIndex: 'var(--z-hud)' as unknown as number,
-    },
-    scoreRow: {
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: 'var(--sp-3)',
-        color: 'var(--text-2)',
-        fontSize: 'var(--fs-sm)',
-    },
-    topSection: {
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-    },
-    handOpponent: {
-        display: 'flex',
-        justifyContent: 'center',
-    },
-    midSection: {
-        flex: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        overflow: 'hidden',
-    },
-    deckSide: {
-        position: 'relative',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    tableCenter: {
-        flex: 1,
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    deckCount: {
-        fontFamily: 'var(--font-display)',
-        fontWeight: 800,
-        color: '#fff',
-        // dark halo keeps the count legible over any card back artwork
-        textShadow: '0 1px 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.7)',
-    },
-    closedTrump: {
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 'var(--sp-1)',
-        border: '1px solid var(--line-gold)',
-        borderRadius: '50%',
-        background: 'rgba(5, 14, 9, 0.8)',
-        color: 'var(--text-1)',
-        boxShadow: 'var(--sh-2)',
-        backdropFilter: 'blur(10px)',
-    },
-    bottomSection: {
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        overflow: 'hidden',
-    },
-    handPlayer: {
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'flex-end',
-    },
-};
-
-/** Score colour: my score reads as progress, the opponent's as pressure. */
-const scoreValueStyle = (who: 'me' | 'opponent'): React.CSSProperties => ({
-    fontFamily: 'var(--font-display)',
-    fontSize: 'clamp(1.05rem, 3.6vw, 1.5rem)',
-    fontWeight: 800,
-    color: who === 'me' ? 'var(--success)' : 'var(--danger)',
-});
-
-const turnRowStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 'var(--sp-3)',
-    width: '100%',
-    padding: '0 var(--sp-4)',
-    marginBottom: 'clamp(12px, 3vw, 18px)',
 };
 
 export default SantaseGame;

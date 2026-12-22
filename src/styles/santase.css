@@ -1,0 +1,134 @@
+/* =====================================================================
+   Сантасе — the belot table with two people at it
+
+   The table wears belot's own classes, so the two games cannot drift apart.
+   Here is only what belot has no place for: the deck and the trump, the 66
+   beside your name, and an opponent sitting where a partner would.
+   ===================================================================== */
+
+/* Nothing to open: the plate is only read. */
+.belot__score.santase__score { cursor: default; }
+.belot__score.santase__score:hover { transform: none; box-shadow: var(--sh-1); }
+
+/* Across from you is an opponent, not a partner: no gold edge, which at the
+   belot table means "with you". */
+.santase .belot__seat--partner:not(.is-turn) .belot__plate { box-shadow: inset 0 0 0 1px var(--line), var(--sh-2); }
+
+/* Two cards, not four: with nobody either side to join them, they are thrown
+   closer, one over the other. The one underneath keeps a corner in sight. */
+.santase .belot__played-card--partner { transform: translate(-13%, -29%) rotate(-5deg); }
+.santase .belot__played-card--you { transform: translate(13%, 29%) rotate(4deg); }
+
+/* A card dealt or drawn goes in under the hand and its name, never over them. */
+.belot__table:has(> .santase-deal, > .santase-draw) .belot__seat { z-index: 1; }
+
+/* Swept a moment sooner than at the belot table: the screen holds a trick for
+   a second and a half, and the pile has to be gone by then. */
+.santase .belot__trick.is-collected { animation-delay: 1000ms; }
+.santase .belot__seat.is-taking .belot__plate,
+.santase .belot__you.is-taking { animation-delay: 900ms; }
+
+/* The king and queen of a 20 or 40 that has been called. */
+.santase .belot__held.is-called .pcard { box-shadow: 0 0 0 3px var(--gold), var(--sh-2); }
+
+/* Your own time is counted here a second at a time, so it is eased over one. */
+.santase .belot__you .turnbar__fill { transition-duration: 1s; }
+.screen.santase .belot__you .belot__turnbar { transition-duration: 1s; }
+
+/* A 20 or 40, said from the seat that has it. */
+.santase .santase__call {
+    font-size: var(--fs-xl);
+    animation-duration: 2500ms;
+}
+@media (prefers-reduced-motion: reduce) {
+    .santase .santase__call { animation: none; }
+}
+
+/* Six cards on a phone, a little closer than belot's: the outside corners of
+   the fan stay on the glass, and each card still shows a finger's width. */
+@media (max-width: 899px) {
+    .santase .belot__hand:has(.belot__cards[data-count="6"]) { --belot-overlap: 0.54; }
+}
+
+/* The 66, hung beside your name so the name stays in the middle. */
+.santase__66 {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + var(--sp-3));
+    translate: 0 -50%;
+    width: var(--chip);
+    height: var(--chip);
+    font-size: clamp(1.1rem, 3.8vw, 1.4rem);
+    font-weight: 800;
+    pointer-events: auto;
+}
+/* Solid gold, edge to edge: white with a thin ring it read as an empty circle,
+   and got lost among the white cards. */
+.santase .santase__66:not(:disabled) {
+    background: var(--gold);
+    color: var(--text-on-light);
+    box-shadow: inset 0 1px 0 var(--gold-bright), var(--sh-2);
+}
+.santase .santase__66:hover:not(:disabled) { background: var(--gold-bright); }
+
+/* The deck at the left of the table, level with the pile in the middle. */
+.santase-deck-side {
+    --deck-w: calc(var(--belot-card) * 1.1);
+    position: absolute;
+    left: clamp(14px, 4vw, 64px);
+    top: calc(50% + var(--belot-top) / 2);
+    display: grid;
+    place-items: center;
+    width: var(--deck-w);
+    aspect-ratio: 71 / 103;
+    transform: translateY(-50%);
+}
+/* The trump is a card of the pile's own size. */
+.santase-deck-side .deck-cluster { --belot-card: var(--deck-w); }
+.santase-deck-side .is-idle > * { cursor: default; }
+.santase__trump-back {
+    display: block;
+    width: var(--deck-w);
+    aspect-ratio: 71 / 103;
+}
+.santase__left {
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 4.4vw, 1.8rem);
+    font-weight: 800;
+    color: #fff;
+    /* A dark halo keeps the count legible over the back's artwork. */
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(0, 0, 0, 0.7);
+}
+
+/* Closed: the trump's suit on a chip of card stock, laid on the deck. */
+.santase__closed-suit {
+    display: grid;
+    place-items: center;
+    width: 52%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 0 0 0 2px var(--gold), var(--sh-2);
+}
+.santase__closed-suit .belot__suit { font-size: calc(var(--deck-w) * 0.36); }
+
+/* The deck drawn out: the trump's mark stays where it lay. */
+.santase__trump-mark {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-1);
+    width: clamp(60px, 16vw, 80px);
+    aspect-ratio: 1;
+    border: 1px solid var(--line-gold);
+    border-radius: 50%;
+    background: rgba(5, 14, 9, 0.8);
+    box-shadow: var(--sh-2);
+    font-size: clamp(1.8rem, 6vw, 2.5rem);
+    line-height: 1;
+}
+.santase__trump-mark > :first-child {
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+}
