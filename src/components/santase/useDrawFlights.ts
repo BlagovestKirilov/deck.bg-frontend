@@ -29,9 +29,10 @@ function boxOf(el: Element | null): Box | null {
 }
 
 /**
- * Flies a card from where it was taken to the hand it goes to. Appended to the
- * body over everything, in viewport coordinates; a card back, sized as the
- * card it was taken from, on its side when it was the trump.
+ * Flies a card from where it was taken to the hand it goes to. Laid on the
+ * table, so it passes under the names, but placed in viewport coordinates; a
+ * card back, sized as the card it was taken from, on its side when it was the
+ * trump.
  */
 function fly(from: Box, to: Box, sideways: boolean): void {
     const el = document.createElement('span');
@@ -43,7 +44,7 @@ function fly(from: Box, to: Box, sideways: boolean): void {
     el.style.left = `${from.x - w / 2}px`;
     el.style.top = `${from.y - h / 2}px`;
     el.style.transform = sideways ? 'rotate(90deg)' : 'none';
-    document.body.appendChild(el);
+    (document.querySelector('.belot__table') ?? document.body).appendChild(el);
     void el.offsetWidth;
     el.style.transition = `transform ${DRAW_FLY_MS}ms cubic-bezier(.3, .6, .3, 1), opacity ${DRAW_FLY_MS}ms ease-in`;
     el.style.transform = `translate(${to.x - from.x}px, ${to.y - from.y}px) rotate(0deg) scale(0.9)`;

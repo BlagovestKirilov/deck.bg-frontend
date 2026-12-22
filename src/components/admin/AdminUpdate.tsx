@@ -112,14 +112,14 @@ const AdminUpdate: React.FC = () => {
         ? {
             title: t('admin.closeAsk'),
             text: t('admin.closeText'),
-            confirmLabel: t('admin.step.close'),
+            confirmLabel: t('common.close'),
             danger: true,
             run: () => save(true),
         }
         : {
             title: t('admin.openAsk'),
             text: t('admin.openText'),
-            confirmLabel: t('admin.step.open'),
+            confirmLabel: t('admin.openBtn'),
             run: () => save(false),
         });
 

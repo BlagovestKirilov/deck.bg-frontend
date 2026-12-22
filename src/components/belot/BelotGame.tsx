@@ -855,7 +855,7 @@ const BelotGame: React.FC = () => {
                     actions={
                         <>
                             <Button variant="ghost" onClick={() => setConfirmGiveUp(false)}>
-                                {t('belot.keepPlaying')}
+                                {t('game.continue')}
                             </Button>
                             {/* Danger, because it ends the game for two people. */}
                             <Button

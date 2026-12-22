@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 /**
  * Requests that are expected to fail when the suite runs without a backend.
@@ -89,3 +90,41 @@ export const test = base.extend({
 });
 
 export { expect };
+
+/**
+ * Watches the players' names, frame by frame, for a card lying over one.
+ * Returns what it saw: how many frames had a card in the air, and whose name
+ * was covered.
+ */
+export async function watchTheNames(page: Page): Promise<() => Promise<{ inTheAir: number; covered: string[] }>> {
+    // Everything can be hit, or the cards that let a touch through would not be seen.
+    await page.addStyleTag({ content: '.belot * { pointer-events: auto !important; }' });
+    await page.evaluate(() => {
+        const seen = { inTheAir: 0, covered: new Set<string>(), on: true };
+        Object.assign(window, { seen });
+        const look = () => {
+            if (document.querySelector('.belot__flying, .santase-deal__flying, .santase-draw, .is-collected')) seen.inTheAir += 1;
+            document.querySelectorAll<HTMLElement>('.belot__plate, .belot__you').forEach((plate) => {
+                const box = plate.getBoundingClientRect();
+                [0.15, 0.5, 0.85].forEach((x) => [0.25, 0.75].forEach((y) => {
+                    const top = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+                    if (top?.closest('.card-back, .pcard')) seen.covered.add(plate.textContent ?? '');
+                }));
+            });
+            if (seen.on) requestAnimationFrame(look);
+        };
+        look();
+    });
+    return () => page.evaluate(() => {
+        const { seen } = window as unknown as { seen: { inTheAir: number; covered: Set<string>; on: boolean } };
+        seen.on = false;
+        return { inTheAir: seen.inTheAir, covered: [...seen.covered] };
+    });
+}
+
+/** The cards in your hand whose corner - what is read of a fanned card - lies under another card. */
+export const coveredCorners = (page: Page): Promise<string[]> => page.evaluate(() =>
+    [...document.querySelectorAll('.belot__held .pcard')].filter((card) => {
+        const corner = card.querySelector('.pcard__corner')!.getBoundingClientRect();
+        return !card.contains(document.elementFromPoint(corner.left + corner.width / 2, corner.top + corner.height / 2));
+    }).map((card) => card.getAttribute('aria-label') ?? ''));

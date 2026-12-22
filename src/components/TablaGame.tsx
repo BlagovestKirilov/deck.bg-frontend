@@ -23,6 +23,7 @@ import StatusScreen from './ui/StatusScreen';
 import TurnBar from './ui/TurnBar';
 import ClockChip from './ui/ClockChip';
 import GamePrelude from './lobby/GamePrelude';
+import GameResult from './lobby/GameResult';
 import GuestInvite from './lobby/GuestInvite';
 import { askForComputerGame } from '../api/guestRoom';
 import { TablaArt } from './lobby/GameArt';
@@ -889,7 +890,7 @@ const TablaGame: React.FC = () => {
                     actions={
                         <>
                             <Button variant="ghost" onClick={() => setConfirmLeave(false)}>
-                                {t('game.stay')}
+                                {t('game.continue')}
                             </Button>
                             {/* Leaving forfeits, so it keeps the red: this one
                                 really does lose the game. */}
@@ -946,60 +947,30 @@ const TablaGame: React.FC = () => {
             )}
 
             {showResult && state.winnerUsername && (
-                <Modal
-                    // The outcome belongs in the largest text on the dialog.
-                    // "Играта приключи" was identical whether you had won or
-                    // lost, leaving a single body line to carry the result.
-                    title={noShow ? noShow.title : iWon ? t('game.won') : t('game.lost')}
-                    // The game is over, so this is the lobby talking, not the
-                    // table: same card the sign-in and the logout are printed
-                    // on. modal--result keeps the title centred over the mark.
-                    className={`lobby sheet result modal--result ${looksWon ? '' : 'modal--loss'}`}
-                    width="narrow"
-                    dismissOnScrim={false}
-                    actions={
-                        <Button variant="primary" size="lg" onClick={() => { finishAndReturn(); navigate('/'); }}>
-                            {t('game.toStart')}
-                        </Button>
-                    }
+                <GameResult
+                    won={looksWon}
+                    verdict={noShow ? noShow.title : iWon ? t('game.won') : t('game.lost')}
+                    // Against whom, or how it ended: a result with no opponent
+                    // named reads like a scoreboard rather than a game someone
+                    // just played.
+                    line={noShow ? noShow.line
+                        : state.surrenderPlayerUsername
+                            ? (state.surrenderPlayerUsername === username
+                                ? t('game.youSurrendered', { name: opponentName })
+                                : t('game.theySurrendered', { name: state.surrenderPlayerUsername ?? '' }))
+                            : (iWon
+                                ? t('game.youBeat', { name: opponentName })
+                                : t('game.youLostTo', { name: opponentName }))}
+                    note={noShow ? noShow.note
+                        : state.opponentBot
+                            ? (state.friendly ? t('game.botFriendly') : t('game.botRanked'))
+                            : undefined}
+                    me={username}
+                    opponent={opponentName}
+                    onLeave={() => { finishAndReturn(); navigate('/'); }}
                 >
-                    <div className="result__body">
-                        <span className={`result__mark ${looksWon ? 'result__mark--win' : 'result__mark--loss'}`}>
-                            <Icon name={looksWon ? 'trophy' : 'flag'} size="50%" />
-                        </span>
-
-                        {noShow && (
-                            <>
-                                <p className="result__line">{noShow.line}</p>
-                                <p className="result__note">{noShow.note}</p>
-                            </>
-                        )}
-                        {!noShow && (<>
-
-                        {/* The title says whether you won; this line says
-                            against whom, or how it ended. A result with no
-                            opponent named reads like a scoreboard rather than
-                            a game someone just played. */}
-                        <p className="result__line">
-                            {state.surrenderPlayerUsername
-                                ? (state.surrenderPlayerUsername === username
-                                    ? t('game.youSurrendered', { name: opponentName })
-                                    : t('game.theySurrendered', { name: state.surrenderPlayerUsername ?? '' }))
-                                : (iWon
-                                    ? t('game.youBeat', { name: opponentName })
-                                    : t('game.youLostTo', { name: opponentName }))}
-                        </p>
-                        {state.opponentBot && (
-                            <p className="result__note">
-                                {state.friendly
-                                    ? t('game.botFriendly')
-                                    : t('game.botRanked')}
-                            </p>
-                        )}
-                        </>)}
-                        {isGuest && <GuestInvite variant="result" game={{ id: state.gameId, won: iWon }} />}
-                    </div>
-                </Modal>
+                    {isGuest && <GuestInvite variant="result" game={{ id: state.gameId, won: iWon }} />}
+                </GameResult>
             )}
         </main>
     );

@@ -70,7 +70,7 @@ test('closing the site asks first, then counts the games still being played down
     const dialog = page.getByRole('dialog', { name: 'Затвори сайта?' });
     await expect(dialog).toBeVisible();
     expect(writes).toHaveLength(0);
-    await dialog.getByRole('button', { name: 'Затвори сайта' }).click();
+    await dialog.getByRole('button', { name: 'Затвори', exact: true }).last().click();
 
     await expect(page.getByText(/Сайтът е затворен от/)).toBeVisible();
     expect(writes[0].postDataJSON()).toEqual({ stopped: true });
@@ -86,7 +86,7 @@ test('closing the site asks first, then counts the games still being played down
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/update-ready.png`, fullPage: true });
 
     await page.getByRole('button', { name: 'Отвори сайта' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Отвори сайта' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Отвори' }).click();
     await expect(page.getByText('Сайтът е отворен.')).toBeVisible();
     expect(writes[1].postDataJSON()).toEqual({ stopped: false });
 });
