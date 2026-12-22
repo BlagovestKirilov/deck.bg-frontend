@@ -35,6 +35,10 @@ async function atTheTable(page: Page): Promise<(state: unknown) => void> {
         localStorage.setItem('username', 'petko91');
     });
     await page.route(`${API}/services`, (route) => route.fulfill({ json: { services: ['SANTASE'] } }));
+    // Asked for once a game is over, to see whether the rank moved.
+    await page.route(`${API}/user/profile`, (route) => route.fulfill({
+        json: { santaseWins: 3, santaseLosses: 2, rank: 'SILVER', isEmailConfirmed: true, role: 'USER', language: 'bg' },
+    }));
     await page.route(`${API}/santase/**`, (route) => route.fulfill({ json: {} }));
     await page.route(`${API}/santase/active`, (route) => route.fulfill({ json: { status: 'GAME_STARTED', gameId: GAME } }));
     await page.route(`${API}/santase/state**`, (route) => route.fulfill({ json: TABLE }));

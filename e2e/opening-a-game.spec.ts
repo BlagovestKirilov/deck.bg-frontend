@@ -554,3 +554,78 @@ test('belot: a card pointed at or touched does not cover the next one', async ({
     await card.evaluate((each: HTMLElement) => each.focus({ focusVisible: false } as FocusOptions));
     expect(await coveredCorners(page)).toEqual([]);
 });
+
+// Small phones, a phone, a phone on its side, a short laptop and a desk.
+for (const [width, height] of [[320, 568], [390, 664], [390, 844], [844, 390], [1280, 600], [1440, 900]]) {
+    test(`belot: the cards on the table cover no name and no call at ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await signedIn(page);
+        await page.route(`${API}/belot/state`, (route) => route.fulfill({ json: BELOT_TABLE }));
+        const { push, subscribed } = await belotSocket(page);
+        await page.goto('/play/belot');
+        await expect.poll(subscribed).toBe(true);
+
+        const hand = [
+            ['SPADES', 'ACE'], ['SPADES', 'TEN'], ['SPADES', 'KING'], ['HEARTS', 'QUEEN'],
+            ['HEARTS', 'JACK'], ['CLUBS', 'NINE'], ['CLUBS', 'EIGHT'], ['DIAMONDS', 'SEVEN'],
+        ].map(([suit, rank]) => ({ suit, rank }));
+        push({
+            ...BELOT_TABLE,
+            starting: false,
+            lastTrick: null,
+            yourHand: hand,
+            play: { ...BELOT_TABLE.play, onTable: BELOT_TABLE.lastTrick.cards, wonBy: null, yours: hand },
+        });
+        await expect(page.locator('.belot__played-card')).toHaveCount(4, { timeout: 8000 });
+        await expect(page.locator('.belot__held')).toHaveCount(8);
+        // Until the cards have landed.
+        await page.waitForTimeout(1500);
+
+        const seen = await page.evaluate(() => {
+            const box = (each: Element) => each.getBoundingClientRect();
+            const all = (selector: string) => [...document.querySelectorAll(selector)];
+            const down = all('.belot__played-card .pcard').map(box);
+            const hand = all('.belot__held .pcard').map(box);
+            return {
+                covered: all('.belot__plate, .belot__you, .belot__said').filter((each) => {
+                    const it = box(each);
+                    return down.some((card) => card.left < it.right - 1 && card.right > it.left + 1
+                        && card.top < it.bottom - 1 && card.bottom > it.top + 1);
+                }).map((each) => each.textContent),
+                foot: Math.max(...hand.map((card) => card.bottom)) - innerHeight,
+            };
+        });
+        expect(seen.covered).toEqual([]);
+        // A phone held upright, unless it is a short one, shows your cards whole.
+        if (width < 900 && height >= 620) expect(seen.foot).toBeLessThanOrEqual(1);
+    });
+}
+
+test('belot: on a short phone your last call is beside your name, not on the pass button', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 553 });
+    await signedIn(page);
+    await page.route(`${API}/belot/state`, (route) => route.fulfill({ json: BELOT_TABLE }));
+    const { push, subscribed } = await belotSocket(page);
+    await page.goto('/play/belot');
+    await expect.poll(subscribed).toBe(true);
+    const me = BELOT_TABLE.yourSeat;
+    push({
+        ...BELOT_TABLE,
+        starting: false,
+        dealStatus: 'BIDDING',
+        play: null,
+        lastTrick: null,
+        bidding: {
+            toAct: me, highestBid: 'ALL_TRUMPS', bidder: me, doubling: 'NONE',
+            said: [{ seat: me, kind: 'BID', contract: 'ALL_TRUMPS' }],
+            yours: [{ kind: 'PASS', contract: null }],
+        },
+    });
+    const said = page.locator('.belot__you > .belot__said');
+    await expect(said).toBeVisible({ timeout: 8000 });
+    await page.waitForTimeout(600);
+    const bubble = (await said.boundingBox())!;
+    const panel = (await page.locator('.belot__bidding').boundingBox())!;
+    expect(bubble.y).toBeGreaterThanOrEqual(panel.y + panel.height);
+    expect(bubble.x).toBeGreaterThanOrEqual(0);
+});

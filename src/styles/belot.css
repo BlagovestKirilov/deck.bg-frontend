@@ -31,6 +31,10 @@
     --belot-card: clamp(40px, min(12.5vw, 10vh), 92px);
     --belot-card-hand: clamp(62px, min(18vw, 15vh), 130px);
 
+    /* A card thrown on the table, larger than the rest: four of them are all
+       there is to read out there. Not on a short screen - see the end. */
+    --belot-thrown: calc(var(--belot-card) * 1.15);
+
     /* A back in somebody else's hand: a shade smaller than a card on the
        table, and no smaller than that. At two thirds of it the three hands
        round the table read as trim rather than as people holding cards. */
@@ -926,17 +930,19 @@
  * the corner index of each one stays clear of its neighbours. */
 .belot__played {
     position: relative;
-    width: var(--belot-card);
-    height: calc(var(--belot-card) * 103 / 71);
+    width: var(--belot-thrown);
+    height: calc(var(--belot-thrown) * 103 / 71);
     /* The box is one card, but three of the four hang off it by better than
        half a card each way. The margin is that overhang: without it the trick
        counter above sat under the card from the seat opposite, and the line
        underneath sat under your own. */
-    margin: calc(var(--belot-card) * 103 / 71 * 0.55) calc(var(--belot-card) * 0.6);
+    margin: calc(var(--belot-thrown) * 103 / 71 * 0.55) calc(var(--belot-thrown) * 0.6);
 }
 .belot__played-card {
     position: absolute;
     inset: 0;
+    /* What the face sizes itself by. */
+    --belot-card: var(--belot-thrown);
     transition: transform var(--dur) var(--ease-out);
     /* Slid in from the side of the table it was played from, rather than
        switched on in the middle. */
@@ -1878,5 +1884,49 @@ button.belot__spread:focus-visible {
     .belot__seat--left .belot__name,
     .belot__seat--right .belot__name {
         max-width: min(8ch, calc(50vw - 98px - var(--belot-edge) - var(--sp-2)));
+    }
+}
+
+/* ---- A phone held upright: your whole hand ----
+
+   There is height to spare, so your cards stand on the glass instead of
+   running off it, and nothing of them is cut. Not on a short phone, where
+   the bid panel needs that height. */
+@media (max-width: 899px) and (max-aspect-ratio: 4/5) and (min-height: 620px) {
+    .screen.belot .belot__cards {
+        /* A card, and the drop of the outside two as the fan turns. */
+        height: calc(var(--sp-2) + var(--belot-card-hand) * (103 / 71 + 0.14));
+        overflow-y: visible;
+    }
+}
+
+/* ---- A short screen: a small phone, or any phone on its side ----
+
+   What you say goes beside your name. Above it, it lay on the card you threw,
+   or on the pass button of the bid panel. */
+@media (max-height: 619px) {
+    .screen.belot .belot__you > .belot__said {
+        top: 50%;
+        right: calc(100% + var(--sp-2));
+        bottom: auto;
+        left: auto;
+        transform: translateY(-50%);
+        transform-origin: 100% 50%;
+    }
+    .screen.belot .belot__you > .belot__said::after {
+        top: 50%;
+        right: -3px;
+        bottom: auto;
+        left: auto;
+        margin: -4px 0 0;
+    }
+}
+/* On its side the trick has only just the height it needs: the plain card. */
+@media (max-height: 500px) {
+    .screen.belot { --belot-thrown: var(--belot-card); }
+    /* While you are asked for a call the panel reaches down past your name, so
+       what you said last stands clear of it, off the pass button. */
+    .screen.belot:has(.belot__bidding) .belot__you > .belot__said {
+        right: calc(50% + 160px + var(--sp-2));
     }
 }

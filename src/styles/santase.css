@@ -19,6 +19,21 @@
 .santase .belot__played-card--partner { transform: translate(-13%, -29%) rotate(-5deg); }
 .santase .belot__played-card--you { transform: translate(13%, 29%) rotate(4deg); }
 
+/* On a phone the deck and its trump reach almost to the middle: the pile
+   stands a little off it, so the two do not touch. */
+@media (max-width: 899px) and (max-aspect-ratio: 4/5) {
+    .santase .belot__trick { left: 3vw; }
+}
+
+/* Your whole hand on a small phone too: there is no bid panel here to make
+   room for (belot.css, "A phone held upright"). */
+@media (max-width: 899px) and (max-aspect-ratio: 4/5) and (min-height: 540px) {
+    .screen.belot.santase .belot__cards {
+        height: calc(var(--sp-2) + var(--belot-card-hand) * (103 / 71 + 0.14));
+        overflow-y: visible;
+    }
+}
+
 /* A card dealt or drawn goes in under the hand and its name, never over them. */
 .belot__table:has(> .santase-deal, > .santase-draw) .belot__seat { z-index: 1; }
 
@@ -73,7 +88,7 @@
 
 /* The deck at the left of the table, level with the pile in the middle. */
 .santase-deck-side {
-    --deck-w: calc(var(--belot-card) * 1.1);
+    --deck-w: calc(var(--belot-thrown) * 1.1);
     position: absolute;
     left: clamp(14px, 4vw, 64px);
     top: calc(50% + var(--belot-top) / 2);
