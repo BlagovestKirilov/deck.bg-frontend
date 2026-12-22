@@ -66,7 +66,7 @@ test.describe('guest play', () => {
         await expect(page.getByRole('button', { name: /Търси/ })).toHaveCount(0);
         // A new guest is not asked to register before a game.
         await expect(page.getByText('Искаш срещу хора?')).toHaveCount(0);
-        await page.getByRole('button', { name: 'Играй срещу компютъра' }).click();
+        await page.getByRole('button', { name: 'Срещу компютъра' }).click();
 
         // The game is asked for once the socket is up, which needs a server;
         // what can be seen here is that nobody is being searched for.

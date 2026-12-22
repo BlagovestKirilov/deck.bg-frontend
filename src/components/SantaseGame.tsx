@@ -675,7 +675,7 @@ const SantaseGame: React.FC = () => {
             message: t('game.leaveText'),
             isDestructive: true,
             confirmText: t('game.leave'),
-            cancelText: t('game.stay'),
+            cancelText: t('game.continue'),
             action: async () => {
                 try {
                     await gameService.surrender();

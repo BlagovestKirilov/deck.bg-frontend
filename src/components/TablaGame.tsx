@@ -890,7 +890,7 @@ const TablaGame: React.FC = () => {
                     actions={
                         <>
                             <Button variant="ghost" onClick={() => setConfirmLeave(false)}>
-                                {t('game.stay')}
+                                {t('game.continue')}
                             </Button>
                             {/* Leaving forfeits, so it keeps the red: this one
                                 really does lose the game. */}
