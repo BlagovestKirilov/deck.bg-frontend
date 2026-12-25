@@ -1605,7 +1605,7 @@
    thirty-two of those stacked into a black band. Only while it is spread:
    over flying cards the browser repainted that shadow across the whole
    table on every frame, which is what made the deal stutter. */
-.belot__deal:has(.belot__spread) { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+.belot__deal:has(.cut-deck__card) { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
 .belot__deal .card-back {
     position: absolute;
     left: 0;
@@ -1623,50 +1623,13 @@
     will-change: transform, opacity;
 }
 
-/* The deck spread for the cut: every card a few pixels along from the one
-   under it, so the whole of it can be touched. Each is a button only for
-   the player cutting.
-
-   One soft shadow under the whole deck, and only a hairline between the
-   cards: thirty-two shadows, one per card, stacked into a black band. */
-.belot__deal .belot__spread {
-    transform: translate(-50%, -50%);
-    padding: 0;
-    border: 0;
-    box-shadow: -1px 0 0 rgba(0, 0, 0, 0.12);
-    cursor: default;
-    /* Opened out from the middle, one card after another. */
-    animation: spread-in 520ms var(--ease-out) calc(var(--i, 0) * 14ms) backwards;
-}
-button.belot__spread {
-    pointer-events: auto;
-    cursor: pointer;
-}
-/* The card under the finger stands up out of the spread: that is where the
-   deck will be cut. */
-button.belot__spread:hover,
-button.belot__spread:focus-visible {
-    top: -12px;
-    outline: none;
-}
-/* The cut, and then the deck squared up again. */
-.belot__deal .belot__spread.is-lifted {
-    z-index: 100 !important;
-    animation:
-        cut-lift 800ms var(--ease-out) both,
-        spread-gather 380ms var(--ease-in) 820ms forwards;
-}
-.belot__deal .belot__spread.is-sliding {
-    animation:
-        cut-slide 800ms var(--ease-out) both,
-        spread-gather 380ms var(--ease-in) 820ms forwards;
-}
-
 /* Who is cutting, said over the deck — or, to them, that it is theirs to
    cut. */
 .belot__cut-label {
     position: absolute;
     left: 0;
+    /* Over the packet carried across as the deck is cut. */
+    z-index: 100;
     bottom: calc(var(--belot-back-h) / 2 + var(--sp-3));
     transform: translateX(-50%);
     padding: 3px var(--sp-3);

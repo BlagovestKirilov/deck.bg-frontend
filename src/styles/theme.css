@@ -943,32 +943,46 @@ code, kbd, samp { font-family: var(--font-mono); }
     to   { translate: 0 0; scale: 1; opacity: 1; }
 }
 
-/* The cut, in the spread deck: the part above the chosen card is lifted,
-   carried round to the other end and put down there, while the rest slides
-   along to meet it. `translate` rather than `transform`, which centres
-   each card. */
-@keyframes cut-lift {
-    0%   { translate: 0 0; rotate: 0deg; }
-    25%  { translate: 0 -46px; rotate: -7deg; }
-    70%  { translate: var(--shift, 0) -46px; rotate: 5deg; }
-    90%  { translate: var(--shift, 0) 3px; rotate: 0deg; }
-    100% { translate: var(--shift, 0) 0; rotate: 0deg; }
+/* The cut (ui/CutDeck), on from where the spread was opened: both packets are
+   squared and drawn apart, then the top one is slid to the middle while the
+   bottom one is carried over and dropped on it. `translate` rather than
+   `transform`, which centres each card. They change places in the pile only
+   while apart, when neither lies over the other. */
+@keyframes cut-top {
+    26% {
+        translate: calc(var(--home) + var(--apart)) calc(var(--level) - 6px);
+        rotate: 3deg;
+        z-index: var(--z);
+        animation-timing-function: ease-in-out;
+    }
+    26.1% { z-index: var(--z-after); }
+    62%, 100% {
+        translate: var(--home) var(--rest);
+        rotate: 0deg;
+        z-index: var(--z-after);
+    }
 }
-@keyframes cut-slide {
-    0%, 25%  { translate: 0 0; }
-    75%, 100% { translate: var(--shift, 0) 0; }
+@keyframes cut-under {
+    26% {
+        translate: calc(var(--home) + var(--apart)) var(--level);
+        rotate: -2deg;
+        z-index: var(--z);
+        animation-timing-function: ease-in;
+    }
+    26.1% { z-index: var(--z-after); }
+    58% {
+        translate: calc(var(--home) + var(--apart) * 0.55) calc(var(--rest) - var(--arc));
+        rotate: -7deg;
+        animation-timing-function: ease-in-out;
+    }
+    90% { translate: var(--home) calc(var(--rest) + 2px); rotate: 0deg; }
+    100% { translate: var(--home) var(--rest); rotate: 0deg; z-index: var(--z-after); }
 }
 
 /* The deck opened into a spread, each card slid out from the middle a beat
    after the one before — a dealer running it across the felt. */
 @keyframes spread-in {
     from { translate: var(--home, 0) 0; opacity: 0; }
-    to   { translate: 0 0; opacity: 1; }
-}
-/* After the cut, squared back up into one deck to deal from. */
-@keyframes spread-gather {
-    from { translate: var(--shift, 0) 0; }
-    to   { translate: var(--home, 0) 0; }
 }
 
 /* A packet dealt across the table, landing on the hand it is for and
@@ -2127,7 +2141,7 @@ code, kbd, samp { font-family: var(--font-mono); }
     height: 0;
     pointer-events: none;
 }
-.santase-deal:has(.santase-deal__spread) { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+.santase-deal:has(.cut-deck__card) { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
 .santase-deal .card-back {
     position: absolute;
     left: 0;
@@ -2136,34 +2150,6 @@ code, kbd, samp { font-family: var(--font-mono); }
     height: calc(var(--sd-w) * 103 / 71);
     border-radius: var(--r-sm);
     box-shadow: -1px 0 0 rgba(0, 0, 0, 0.12);
-}
-.santase-deal__spread {
-    transform: translate(-50%, -50%);
-    padding: 0;
-    border: 0;
-    cursor: default;
-    animation: spread-in 520ms var(--ease-out) calc(var(--i, 0) * 16ms) backwards;
-}
-button.santase-deal__spread {
-    pointer-events: auto;
-    cursor: pointer;
-}
-/* The card under the finger stands up out of the spread: the deck is cut there. */
-button.santase-deal__spread:hover,
-button.santase-deal__spread:focus-visible {
-    top: -12px;
-    outline: none;
-}
-.santase-deal .santase-deal__spread.is-lifted {
-    z-index: 100 !important;
-    animation:
-        cut-lift 800ms var(--ease-out) both,
-        spread-gather 380ms var(--ease-in) 820ms forwards;
-}
-.santase-deal .santase-deal__spread.is-sliding {
-    animation:
-        cut-slide 800ms var(--ease-out) both,
-        spread-gather 380ms var(--ease-in) 820ms forwards;
 }
 /* Each card waits on the deck until its turn, so the cards still to be dealt are the deck. */
 .santase-deal__flying {
@@ -2187,9 +2173,37 @@ button.santase-deal__spread:focus-visible {
     font-weight: 800;
     white-space: nowrap;
 }
+/* Over the packet carried across as the deck is cut. */
+.santase-deal:has(.cut-deck__card) .santase-deal__label { z-index: 100; }
 /* The cutter's time, a thin bar under the words. */
 .santase-deal__label { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .santase-deal__clock { width: 100%; min-width: 120px; }
+
+/* ---- the deck spread to be cut (ui/CutDeck), in both card games ----
+   Every card a few pixels along from the one under it. It opens where it is
+   pointed at, and is cut there. How big a card is, is the table's own. */
+.card-back.cut-deck__card {
+    padding: 0;
+    border: 0;
+    outline: none;
+    transform: translate(-50%, -50%);
+    transition: translate 130ms var(--ease-out);
+    /* Opened out from the middle, one card after another. */
+    animation: spread-in 520ms var(--ease-out) calc(var(--i, 0) * 15ms) backwards;
+}
+.card-back.cut-deck__card.is-top { animation: cut-top var(--cut-for) var(--ease-out) var(--cut-wait) both; }
+.card-back.cut-deck__card.is-under { animation: cut-under var(--cut-for) var(--ease-out) var(--cut-wait) both; }
+/* The whole deck to a finger: it lies over the cards and does not move with them. */
+.cut-deck__touch {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 90;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
+}
 
 /* A card drawn after a trick, on its way from the deck to its hand. */
 .santase-draw {

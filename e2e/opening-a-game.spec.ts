@@ -383,6 +383,46 @@ test('belot: speaking first after the cut does not buzz, running out of time doe
     expect(await buzzes(), 'a turn that is running out').toBeGreaterThan(0);
 });
 
+test('belot: the deck is cut where it is touched, and then dealt', async ({ page }) => {
+    await signedIn(page);
+    // You cut for the dealer who sits after you.
+    const table = (dealNumber: number, cutAt: number | null) => ({
+        ...BELOT_TABLE,
+        dealNumber,
+        dealerSeat: 'WEST',
+        yourSeat: 'NORTH',
+        yourHand: BELOT_TABLE.yourHand.slice(0, 5),
+        dealStatus: 'BIDDING',
+        play: null,
+        lastTrick: null,
+        starting: false,
+        cutAt,
+        bidding: { toAct: 'SOUTH', highestBid: null, bidder: null, doubling: 'NONE', said: [], yours: [] },
+        turn: null,
+    });
+    const cuts: number[] = [];
+    await page.route(`${API}/belot/cut`, (route) => {
+        cuts.push(route.request().postDataJSON().at);
+        return route.fulfill({ json: {} });
+    });
+    await page.route(`${API}/belot/state`, (route) => route.fulfill({ json: table(3, null) }));
+    const { push, subscribed } = await belotSocket(page);
+    await page.goto('/play/belot');
+    await expect.poll(subscribed).toBe(true);
+
+    const cards = page.locator('button.cut-deck__card');
+    await expect(cards).toHaveCount(32);
+    await page.waitForTimeout(1200);
+    const box = (await cards.nth(20).boundingBox())!;
+    await page.mouse.click(box.x, box.y + box.height / 2);
+    await expect.poll(() => cuts).toEqual([20]);
+
+    push(table(3, 20));
+    await expect(page.locator('.belot__flying').first()).toBeAttached();
+    await expect(page.locator('.belot__deal')).toHaveCount(0, { timeout: 5000 });
+    expect(cuts).toEqual([20]);
+});
+
 /** Which seat said what, as its bubble went up and as its recording started, in milliseconds. */
 type Heard = { bubbles: { seat: string; at: number }[]; sounds: { file: string; at: number }[] };
 

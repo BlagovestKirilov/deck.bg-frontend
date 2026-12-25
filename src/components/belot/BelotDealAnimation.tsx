@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { belotService } from '../../api/belotService';
 import { BelotCard, BelotSeatName, BelotState } from '../../types/belot.types';
 import { playDealSound, playShuffleSound } from '../../utils/sounds';
+import CutDeck from '../ui/CutDeck';
 import { t } from '../../i18n';
 
 /** Where each seat is drawn, once the table is turned so you are at the bottom. */
@@ -9,16 +10,14 @@ export type DealPlace = 'you' | 'right' | 'partner' | 'left';
 
 /** Cards in a belot deck, every one of them spread out for the cut. */
 const DECK = 32;
-/** The cut once chosen: the top part lifted, carried round and put underneath. */
-const CUT_MS = 800;
-/** Then the spread gathered back into a squared deck to deal from. */
-const GATHER_MS = 380;
 /** From one packet leaving the deck to the next. */
 const PACKET_MS = 170;
 /** How long a packet takes to cross the table. */
 const FLY_MS = 460;
 /** How far ahead of a packet's landing its slide is heard, so the sound ends as it lands. */
 const DEAL_SOUND_LEAD_MS = 180;
+/** How much higher each card still on the deck sits than the one under it. */
+const CARD_DEPTH_PX = 0.5;
 /** Between the cards of one packet, so three read as three and not as one. */
 const CARD_MS = 30;
 
@@ -181,9 +180,9 @@ export const DealOverlay: React.FC<{ run: DealRun; onCutDone: () => void; server
         x: number;
         y: number;
         step: number;
+        card: { width: number; height: number };
         to: Record<DealPlace, { dx: number; dy: number }>;
     } | null>(null);
-    const [cutAt, setCutAt] = useState<number | null>(null);
     const yours = run.cutter === 'you';
 
     useLayoutEffect(() => {
@@ -223,82 +222,43 @@ export const DealOverlay: React.FC<{ run: DealRun; onCutDone: () => void; server
         const probe = document.createElement('span');
         probe.className = 'card-back';
         anchor.current!.appendChild(probe);
-        const cardWidth = probe.offsetWidth;
+        const card = { width: probe.offsetWidth, height: probe.offsetHeight };
         probe.remove();
         const room = leftPlate && rightPlate
             ? rightPlate.left - leftPlate.right - 24
             : box.width * 0.6;
-        const step = Math.max(2, Math.min(8, (room - cardWidth) / (DECK - 1)));
-        setLayout({ x, y, step, to });
+        const step = Math.max(2, Math.min(8, (room - card.width) / (DECK - 1)));
+        setLayout({ x, y, step, card, to });
     }, [run.id]);
 
-    // The cut is the server's: every screen waits until the player cutting
-    // has touched the deck (or the server has cut it for them when their
-    // time ran out), and then shows the same cut.
-    useEffect(() => {
-        if (run.phase === 'cut' && cutAt === null && serverCutAt !== null && serverCutAt > 0) {
-            setCutAt(serverCutAt);
-        }
-    }, [run.phase, cutAt, serverCutAt]);
-
-    useEffect(() => {
-        if (cutAt === null) return undefined;
-        const done = window.setTimeout(onCutDone, CUT_MS + GATHER_MS + 80);
-        return () => window.clearTimeout(done);
-    }, [cutAt, onCutDone]);
+    const total = run.packets.reduce((sum, packet) => sum + packet.count, 0);
 
     if (!layout) {
         return <span ref={anchor} className="belot__deal" style={{ visibility: 'hidden' }} aria-hidden="true" />;
     }
 
     if (run.phase === 'cut') {
-        const middle = (DECK - 1) / 2;
-        const choosing = yours && cutAt === null;
         return (
             <span ref={anchor} className="belot__deal" style={{ left: layout.x, top: layout.y }}>
-                <span className="belot__cut-label" role="status">
-                    {yours ? (cutAt === null ? t('deal.cutYou') : t('deal.cutting')) : t('deal.cuts', { name: run.cutterName })}
-                </span>
-                {Array.from({ length: DECK }, (_, i) => {
-                    const lifted = cutAt !== null && i >= cutAt;
-                    const shift = cutAt === null ? 0 : lifted ? -cutAt * layout.step : (DECK - cutAt) * layout.step;
-                    const offset = (i - middle) * layout.step;
-                    const style = {
-                        left: offset,
-                        zIndex: i + 1,
-                        '--shift': `${shift}px`,
-                        // Back to the middle of the spread, whence it opened
-                        // and where it is gathered again after the cut.
-                        '--home': `${-offset}px`,
-                        '--i': i,
-                    } as React.CSSProperties;
-                    const className = [
-                        'card-back',
-                        'belot__spread',
-                        cutAt !== null ? (lifted ? 'is-lifted' : 'is-sliding') : '',
-                    ].filter(Boolean).join(' ');
-                    return choosing ? (
-                        <button
-                            key={i}
-                            type="button"
-                            className={className}
-                            style={style}
-                            aria-label={t('deal.cutHere', { n: i + 1, total: DECK })}
-                            onClick={() => {
-                                const at = Math.min(DECK - 2, Math.max(2, i));
-                                setCutAt(at);
-                                belotService.cut(at).catch(() => undefined);
-                            }}
-                        />
-                    ) : (
-                        <span key={i} className={className} style={style} aria-hidden="true" />
-                    );
-                })}
+                <CutDeck
+                    count={DECK}
+                    step={layout.step}
+                    card={layout.card}
+                    depth={(total - 1) * CARD_DEPTH_PX}
+                    yours={yours}
+                    serverCutAt={serverCutAt}
+                    onCut={(at) => { belotService.cut(at).catch(() => undefined); }}
+                    onDone={onCutDone}
+                    label={(made) => (
+                        <span className="belot__cut-label" role="status">
+                            {yours ? (made ? t('deal.cutting') : t('deal.cutYou')) : t('deal.cuts', { name: run.cutterName })}
+                        </span>
+                    )}
+                />
             </span>
         );
     }
 
-    const total = run.packets.reduce((sum, packet) => sum + packet.count, 0);
     let n = 0;
     return (
         <span ref={anchor} className="belot__deal" style={{ left: layout.x, top: layout.y }} aria-hidden="true">
@@ -327,7 +287,7 @@ export const DealOverlay: React.FC<{ run: DealRun; onCutDone: () => void; server
                             '--spin': `${wobble}deg`,
                             // Still on the deck, every card sits a hair above
                             // the one under it, so the deck has a thickness.
-                            '--depth': `${(total - n) * -0.5}px`,
+                            '--depth': `${(total - n) * -CARD_DEPTH_PX}px`,
                             zIndex: total - n + 1,
                             animationDelay: `${i * PACKET_MS + j * CARD_MS}ms`,
                         } as React.CSSProperties}

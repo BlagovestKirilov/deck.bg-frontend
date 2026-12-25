@@ -2,21 +2,22 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { gameService } from '../../api/gameService';
 import { GameState } from '../../types/game.types';
 import { playDealSound, playShuffleSound } from '../../utils/sounds';
+import CutDeck from '../ui/CutDeck';
 import TurnBar from '../ui/TurnBar';
 import { t } from '../../i18n';
 
 /** Cards in a сантасе deck, every one of them spread out for the cut. */
 const DECK = 24;
-/** The cut once chosen: the top part lifted, carried round and put underneath. */
-const CUT_MS = 800;
-/** Then the spread gathered back into a squared deck to deal from. */
-const GATHER_MS = 380;
 /** From one packet of three leaving the deck to the next. */
 const PACKET_MS = 300;
 /** Between the three cards of a packet, so three read as three and not as one. */
 const CARD_MS = 45;
 /** How long a card takes to cross the table. */
 const FLY_MS = 460;
+/** How much higher each card still on the deck sits than the one under it. */
+const CARD_DEPTH_PX = 0.5;
+/** The deck's height in those, as the first card leaves it. */
+const DECK_CARDS_DEEP = 13;
 /** After the last packet lands, the trump is turned up beside the deck... */
 const TRUMP_AFTER_MS = 200;
 /** ...and the rest of the deck is laid across it. */
@@ -177,6 +178,7 @@ interface Layout {
     x: number;
     y: number;
     step: number;
+    card: { width: number; height: number };
     to: Record<Place | 'deck', { dx: number; dy: number }>;
 }
 
@@ -199,8 +201,6 @@ export const SantaseDealOverlay: React.FC<{
 }> = ({ run, onCutDone, serverCutAt, cutStartedAt, cutDeadline }) => {
     const anchor = useRef<HTMLSpanElement>(null);
     const [layout, setLayout] = useState<Layout | null>(null);
-    const [cutAt, setCutAt] = useState<number | null>(null);
-    const choosing = run.cutterIsYou && cutAt === null;
 
     useLayoutEffect(() => {
         const screen = anchor.current?.closest('.santase-screen') ?? document.body;
@@ -225,83 +225,47 @@ export const SantaseDealOverlay: React.FC<{
         const probe = document.createElement('span');
         probe.className = 'card-back';
         anchor.current!.appendChild(probe);
-        const cardWidth = probe.offsetWidth;
+        const card = { width: probe.offsetWidth, height: probe.offsetHeight };
         probe.remove();
-        const step = Math.max(2, Math.min(12, (middle.width * 0.9 - cardWidth) / (DECK - 1)));
-        setLayout({ x, y, step, to });
+        const step = Math.max(2, Math.min(12, (middle.width * 0.9 - card.width) / (DECK - 1)));
+        setLayout({ x, y, step, card, to });
     }, [run.id]);
-
-    // The cut is the server's: every screen waits until the player cutting has
-    // touched the deck - or the server has cut it for them - and shows the same cut.
-    useEffect(() => {
-        if (run.phase === 'cut' && cutAt === null && serverCutAt !== null && serverCutAt > 0) {
-            setCutAt(serverCutAt);
-        }
-    }, [run.phase, cutAt, serverCutAt]);
-
-    useEffect(() => {
-        if (cutAt === null) return undefined;
-        const done = window.setTimeout(onCutDone, reducedMotion() ? 0 : CUT_MS + GATHER_MS + 80);
-        return () => window.clearTimeout(done);
-    }, [cutAt, onCutDone]);
 
     if (!layout) {
         return <span ref={anchor} className="santase-deal" style={{ visibility: 'hidden' }} aria-hidden="true" />;
     }
 
     if (run.phase === 'cut') {
-        const middle = (DECK - 1) / 2;
         return (
             <span ref={anchor} className="santase-deal" style={{ left: layout.x, top: layout.y }}>
-                <span className="santase-deal__label" role="status">
-                    {run.cutterIsYou
-                        ? (cutAt === null ? t('deal.cutYou') : t('deal.cutting'))
-                        : t('deal.cuts', { name: run.cutterName })}
-                    {/* The cutter's time, burning down on both screens, as
-                        belot's: when it runs out the deck is cut for them. */}
-                    {cutAt === null && cutDeadline && (
-                        <TurnBar
-                            startedAt={cutStartedAt}
-                            deadline={cutDeadline}
-                            urgentSeconds={3}
-                            className="santase-deal__clock"
-                            label={run.cutterName}
-                        />
+                <CutDeck
+                    count={DECK}
+                    step={layout.step}
+                    card={layout.card}
+                    depth={DECK_CARDS_DEEP * CARD_DEPTH_PX}
+                    yours={run.cutterIsYou}
+                    serverCutAt={serverCutAt}
+                    onCut={(at) => { gameService.cut(at).catch(() => undefined); }}
+                    onDone={onCutDone}
+                    label={(made) => (
+                        <span className="santase-deal__label" role="status">
+                            {run.cutterIsYou
+                                ? (made ? t('deal.cutting') : t('deal.cutYou'))
+                                : t('deal.cuts', { name: run.cutterName })}
+                            {/* The cutter's time, burning down on both screens, as
+                                belot's: when it runs out the deck is cut for them. */}
+                            {!made && cutDeadline && (
+                                <TurnBar
+                                    startedAt={cutStartedAt}
+                                    deadline={cutDeadline}
+                                    urgentSeconds={3}
+                                    className="santase-deal__clock"
+                                    label={run.cutterName}
+                                />
+                            )}
+                        </span>
                     )}
-                </span>
-                {Array.from({ length: DECK }, (_, i) => {
-                    const lifted = cutAt !== null && i >= cutAt;
-                    const shift = cutAt === null ? 0 : lifted ? -cutAt * layout.step : (DECK - cutAt) * layout.step;
-                    const offset = (i - middle) * layout.step;
-                    const style = {
-                        left: offset,
-                        zIndex: i + 1,
-                        '--shift': `${shift}px`,
-                        '--home': `${-offset}px`,
-                        '--i': i,
-                    } as React.CSSProperties;
-                    const className = [
-                        'card-back',
-                        'santase-deal__spread',
-                        cutAt !== null ? (lifted ? 'is-lifted' : 'is-sliding') : '',
-                    ].filter(Boolean).join(' ');
-                    return choosing ? (
-                        <button
-                            key={i}
-                            type="button"
-                            className={className}
-                            style={style}
-                            aria-label={t('deal.cutHere', { n: i + 1, total: DECK })}
-                            onClick={() => {
-                                const at = Math.min(DECK - 2, Math.max(2, i));
-                                setCutAt(at);
-                                gameService.cut(at).catch(() => undefined);
-                            }}
-                        />
-                    ) : (
-                        <span key={i} className={className} style={style} aria-hidden="true" />
-                    );
-                })}
+                />
             </span>
         );
     }
@@ -334,7 +298,7 @@ export const SantaseDealOverlay: React.FC<{
                             '--mx': `${mx}px`,
                             '--my': `${my}px`,
                             '--spin': `${wobble}deg`,
-                            '--depth': `${(14 - n) * -0.5}px`,
+                            '--depth': `${(DECK_CARDS_DEEP + 1 - n) * -CARD_DEPTH_PX}px`,
                             zIndex: 30 - n,
                             animationDelay: `${i * PACKET_MS + j * CARD_MS}ms`,
                         } as React.CSSProperties}
