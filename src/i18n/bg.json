@@ -486,6 +486,8 @@
         "announceAsk": "Желаете ли да обявите {pts} точки?",
         "rule": "Първият до 66 точки печели.",
         "opponentCards": "Карти у опонента: {n}",
+        "myTricks": "Твоите взятки: {n}",
+        "theirTricks": "Взятки на {name}: {n}",
         "trump": "Коз: {card}",
         "trumpMark": "КОЗ",
         "closeTitle": "Затваряне",

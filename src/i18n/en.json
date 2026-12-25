@@ -486,6 +486,8 @@
         "announceAsk": "Announce {pts} points?",
         "rule": "First to 66 points wins.",
         "opponentCards": "Opponent's cards: {n}",
+        "myTricks": "Your tricks: {n}",
+        "theirTricks": "{name}'s tricks: {n}",
         "trump": "Trump: {card}",
         "trumpMark": "TRUMP",
         "closeTitle": "Close the deck",

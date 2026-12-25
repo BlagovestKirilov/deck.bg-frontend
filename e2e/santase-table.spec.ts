@@ -16,6 +16,8 @@ const TABLE = {
     secondPlayerUsername: 'ninja2011',
     firstPlayerResult: 5,
     secondPlayerResult: 3,
+    firstPlayerTricks: 2,
+    secondPlayerTricks: 1,
     isOnTurn: true,
     deck: [card('SPADES', 'ACE'), card('SPADES', 'NINE'), card('HEARTS', 'KING'), card('HEARTS', 'QUEEN'), card('CLUBS', 'JACK')],
     trumpCard: card('HEARTS', 'JACK'),
@@ -98,6 +100,86 @@ test('santase: a trick lost is swept to the opponent', async ({ page }) => {
     push({ ...TABLE, ...DOWN, trickTakenBy: 'ninja2011' });
     await expect(page.locator('.belot__trick')).toHaveClass(/belot__trick--to-partner/);
     await expect(page.locator('.belot__seat--partner')).toHaveClass(/is-taking/);
+});
+
+test('santase: a trick taken lands on its pile, and is counted and heard as it does', async ({ page }) => {
+    await page.addInitScript(() => {
+        const heard: string[] = [];
+        Object.assign(window, { heard });
+        HTMLMediaElement.prototype.play = function play() {
+            heard.push(this.src.replace(/.*\/(\w+)-\d\.mp3$/, '$1'));
+            return Promise.resolve();
+        };
+    });
+    const push = await atTheTable(page);
+    await expect(page.getByRole('img', { name: 'Твоите взятки: 2' })).toHaveText('2');
+    await expect(page.getByRole('img', { name: 'Взятки на ninja2011: 1' })).toHaveText('1');
+
+    push({ ...TABLE, ...DOWN, trickTakenBy: 'petko91' });
+    await expect(page.locator('.belot__trick')).toHaveClass(/is-piled/);
+    // Not before it is there.
+    await expect(page.getByRole('img', { name: 'Твоите взятки: 2' })).toBeVisible();
+    await expect(page.locator('.belot__trick')).toHaveClass(/is-landed/);
+    await expect(page.getByRole('img', { name: 'Твоите взятки: 3' })).toHaveText('3');
+    // Put down, slid away, landed.
+    expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(['card', 'take', 'card']);
+
+    // The server's own count follows: the same three, not a fourth.
+    push({ ...TABLE, firstPlayerTricks: 3 });
+    await expect(page.locator('.belot__played-card')).toHaveCount(0);
+    await expect(page.locator('.santase__pile--you')).toHaveText('3');
+    await expect(page.locator('.santase__pile--partner')).toHaveText('1');
+
+    // A new deal starts with no piles.
+    push({ ...TABLE, firstPlayerTricks: 0, secondPlayerTricks: 0 });
+    await expect(page.locator('.santase__pile.is-empty')).toHaveCount(2);
+    await expect(page.getByRole('img', { name: /взятки/i })).toHaveCount(0);
+});
+
+test('santase: the last trick is counted once, though the result comes with it still out', async ({ page }) => {
+    const push = await atTheTable(page);
+    push({ ...TABLE, ...DOWN, trickTakenBy: 'ninja2011' });
+    push({
+        ...TABLE, ...DOWN, secondPlayerTricks: 2, secondPlayerResult: 4,
+        trickWinnerUsername: 'ninja2011', trickFirstPlayerScore: 40, trickSecondPlayerScore: 70,
+    });
+    await expect(page.locator('.hand-result__body')).toBeVisible();
+    await expect(page.locator('.santase__pile--partner')).toHaveText('2');
+    await expect(page.locator('.belot__trick')).toHaveClass(/is-landed/);
+});
+
+test('santase: a server that counts no tricks gets the sweep and no piles', async ({ page }) => {
+    const push = await atTheTable(page);
+    const old = { ...TABLE, firstPlayerTricks: undefined, secondPlayerTricks: undefined };
+    push(old);
+    await expect(page.locator('.santase__pile')).toHaveCount(0);
+    push({ ...old, ...DOWN, trickTakenBy: 'petko91' });
+    await expect(page.locator('.belot__trick')).toHaveClass(/is-collected/);
+    await expect(page.locator('.belot__trick')).not.toHaveClass(/is-piled/);
+});
+
+test('santase: the piles lie on nothing, on any screen', async ({ page }) => {
+    const push = await atTheTable(page);
+    // Six cards each and long names: the least room there is.
+    push({
+        ...TABLE, deck: [...TABLE.deck, card('CLUBS', 'ACE')], opponentPlayerCardsCount: 6,
+        secondPlayerUsername: 'konstantin_petrov_99', firstPlayerTricks: 5, secondPlayerTricks: 4,
+    });
+    await expect(page.locator('.belot__held')).toHaveCount(6);
+    await page.waitForTimeout(1500);
+    for (const [width, height] of [[320, 568], [390, 844], [667, 375], [844, 390], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) {
+        await page.setViewportSize({ width, height });
+        const touched = await page.evaluate(() => {
+            const all = (what: string) => [...document.querySelectorAll(what)].map((el) => ({ el, box: el.getBoundingClientRect() }));
+            const table = all('.belot__plate, .belot__you, .belot__score, .round-btn, .belot__held .pcard, .belot__backs .card-back, .deck-pile, .trump-slot');
+            return all('.santase__pile .card-back').flatMap(({ box }) => [
+                ...(box.right > innerWidth || box.bottom > innerHeight || box.top < 0 ? ['off the screen'] : []),
+                ...table.filter(({ box: other }) => box.left < other.right && box.right > other.left
+                    && box.top < other.bottom && box.bottom > other.top).map(({ el }) => el.className),
+            ]);
+        });
+        expect(touched, `${width}x${height}`).toEqual([]);
+    }
 });
 
 test('santase: a closed deck stays on the table, its trump face down', async ({ page }) => {
