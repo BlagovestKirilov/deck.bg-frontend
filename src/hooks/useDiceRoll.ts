@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * Where each face sits on the cube. Opposite faces sum to seven, as on a real
@@ -97,7 +97,9 @@ export function useDiceRoll(die1?: number, die2?: number): DiceThrow {
     const previous = useRef<string>('');
     const timers = useRef<number[]>([]);
 
-    useEffect(() => {
+    // Before the paint, so new dice are never seen lying still for a frame —
+    // already greyed or struck through — ahead of their own throw.
+    useLayoutEffect(() => {
         const key = die1 == null || die2 == null ? '' : `${die1}-${die2}`;
         if (key === previous.current) return;
         previous.current = key;

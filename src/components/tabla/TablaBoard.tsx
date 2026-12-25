@@ -80,6 +80,8 @@ const Face: React.FC<{ value: number }> = ({ value }) => (
  * brought forward is computed from the server's number, not chosen.
  *
  * @param value  the rolled value; always what is announced
+ * @param blocked left, but with no legal move this turn: greyed and struck
+ *               through, so it reads neither as live nor as already played
  * @param rx/ry  cube rotation in degrees, growing with every throw
  * @param lift   1 at the top of the arc, 0 once it has come to rest
  * @param color  whose die it is, painted like that player's checkers: the
@@ -89,14 +91,17 @@ const Face: React.FC<{ value: number }> = ({ value }) => (
 export const Die: React.FC<{
     value: number;
     used?: boolean;
+    blocked?: boolean;
     color?: CheckerColor;
     rx?: number;
     ry?: number;
     fromRx?: number;
     fromRy?: number;
     lift?: number;
-}> = ({ value, used, color, rx = 0, ry = 0, fromRx = rx, fromRy = ry, lift = 0 }) => {
+}> = ({ value, used, blocked, color, rx = 0, ry = 0, fromRx = rx, fromRy = ry, lift = 0 }) => {
     const paint = color ? `die--${color}` : '';
+    const standing = used ? 'die--used' : blocked ? 'die--blocked' : '';
+    const label = t(used ? 'board.dieUsed' : blocked ? 'board.dieBlocked' : 'board.die', { value });
     const cube = useRef<HTMLSpanElement>(null);
 
     // The turn is driven here rather than left to React's inline style, so it
@@ -119,7 +124,7 @@ export const Die: React.FC<{
     // turning a blank box to the front.
     if (!PIP_SLOTS[value]) {
         return (
-            <span className={`die die--numeric ${paint} ${used ? 'die--used' : ''}`} role="img" aria-label={t(used ? 'board.dieUsed' : 'board.die', { value })}>
+            <span className={`die die--numeric ${paint} ${standing}`} role="img" aria-label={label}>
                 {value}
             </span>
         );
@@ -127,10 +132,10 @@ export const Die: React.FC<{
 
     return (
         <span
-            className={`die ${paint} ${used ? 'die--used' : ''}`}
+            className={`die ${paint} ${standing}`}
             style={{ '--lift': lift } as React.CSSProperties}
             role="img"
-            aria-label={t(used ? 'board.dieUsed' : 'board.die', { value })}
+            aria-label={label}
         >
             <span
                 ref={cube}

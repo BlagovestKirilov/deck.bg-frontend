@@ -397,6 +397,7 @@
     "board": {
         "die": "Зар {value}",
         "dieUsed": "Зар {value}, изигран",
+        "dieBlocked": "Зар {value}, не може да се играе",
         "pointMine": "Поле {point}: {count} ваши",
         "pointTheirs": "Поле {point}: {count} на опонента",
         "pointReach": "Поле {point}: празно, достижимо с {n} зара ({dice})",
