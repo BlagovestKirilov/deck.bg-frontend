@@ -149,12 +149,17 @@ export const Trick: React.FC<{
         const el = trick.current;
         const pile = document.querySelector(`.santase__pile--${takenBy}`);
         if (!toPile || !el || !pile) return;
+        // Measuring makes the browser start the flight, with the way to the
+        // last trick's pile still set: it was then painted going there, though
+        // the way was put right a moment later. So it is held until it is set.
+        el.style.animation = 'none';
         const from = el.getBoundingClientRect();
         const to = pile.getBoundingClientRect();
         const card = el.querySelector<HTMLElement>('.belot__played')!.offsetWidth;
         el.style.setProperty('--collect-x', `${to.left + to.width / 2 - from.left - from.width / 2}px`);
         el.style.setProperty('--collect-y', `${to.top + to.height / 2 - from.top - from.height / 2}px`);
         el.style.setProperty('--collect-scale', `${to.width / card}`);
+        el.style.animation = '';
     }, [toPile, takenBy]);
 
     return (
