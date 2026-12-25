@@ -268,7 +268,7 @@ test('santase: no card ever lies over a name - dealt, drawn or swept', async ({ 
 
     const next = { ...TABLE, deck: [...TABLE.deck, card('CLUBS', 'ACE')], opponentPlayerCardsCount: 6, remainingCardsCount: 12, dealNumber: 3 };
     push({ ...next, awaitingCut: true });
-    await expect(page.locator('.santase-deal__spread').first()).toBeVisible();
+    await expect(page.locator('.cut-deck__card').first()).toBeVisible();
     push({ ...next, cutAt: 9 });
     await expect(page.locator('.santase-deal__flying').first()).toBeAttached({ timeout: 4000 });
     await expect(page.locator('.santase-deal')).toHaveCount(0, { timeout: 8000 });
@@ -278,18 +278,70 @@ test('santase: no card ever lies over a name - dealt, drawn or swept', async ({ 
     expect(covered).toEqual([]);
 });
 
-test('santase: the deck is cut by touching it', async ({ page }) => {
+/** Santase's deck, spread and this player's to cut; what it returns lists where it was cut. */
+async function atTheCut(page: Page): Promise<{ push: (state: unknown) => void; cuts: number[]; next: object }> {
     const push = await atTheTable(page);
-    let cut: unknown = null;
+    const cuts: number[] = [];
     await page.route(`${API}/santase/cut**`, (route) => {
-        cut = route.request().postData() ?? route.request().url();
+        cuts.push(route.request().postDataJSON().at);
         return route.fulfill({ json: {} });
     });
-    push({ ...TABLE, remainingCardsCount: 12, dealNumber: 3, awaitingCut: true });
+    const next = { ...TABLE, remainingCardsCount: 12, dealNumber: 3 };
+    push({ ...next, awaitingCut: true });
+    await expect(page.locator('button.cut-deck__card')).toHaveCount(24);
     await page.waitForTimeout(1200);
-    // Really clicked: nothing on the table may lie over the spread.
-    await page.locator('button.santase-deal__spread').nth(23).click();
-    await expect.poll(() => cut).not.toBeNull();
+    return { push, cuts, next };
+}
+
+test('santase: the deck opens under the finger and is cut where it is let go', async ({ page }) => {
+    const { cuts } = await atTheCut(page);
+    const cards = page.locator('.cut-deck__card');
+    const left = (i: number) => cards.nth(i).evaluate((card) => card.getBoundingClientRect().left);
+    // Really pressed: nothing on the table may lie over the spread.
+    const target = (await cards.nth(9).boundingBox())!;
+    const y = target.y + target.height / 2;
+    const step = await left(10) - await left(9);
+
+    await page.mouse.move(target.x, y);
+    await page.mouse.down();
+    await expect.poll(async () => await left(9) - await left(8)).toBeGreaterThan(step + 10);
+    // Slid off the deck and let go: nothing is cut, and it closes again.
+    await page.mouse.move(target.x, y + 200);
+    await page.mouse.up();
+    await expect.poll(async () => await left(9) - await left(8)).toBeLessThan(step + 1);
+    expect(cuts).toEqual([]);
+
+    await page.mouse.move(target.x, y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect.poll(() => cuts).toEqual([9]);
+});
+
+test('santase: the deck is cut from the keyboard', async ({ page }) => {
+    const { cuts } = await atTheCut(page);
+    await page.locator('button.cut-deck__card').nth(14).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => cuts).toEqual([14]);
+});
+
+test('santase: a cut puts the bottom of the deck on top, whoever made it', async ({ page }) => {
+    const { push, next } = await atTheCut(page);
+    // The server's own cut, for a player who took too long.
+    push({ ...next, cutAt: 9 });
+    const cards = page.locator('.cut-deck__card.is-top, .cut-deck__card.is-under');
+    await expect(cards).toHaveCount(24);
+    // Its last frame: the deck squared, before the cards are dealt from it.
+    const squared = await page.evaluate(() => {
+        const deck = [...document.querySelectorAll('.cut-deck__card')];
+        deck.flatMap((card) => card.getAnimations()).forEach((animation) => animation.finish());
+        return deck.map((card) => ({ x: Math.round(card.getBoundingClientRect().left), z: Number(getComputedStyle(card).zIndex) }));
+    });
+    expect(new Set(squared.map(({ x }) => x)).size).toBe(1);
+    expect(squared.map(({ z }) => z)).toEqual([
+        ...Array.from({ length: 9 }, (_, i) => 16 + i),
+        ...Array.from({ length: 15 }, (_, i) => 1 + i),
+    ]);
+    await expect(page.locator('.santase-deal__flying').first()).toBeAttached();
 });
 
 test('santase: a card pointed at or touched does not cover the next one', async ({ page }) => {
