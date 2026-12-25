@@ -16,6 +16,9 @@ export interface GameState {
     secondPlayerUsername: string;
     firstPlayerResult: number;
     secondPlayerResult: number;
+    /** The tricks each has taken in this deal; how many points are in them is never sent. Absent from servers before it was. */
+    firstPlayerTricks?: number;
+    secondPlayerTricks?: number;
     isOnTurn: boolean;
     deck: Card[];
     playedCard?: Card;

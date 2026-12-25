@@ -397,6 +397,7 @@
     "board": {
         "die": "Die {value}",
         "dieUsed": "Die {value}, played",
+        "dieBlocked": "Die {value}, cannot be played",
         "pointMine": "Point {point}: {count} yours",
         "pointTheirs": "Point {point}: {count} the opponent's",
         "pointReach": "Point {point}: empty, reachable with {n} dice ({dice})",
@@ -485,6 +486,8 @@
         "announceAsk": "Announce {pts} points?",
         "rule": "First to 66 points wins.",
         "opponentCards": "Opponent's cards: {n}",
+        "myTricks": "Your tricks: {n}",
+        "theirTricks": "{name}'s tricks: {n}",
         "trump": "Trump: {card}",
         "trumpMark": "TRUMP",
         "closeTitle": "Close the deck",

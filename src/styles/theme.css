@@ -854,6 +854,12 @@ code, kbd, samp { font-family: var(--font-mono); }
     to   { opacity: 1; transform: translateY(0); }
 }
 
+/* The line drawn across a die that cannot be played. */
+@keyframes die-strike {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+}
+
 @keyframes modal-in {
     from { opacity: 0; transform: translateY(16px) scale(0.96); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
@@ -1800,6 +1806,31 @@ code, kbd, samp { font-family: var(--font-mono); }
    sunk and dim — so which of the two is spent reads at a glance. Върни
    brings it back up. Faded alone it was easy to miss on the dark felt. */
 .die--used { opacity: .35; scale: .78; translate: 0 4px; }
+
+/* A die that is left but has no legal move: its full size, since it was not
+   played, but turned to stone and struck through. The line carries it without
+   the colour. The same grey for either player's dice. */
+.die--blocked { position: relative; }
+.die--blocked .die__face,
+.die--blocked.die--numeric {
+    background: linear-gradient(160deg, #6f7a73, #4c5751);
+    box-shadow: inset 0 0 0 1px rgba(20, 38, 29, .5);
+    color: #26302b;
+}
+.die--blocked .die__pip { background: #26302b; }
+.die--blocked::after {
+    content: "";
+    position: absolute;
+    left: -9%;
+    top: calc(50% - var(--die) * .04);
+    width: 118%;
+    height: calc(var(--die) * .08);
+    border-radius: var(--r-pill);
+    background: var(--text-1);
+    box-shadow: 0 0 0 2px #14261d;
+    rotate: -45deg;
+    animation: die-strike var(--dur) var(--ease-out);
+}
 
 /* Fallback face when a value is not 1..6, so a die is never blank. */
 .die--numeric {

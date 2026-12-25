@@ -10,6 +10,7 @@ import { useGameSession } from '../hooks/useGameSession';
 import { CheckerColor, ComboHop, TablaState } from '../types/tabla.types';
 import { useCheckerColor } from '../hooks/useCheckerColor';
 import { soleOrigin, stillPlayable } from '../utils/tablaSelection';
+import { diceStanding } from '../utils/tablaDice';
 import { useDiceRoll } from '../hooks/useDiceRoll';
 import { HOP_MS } from '../hooks/useHopAnimation';
 import TablaBoard, { Die, PipDie } from './tabla/TablaBoard';
@@ -607,6 +608,7 @@ const TablaGame: React.FC = () => {
     const clockRunning = mustAct(state);
     const canUndo = state.isOnTurn && state.pendingHops.length > 0;
     const canRoll = state.isOnTurn && state.die1 == null;
+    const standing = diceStanding(state);
     const iWon = state.winnerUsername === username;
     // Someone did not come to the table: the game ended before the opening
     // throw, and is told as that rather than as a game won or lost.
@@ -790,6 +792,8 @@ const TablaGame: React.FC = () => {
                                 {...diceRoll.dice[0]}
                                 // A die still in the air has not been spent yet.
                                 used={!diceRoll.airborne && !state.remainingDice.includes(state.die1)}
+                                // Nor is it said to be blocked: the throw is watched first.
+                                blocked={!diceRoll.airborne && standing.blocked.includes(state.die1)}
                             />
                             <Die
                                 value={state.die2}
@@ -802,10 +806,15 @@ const TablaGame: React.FC = () => {
                                             ? state.remainingDice.length === 0
                                             : !state.remainingDice.includes(state.die2)
                                 }
+                                blocked={!diceRoll.airborne && standing.blocked.includes(state.die2)}
                             />
                             {state.die1 === state.die2 && (
-                                <span className="badge badge--success">
-                                    ×{state.remainingDice.length}
+                                <span
+                                    className="badge badge--success"
+                                    // Its place is kept while the dice are in the air.
+                                    style={diceRoll.airborne ? { visibility: 'hidden' } : undefined}
+                                >
+                                    ×{standing.playable}
                                     <span className="phone-hide">{t('tabla.left')}</span>
                                 </span>
                             )}

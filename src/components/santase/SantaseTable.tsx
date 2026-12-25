@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import BelotCardFace from '../belot/BelotCardFace';
 import ContractMark from '../belot/ContractMark';
 import Button from '../ui/Button';
@@ -22,6 +22,11 @@ const ARRIVING_MS = 1200;
  * of the deal ending, or by the server, so this leaves its cutter time to.
  */
 const RESULT_SHOWN_MS = 3000;
+
+/** A decided trick lies this long, its winning card ringed, before it is taken... */
+export const TRICK_HELD_MS = 900;
+/** ...and is this long turning over and sliding onto its taker's pile. */
+export const TRICK_TAKEN_MS = 420;
 
 /** The game score on paper, in two columns. */
 export const ScorePlate: React.FC<{
@@ -110,14 +115,20 @@ export const Hand: React.FC<{
 
 /**
  * The two cards on the table, thrown one over the other from the side each was
- * played from. Once it is decided the winning card is ringed and on top, and
- * the pile is swept to whoever took it.
+ * played from. Once it is decided the winning card is ringed and on top; then
+ * the two are squared up, turned face down and slid onto the pile of whoever
+ * took them. A server that does not count tricks has no piles: there the two
+ * are swept off to their taker's side, as at the belot table.
  */
 export const Trick: React.FC<{
     mine?: Card;
     theirs?: Card;
     takenBy: 'you' | 'partner' | null;
-}> = ({ mine, theirs, takenBy }) => {
+    /** There are piles for it to go to. */
+    piles: boolean;
+    /** It is on its pile, which now shows it. */
+    landed: boolean;
+}> = ({ mine, theirs, takenBy, piles, landed }) => {
     // Whose card was down first lies under the other. Known only from having
     // seen it alone; opened with both down, yours is taken to be the answer.
     const theyLed = useRef(true);
@@ -130,21 +141,94 @@ export const Trick: React.FC<{
     ];
     if (!theyLed.current) down.reverse();
 
+    // Where the pile is depends on the screen, so the way there is measured
+    // from the table itself, as the trick is decided.
+    const trick = useRef<HTMLDivElement>(null);
+    const toPile = piles && !!takenBy;
+    useLayoutEffect(() => {
+        const el = trick.current;
+        const pile = document.querySelector(`.santase__pile--${takenBy}`);
+        if (!toPile || !el || !pile) return;
+        const from = el.getBoundingClientRect();
+        const to = pile.getBoundingClientRect();
+        const card = el.querySelector<HTMLElement>('.belot__played')!.offsetWidth;
+        el.style.setProperty('--collect-x', `${to.left + to.width / 2 - from.left - from.width / 2}px`);
+        el.style.setProperty('--collect-y', `${to.top + to.height / 2 - from.top - from.height / 2}px`);
+        el.style.setProperty('--collect-scale', `${to.width / card}`);
+    }, [toPile, takenBy]);
+
     return (
-        <div className={`belot__trick ${takenBy ? `is-collected belot__trick--to-${takenBy}` : ''}`}>
+        <div
+            ref={trick}
+            className={[
+                'belot__trick',
+                takenBy ? `is-collected belot__trick--to-${takenBy}` : '',
+                toPile ? 'is-piled' : '',
+                toPile && landed ? 'is-landed' : '',
+            ].filter(Boolean).join(' ')}
+            style={{ '--held-for': `${TRICK_HELD_MS}ms`, '--taken-for': `${TRICK_TAKEN_MS}ms` } as React.CSSProperties}
+        >
             <div className="belot__played">
                 {down.map(({ place, card }) => card && (
                     <span
                         key={card.id}
                         className={`belot__played-card belot__played-card--${place} ${takenBy === place ? 'is-taken' : ''}`}
                     >
-                        <BelotCardFace card={card} size="table" />
+                        <span className="santase__turn">
+                            <BelotCardFace card={card} size="table" />
+                            {toPile && <span className="card-back santase__turn-back" aria-hidden="true" />}
+                        </span>
                     </span>
                 ))}
             </div>
         </div>
     );
 };
+
+/**
+ * The tricks a player has taken in this deal, face down beside them, a layer
+ * for each. How many, and nothing of what is in them: counting to 66 is the
+ * game. Before the first trick there is no pile, only its place - which is
+ * where the first one is slid to.
+ */
+export const Pile: React.FC<{ of: 'you' | 'partner'; tricks: number; label: string }> = ({ of, tricks, label }) => {
+    // A new deal takes the pile away with its last count still on it.
+    const last = useRef(tricks);
+    if (tricks > 0) last.current = tricks;
+    const layers = tricks || last.current;
+
+    return (
+        <div
+            className={`santase__pile santase__pile--${of} ${tricks ? '' : 'is-empty'}`}
+            role={tricks ? 'img' : undefined}
+            aria-label={tricks ? label : undefined}
+            aria-hidden={tricks ? undefined : true}
+            title={tricks ? label : undefined}
+        >
+            <span className="santase__pile-cards">
+                {Array.from({ length: layers }, (_, i) => (
+                    <span
+                        key={i}
+                        className="card-back"
+                        style={{ '--layer': i, '--turn': `${PILE_TURNS[i % PILE_TURNS.length]}deg` } as React.CSSProperties}
+                    />
+                ))}
+                {layers > 0 && (
+                    <span
+                        key={`count-${layers}`}
+                        className="santase__left santase__pile-count"
+                        style={{ '--layer': layers - 1 } as React.CSSProperties}
+                    >
+                        {layers}
+                    </span>
+                )}
+            </span>
+        </div>
+    );
+};
+
+/** How each trick lies on the one before it: put down by hand, not stacked by a machine. */
+const PILE_TURNS = [-4, 5, -1, 3, -6, 2];
 
 /**
  * The deck with the trump under it. Once it is closed the trump is face down,
@@ -195,6 +279,45 @@ export function useTrickTaker(state: GameState | null): string | null {
     const cards = `${state.playedCard.id}:${state.opponentPlayedCard.id}`;
     if (state.trickTakenBy) taken.current = { cards, by: state.trickTakenBy };
     return taken.current?.cards === cards ? taken.current.by : null;
+}
+
+export interface TricksTaken {
+    mine: number;
+    theirs: number;
+    /** The trick on the table has reached its pile and is counted in it. */
+    landed: boolean;
+}
+
+/**
+ * How many tricks each has, as the piles show it: the one being taken is
+ * counted when it lands, not when the server says so. Null from a server that
+ * does not send them.
+ */
+export function useTricksTaken(state: GameState | null, takenBy: string | null, username: string): TricksTaken | null {
+    const cards = state && takenBy ? `${state.playedCard?.id}:${state.opponentPlayedCard?.id}` : null;
+    const [landed, setLanded] = useState<string | null>(null);
+    const before = useRef<{ cards: string; first: number; second: number } | null>(null);
+
+    useEffect(() => {
+        if (!cards) return;
+        const timer = window.setTimeout(() => setLanded(cards), TRICK_HELD_MS + TRICK_TAKEN_MS);
+        return () => window.clearTimeout(timer);
+    }, [cards]);
+
+    if (!state || state.firstPlayerTricks === undefined || state.secondPlayerTricks === undefined) return null;
+    let first = state.firstPlayerTricks;
+    let second = state.secondPlayerTricks;
+    const isDown = !!cards && landed === cards;
+    if (cards) {
+        // The deal's result comes with the last trick still out and already
+        // counted: the count from before it is the one it is added to.
+        if (before.current?.cards !== cards) before.current = { cards, first, second };
+        const byFirst = takenBy === state.firstPlayerUsername;
+        first = before.current.first + (isDown && byFirst ? 1 : 0);
+        second = before.current.second + (isDown && !byFirst ? 1 : 0);
+    }
+    const iAmFirst = state.firstPlayerUsername === username;
+    return { mine: iAmFirst ? first : second, theirs: iAmFirst ? second : first, landed: isDown };
 }
 
 export interface DealOver {

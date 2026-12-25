@@ -29,10 +29,12 @@ import GuestInvite from './lobby/GuestInvite';
 import { askForComputerGame } from '../api/guestRoom';
 import { SantaseDealOverlay, useSantaseDeal } from './santase/SantaseDeal';
 import { useDrawFlights } from './santase/useDrawFlights';
-import { Backs, DealOver, DealResult, Deck, Hand, ScorePlate, Trick, useTrickTaker } from './santase/SantaseTable';
+import {
+    Backs, DealOver, DealResult, Deck, Hand, Pile, ScorePlate, Trick, TRICK_HELD_MS, TRICK_TAKEN_MS, useTricksTaken, useTrickTaker,
+} from './santase/SantaseTable';
 import { SantaseArt } from './lobby/GameArt';
 import { SUIT_ON_DARK } from '../styles/tokens';
-import { isSoundOn, playCardSound, playDealSound, playSound, playTrickTakenSound, setSoundOn } from '../utils/sounds';
+import { isSoundOn, playCardSound, playDealSound, playPileSound, playSound, playTrickTakenSound, setSoundOn } from '../utils/sounds';
 import { buzzTimeUp } from '../utils/vibrate';
 import { missedTurnsLeft } from '../utils/missedTurns';
 
@@ -128,6 +130,9 @@ const AppModal: React.FC<{
             : message}
     </Modal>
 );
+
+/** How long a finished trick stays on this screen, being held and then taken, before the next state is shown. */
+const TRICK_SHOWN_MS = 1500;
 
 /** How long a search goes on before the computer is offered instead. */
 const BOT_OFFER_SECONDS = 15;
@@ -250,6 +255,7 @@ const SantaseGame: React.FC = () => {
     const dealt = useSantaseDeal(gameState, !!trickResult, username);
     const dealing = dealt.shown !== null;
     const drawHeld = useDrawFlights(gameState, dealing, username);
+    const tricks = useTricksTaken(gameState, trickTaker, username);
     const lastDealingRef = useRef<boolean>(false);
 
     // Track turn start time for persistence across refreshes
@@ -833,10 +839,16 @@ const SantaseGame: React.FC = () => {
         if (isTrickFinished && !sameTrick) {
             setGameState(nextState);
             setIsUiLocked(true);
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            // The trick is taken as its two cards leave the table: heard then,
-            // for a trick both cards of which were played while this was open.
-            if (prevState && nextState.playedCard && nextState.opponentPlayedCard) playTrickTakenSound();
+            const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+            // Heard as it is seen: the slide as the two cards leave the middle,
+            // and the pile as they land on it - for a trick both cards of
+            // which were played while this was open.
+            const taken = prevState && nextState.playedCard && nextState.opponentPlayedCard;
+            await wait(TRICK_HELD_MS);
+            if (taken) playTrickTakenSound();
+            await wait(TRICK_TAKEN_MS);
+            if (taken && nextState.firstPlayerTricks !== undefined) playPileSound();
+            await wait(TRICK_SHOWN_MS - TRICK_HELD_MS - TRICK_TAKEN_MS);
             setIsUiLocked(false);
             setAnnouncedSuit(null); // Fix for reset highlight
         } else {
@@ -1628,11 +1640,25 @@ const SantaseGame: React.FC = () => {
                                         {said(true)}
                                     </div>
 
+                                    {/* Before the middle, so a trick slides over the pile it lands on. */}
+                                    {tricks && (
+                                        <>
+                                            <Pile
+                                                of="partner"
+                                                tricks={tricks.theirs}
+                                                label={t('santase.theirTricks', { name: playerName(opponent) ?? '', n: tricks.theirs })}
+                                            />
+                                            <Pile of="you" tricks={tricks.mine} label={t('santase.myTricks', { n: tricks.mine })} />
+                                        </>
+                                    )}
+
                                     <div className="belot__middle santase-mid">
                                         <Trick
                                             mine={gameState.playedCard}
                                             theirs={gameState.opponentPlayedCard}
                                             takenBy={iTake ? 'you' : theyTake ? 'partner' : null}
+                                            piles={!!tricks}
+                                            landed={!!tricks?.landed}
                                         />
                                     </div>
 

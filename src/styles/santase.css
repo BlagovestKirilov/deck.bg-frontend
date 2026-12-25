@@ -38,10 +38,98 @@
 .belot__table:has(> .santase-deal, > .santase-draw) .belot__seat { z-index: 1; }
 
 /* Swept a moment sooner than at the belot table: the screen holds a trick for
-   a second and a half, and the pile has to be gone by then. */
-.santase .belot__trick.is-collected { animation-delay: 1000ms; }
+   a second and a half, and the pile has to be gone by then. When, and for how
+   long, is SantaseTable's (TRICK_HELD_MS), which the sounds go by too. */
+.santase .belot__trick.is-collected { animation-delay: var(--held-for); }
 .santase .belot__seat.is-taking .belot__plate,
 .santase .belot__you.is-taking { animation-delay: 900ms; }
+
+/* A trick taken: the two cards are squared up and turned over on their way,
+   and come down on their taker's pile, the size of the cards in it. */
+.santase .belot__trick.is-piled {
+    animation: santase-take var(--taken-for) cubic-bezier(0.5, 0, 0.3, 1) var(--held-for) forwards;
+}
+.santase .belot__trick.is-piled .belot__played-card {
+    animation:
+        card-arrive 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+        santase-square calc(var(--taken-for) * 0.7) var(--ease-out) var(--held-for) forwards;
+}
+.santase__turn {
+    position: relative;
+    display: block;
+    transform-style: preserve-3d;
+}
+.santase__turn > .pcard { backface-visibility: hidden; }
+.santase__turn-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    transform: rotateY(180deg);
+}
+.santase .belot__trick.is-piled .santase__turn {
+    animation: santase-turn calc(var(--taken-for) * 0.8) ease-in-out var(--held-for) forwards;
+}
+/* There: the pile shows it from now on. */
+.santase .belot__trick.is-landed { visibility: hidden; }
+
+@keyframes santase-take {
+    to { transform: translate(var(--collect-x, 0), var(--collect-y, 0)) scale(var(--collect-scale, 0.7)); }
+}
+@keyframes santase-square { to { transform: rotate(2deg); } }
+@keyframes santase-turn {
+    from { transform: perspective(900px) rotateY(0deg); }
+    to   { transform: perspective(900px) rotateY(180deg); }
+}
+
+/* The tricks each has taken, face down at their own end of the table. */
+.santase__pile {
+    --pile-w: calc(var(--belot-card) * 0.72);
+    position: absolute;
+    right: clamp(14px, 4vw, 64px);
+    width: var(--pile-w);
+    aspect-ratio: 71 / 103;
+}
+/* Under the round buttons in that corner, with room for the pile to grow upwards. */
+.santase__pile--partner { top: calc(var(--tap) + var(--sp-8)); }
+.santase__pile--you { bottom: var(--sp-3); }
+/* With width to spare each lies beside its player's hand. */
+@media (min-aspect-ratio: 4/5) {
+    .santase__pile { right: auto; }
+    .santase__pile--partner { top: var(--sp-3); left: calc(50% + var(--belot-back-w) * 2.6 + var(--sp-3)); }
+    .santase__pile--you {
+        top: calc(100% + var(--sp-5));
+        bottom: auto;
+        left: calc(50% + var(--belot-card-hand) * 2.75);
+    }
+}
+.santase__pile-cards { position: absolute; inset: 0; }
+.santase__pile .card-back,
+.santase__pile-count {
+    position: absolute;
+    inset: 0;
+    transform: translate(calc(var(--layer) * 0.5px), calc(var(--layer) * -1.5px)) rotate(var(--turn, 0deg));
+}
+.santase__pile .card-back {
+    border-radius: var(--r-sm);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.santase__pile-count {
+    display: grid;
+    place-items: center;
+    font-size: calc(var(--pile-w) * 0.5);
+    line-height: 1;
+    animation: santase-count 280ms var(--ease-out);
+}
+@keyframes santase-count {
+    from { scale: 1.5; }
+    to   { scale: 1; }
+}
+/* A new deal: gathered up, back towards the deck. */
+.santase__pile.is-empty .santase__pile-cards {
+    opacity: 0;
+    transform: translateX(-60px) scale(0.9);
+    transition: opacity 260ms ease-in, transform 260ms ease-in;
+}
 
 /* The king and queen of a 20 or 40 that has been called. */
 .santase .belot__held.is-called .pcard { box-shadow: 0 0 0 3px var(--gold), var(--sh-2); }
