@@ -136,6 +136,66 @@ test('santase: a trick taken lands on its pile, and is counted and heard as it d
     await expect(page.getByRole('img', { name: /взятки/i })).toHaveCount(0);
 });
 
+test('santase: a trick flies to whoever took it, not to who took the one before', async ({ page }) => {
+    const push = await atTheTable(page);
+    // Filmed, as painted: the page's own numbers were right while the cards on
+    // the screen flew to the other pile. The piles themselves are left out of
+    // the picture, so a red back where one lies is the trick arriving there.
+    // It stays lying there, rather than for the frame or two a busy computer may not film.
+    await page.addStyleTag({ content: `
+        .santase__pile { visibility: hidden !important; }
+        .belot__trick.is-landed { visibility: visible !important; }` });
+    // Painted without them before the film starts, or its first frame still has them.
+    await page.screenshot();
+    const film = await page.context().newCDPSession(page);
+    let frames: string[] = [];
+    film.on('Page.screencastFrame', ({ data, sessionId }) => {
+        frames.push(data);
+        void film.send('Page.screencastFrameAck', { sessionId }).catch(() => undefined);
+    });
+    await film.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 640, maxHeight: 640 });
+
+    const landedAt: string[] = [];
+    const takers = ['petko91', 'ninja2011', 'petko91'];
+    for (const [i, taker] of takers.entries()) {
+        push(TABLE);
+        await expect(page.locator('.belot__played-card')).toHaveCount(0);
+        await page.waitForTimeout(300);
+        frames = [];
+        push({
+            ...TABLE, trickTakenBy: taker,
+            playedCard: { ...DOWN.playedCard, id: `mine-${i}` },
+            opponentPlayedCard: { ...DOWN.opponentPlayedCard, id: `theirs-${i}` },
+        });
+        await expect(page.locator('.belot__trick')).toHaveClass(/is-landed/);
+        await page.waitForTimeout(120);
+        landedAt.push(await page.evaluate(async (shots) => {
+            const boxes = [['petko91', '.santase__pile--you'], ['ninja2011', '.santase__pile--partner']]
+                .map(([who, pile]) => ({ who, box: document.querySelector(pile)!.getBoundingClientRect(), red: 0 }));
+            for (const shot of shots) {
+                const picture = new Image();
+                picture.src = `data:image/jpeg;base64,${shot}`;
+                await picture.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = picture.width;
+                canvas.height = picture.height;
+                const pen = canvas.getContext('2d')!;
+                pen.drawImage(picture, 0, 0);
+                const by = picture.width / innerWidth;
+                boxes.forEach((place) => {
+                    const { left, top, width, height } = place.box;
+                    const { data } = pen.getImageData(left * by, top * by, width * by, height * by);
+                    let red = 0;
+                    for (let at = 0; at < data.length; at += 4) if (data[at] > 150 && data[at + 1] < 110) red += 1;
+                    place.red = Math.max(place.red, red / (data.length / 4));
+                });
+            }
+            return boxes.filter(({ red }) => red > 0.2).map(({ who }) => who).join(' and ');
+        }, frames));
+    }
+    expect(landedAt).toEqual(takers);
+});
+
 test('santase: the last trick is counted once, though the result comes with it still out', async ({ page }) => {
     const push = await atTheTable(page);
     push({ ...TABLE, ...DOWN, trickTakenBy: 'ninja2011' });
