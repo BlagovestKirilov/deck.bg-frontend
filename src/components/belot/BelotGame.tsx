@@ -1108,7 +1108,7 @@ const Hurry: React.FC<{
                         : belotHurry(missed)}
                 </p>
                 {/* The tap is the box's to hear, wherever on it it lands. */}
-                <Button variant="ghost" block>{t('common.gotIt')}</Button>
+                <Button variant="primary" block>{t('common.gotIt')}</Button>
             </div>
         </div>
     );
