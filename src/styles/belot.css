@@ -288,7 +288,10 @@
     grid-template-columns: 1fr 1fr;
     align-items: baseline;
     min-height: var(--tap);
-    padding: var(--sp-1) var(--sp-3);
+    /* The margin at the sides is each column's own, on both of its sides, so
+       a score stands in the middle of its half of the sheet. */
+    --score-side: var(--sp-3);
+    padding: var(--sp-1) 0;
     border: 0;
     border-radius: var(--r-sm);
     background: var(--card);
@@ -308,7 +311,7 @@
     flex-direction: column;
     align-items: center;
     gap: 1px;
-    padding: 0 var(--sp-2);
+    padding: 0 calc(var(--sp-2) + var(--score-side) / 2);
 }
 /* The rule down the middle of the sheet. */
 .belot__score-col + .belot__score-col { border-left: 1px solid var(--ink-line); }
@@ -338,7 +341,8 @@
     /* As wide as the two columns and never wider: a long name is cut short
        here rather than pushing the sheet out over the player opposite. */
     width: 0;
-    min-width: 100%;
+    min-width: calc(100% - 2 * var(--score-side));
+    margin-inline: var(--score-side);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -566,28 +570,49 @@
 }
 
 /* Your last seconds: santase's warning card, on the same stock and with the
-   same red rule, in the middle of the screen where santase puts it — and
-   letting every tap through, because the one thing it asks for is a card
-   played from the hand underneath. */
+   same red rule, in the middle of the screen where santase puts it. A tap
+   anywhere on it closes it, and none goes through to what lies under it. The
+   box only holds the place; the card inside it is what is drawn and what
+   shrinks away, so a second tap too many still lands on the box. */
 .belot__hurry {
     position: fixed;
     left: 50%;
     top: 50%;
     z-index: var(--z-overlay);
+    width: min(320px, calc(100vw - var(--sp-4) * 2));
+    /* Its foot stays where it was before it had a button: up, not down over
+       your name and your cards. */
+    transform: translate(-50%, calc(-50% - var(--tap) / 2));
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.belot__hurry-card {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--sp-2);
-    width: min(320px, calc(100vw - var(--sp-4) * 2));
     padding: var(--sp-4) var(--sp-5);
-    transform: translate(-50%, -50%);
     border: 1px solid var(--suit-red);
     border-radius: 20px;
     background: var(--card);
     color: var(--ink);
     text-align: center;
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 24px 48px -16px rgba(0, 0, 0, 0.75);
-    pointer-events: none;
+}
+.belot__hurry-card .btn { margin-top: var(--sp-1); }
+/* Into your name, where the seconds go on being counted. */
+.belot__hurry.is-leaving .belot__hurry-card {
+    animation: belot-hurry-leave var(--dur) var(--ease-in) forwards;
+}
+@keyframes belot-hurry-leave {
+    to {
+        transform: translate(var(--to-x, 0), var(--to-y, 0)) scale(0.15);
+        opacity: 0;
+    }
+}
+.belot__you-seconds {
+    color: var(--danger-bright);
+    font-weight: 800;
 }
 .belot__hurry-title {
     margin: 0;
@@ -1779,7 +1804,7 @@
         padding-inline: var(--sp-2);
     }
     .belot__seat--partner .belot__name { min-width: 0; }
-    .belot__score { padding-inline: var(--sp-2); }
+    .belot__score { --score-side: var(--sp-2); }
     .belot__seat--partner > .belot__backs { transform: translateY(-35%); }
     .belot__seat--partner .card-back {
         transform-origin: 50% -130%;
@@ -1886,6 +1911,21 @@
 }
 /* On its side the trick has only just the height it needs: the plain card. */
 @media (max-height: 500px) {
+    /* The warning lies wide too: the seconds beside the words. */
+    .belot__hurry {
+        width: min(440px, calc(100vw - var(--sp-4) * 2));
+        transform: translate(-50%, calc(-50% - var(--tap)));
+    }
+    .belot__hurry-card {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: var(--sp-4);
+        row-gap: var(--sp-1);
+        padding: var(--sp-3) var(--sp-4);
+        text-align: left;
+    }
+    .belot__hurry-card .sheet__countdown { grid-row: 1 / span 2; grid-column: 1; }
+    .belot__hurry-card .btn { grid-column: 1 / -1; }
     .screen.belot { --belot-thrown: var(--belot-card); }
     /* While you are asked for a call the panel reaches down past your name, so
        what you said last stands clear of it, off the pass button. */

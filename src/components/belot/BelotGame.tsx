@@ -89,6 +89,8 @@ const MISSED_NOTE_MS = 3000;
 
 /** From how many seconds left your own turn warns you, as santase's does. */
 const HURRY_SECONDS = 10;
+/** How long a closed warning goes on catching taps: past a double tap. */
+const HURRY_LEAVE_MS = 400;
 
 /**
  * How long an announcement stays up at the seat that made it.
@@ -240,6 +242,9 @@ const BelotGame: React.FC = () => {
         timedOut.current = deadline;
         belotService.timeout().catch(() => undefined);
     }, [secondsLeft, deadline]);
+
+    // The warning is closed for the turn it was closed on, not for the game.
+    const [hurryClosed, setHurryClosed] = useState<string | null>(null);
 
     const [sheetOpen, setSheetOpen] = useState(false);
     const [soundOn, setSoundOnState] = useState(isSoundOn);
@@ -625,6 +630,8 @@ const BelotGame: React.FC = () => {
     // cards arriving under the count read as the table moving on without
     // anyone. And nothing is dealt at all once the game is over.
     const dealing = handJustCounted || !!closing || !!handResult || state.status === 'FINISHED';
+    // The cut is not counted as a turn, so it is not warned about.
+    const hurrying = myTurn && !dealing && state.cutAt !== null && secondsLeft !== null && secondsLeft <= HURRY_SECONDS;
     // The score as it stood before the hand that is being counted, until its
     // count has been seen and closed: the hand that ends a hand already
     // carries the new totals, and the score bar told the table the outcome
@@ -824,6 +831,12 @@ const BelotGame: React.FC = () => {
                                 <TurnBar startedAt={state.turn?.startedAt} deadline={state.turn?.deadline}
                                          urgentSeconds={URGENT_SECONDS} className="belot__turnbar" />
                             )}
+                            {hurrying && hurryClosed === deadline && (
+                                <span className="tabular belot__you-seconds" role="timer"
+                                      aria-label={tc('common.secondsLeft', secondsLeft)}>
+                                    {secondsLeft}
+                                </span>
+                            )}
                             {!state.play && state.dealerSeat === you.seat && <Dealer />}
                             <SeatBubble
                                 lastCall={lastCalls.get(you.seat)}
@@ -895,11 +908,13 @@ const BelotGame: React.FC = () => {
 
             {/* Santase's "time is running out", without its Continue: here the
                 table plays for you when it runs out, and the third time loses
-                the game. Not a dialog — it must not stand between you and the
-                card you are being told to play. The cut is not counted, so it
-                is not warned about. */}
-            {myTurn && !dealing && state.cutAt !== null && secondsLeft !== null && secondsLeft <= HURRY_SECONDS && (
+                the game. Not a dialog — a card in reach can be played without
+                closing it. It lies over the trick, the bids and the
+                announcements, so it can always be closed. */}
+            {hurrying && hurryClosed !== deadline && (
                 <Hurry
+                    key={deadline}
+                    onClose={() => setHurryClosed(deadline)}
                     friendly={!!state.friendly}
                     secondsLeft={secondsLeft}
                     missed={myMissed}
@@ -1040,29 +1055,61 @@ const Fan: React.FC<{ cards: number }> = ({ cards }) => (
  * Your own last seconds: santase's warning card, printed on the same stock,
  * minus the Continue it offers there: what happens if you do not play. Not
  * a count of the times left — the last time says it is the last.
+ *
+ * A tap anywhere on it closes it, and the seconds go on beside your name. It
+ * keeps its place while it shrinks, so a double tap does not press the pass
+ * or the card that was under it.
  */
-const Hurry: React.FC<{ secondsLeft: number; missed: number; friendly: boolean }> = ({ secondsLeft, missed, friendly }) => {
+const Hurry: React.FC<{
+    secondsLeft: number;
+    missed: number;
+    friendly: boolean;
+    onClose: () => void;
+}> = ({ secondsLeft, missed, friendly, onClose }) => {
+    const [leaving, setLeaving] = useState(false);
+    const card = useRef<HTMLDivElement>(null);
+    const close = useRef(onClose);
+    close.current = onClose;
+    useEffect(() => {
+        if (!leaving) return undefined;
+        const done = window.setTimeout(() => close.current(), HURRY_LEAVE_MS);
+        return () => window.clearTimeout(done);
+    }, [leaving]);
+    const leave = () => {
+        if (leaving) return;
+        const from = card.current?.getBoundingClientRect();
+        const to = document.querySelector('.belot__you')?.getBoundingClientRect();
+        if (from && to) {
+            card.current!.style.setProperty('--to-x', `${(to.left + to.right - from.left - from.right) / 2}px`);
+            card.current!.style.setProperty('--to-y', `${(to.top + to.bottom - from.top - from.bottom) / 2}px`);
+        }
+        setLeaving(true);
+    };
     // Belot has no Continue - the table plays for you at nought - so the one
     // buzz comes when this clock shows: once per turn, as it mounts.
     useEffect(() => buzzTimeUp(), []);
     const lastTime = missed >= MISSED_TURNS_TO_FORFEIT - 1;
     return (
-        <div className="lobby sheet urgent belot__hurry" role="status">
-            <p className="belot__hurry-title">{t('belot.hurryTitle')}</p>
-            <div
-                className={`tabular sheet__countdown ${secondsLeft <= 3 ? 'sheet__countdown--critical' : ''}`}
-                role="timer"
-                aria-label={tc('common.secondsLeft', secondsLeft)}
-            >
-                {secondsLeft}
+        <div className={`belot__hurry ${leaving ? 'is-leaving' : ''}`} onClick={leave}>
+            <div ref={card} className="lobby sheet urgent belot__hurry-card" role="status">
+                <p className="belot__hurry-title">{t('belot.hurryTitle')}</p>
+                <div
+                    className={`tabular sheet__countdown ${secondsLeft <= 3 ? 'sheet__countdown--critical' : ''}`}
+                    role="timer"
+                    aria-label={tc('common.secondsLeft', secondsLeft)}
+                >
+                    {secondsLeft}
+                </div>
+                <p className="sheet__text">
+                    {lastTime
+                        ? friendly
+                            ? t('belot.lastFriendly')
+                            : t('belot.lastRanked')
+                        : belotHurry(missed)}
+                </p>
+                {/* The tap is the box's to hear, wherever on it it lands. */}
+                <Button variant="primary" block>{t('common.gotIt')}</Button>
             </div>
-            <p className="sheet__text">
-                {lastTime
-                    ? friendly
-                        ? t('belot.lastFriendly')
-                        : t('belot.lastRanked')
-                    : belotHurry(missed)}
-            </p>
         </div>
     );
 };

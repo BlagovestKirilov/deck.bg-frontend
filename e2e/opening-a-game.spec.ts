@@ -383,6 +383,87 @@ test('belot: speaking first after the cut does not buzz, running out of time doe
     expect(await buzzes(), 'a turn that is running out').toBeGreaterThan(0);
 });
 
+for (const { panel, state } of [
+    {
+        panel: '.belot__bidding',
+        state: {
+            dealStatus: 'BIDDING', play: null,
+            bidding: {
+                toAct: 'NORTH', highestBid: null, bidder: null, doubling: 'NONE',
+                said: [['NORTH', 'PASS'], ['WEST', 'PASS'], ['SOUTH', 'BID', 'CLUBS'], ['EAST', 'PASS']]
+                    .map(([seat, kind, contract]) => ({ seat, kind, contract: contract ?? null })),
+                yours: [{ seat: 'NORTH', kind: 'PASS', contract: null }, { seat: 'NORTH', kind: 'BID', contract: 'SPADES' }],
+            },
+        },
+    },
+    {
+        panel: '.belot-declare',
+        state: {
+            dealStatus: 'PLAYING', bidding: null, declarations: null,
+            play: {
+                ...BELOT_TABLE.play, toAct: 'NORTH', trickNo: 1, onTable: [], yours: BELOT_TABLE.yourHand,
+                announcements: [{ key: 'a', declarations: [{ seat: 'NORTH', kind: 'TERZ', suit: 'SPADES', topRank: 'ACE', points: 20 }] }],
+            },
+        },
+    },
+]) {
+    test(`belot: the time warning is closed before what is under it can be pressed - ${panel}`, async ({ page }) => {
+        const sent: string[] = [];
+        await signedIn(page);
+        await page.route(/\/belot\/(bid|play)$/, (route) => {
+            sent.push(route.request().url());
+            return route.fulfill({ json: {} });
+        });
+        await page.route(`${API}/belot/state`, (route) => route.fulfill({
+            json: {
+                ...BELOT_TABLE, ...state, lastTrick: null, starting: false, yourSeat: 'NORTH',
+                turn: {
+                    seat: 'NORTH',
+                    startedAt: new Date().toISOString(),
+                    deadline: new Date(Date.now() + 9900).toISOString(),
+                },
+            },
+        }));
+        await page.goto('/play/belot');
+        const warning = page.locator('.belot__hurry');
+        await expect(warning).toContainText('При 3 пропуснати хода');
+        // A card in reach is played, or put forward, without closing it.
+        if (panel === '.belot-declare') await page.locator('.belot__held .pcard').first().click({ position: { x: 10, y: 40 } });
+        await expect(page.locator(panel)).toBeVisible();
+
+        // Twice, the way a hurried thumb does it: neither tap goes through.
+        const at = (await warning.getByRole('button', { name: 'Разбрах' }).boundingBox())!;
+        await page.mouse.dblclick(at.x + at.width / 2, at.y + at.height / 2);
+        await expect(warning).toHaveCount(0);
+        expect(sent).toEqual([]);
+        await expect(page.locator(panel)).toBeVisible();
+
+        // The seconds go on beside your name, and the panel is free.
+        await expect(page.locator('.belot__you-seconds')).toBeVisible();
+        await page.locator(`${panel} button:enabled`).last().click();
+        await expect.poll(() => sent.length).toBe(1);
+    });
+}
+
+test('belot: each score stands in the middle of its half of the plate', async ({ page }) => {
+    await signedIn(page);
+    await page.route(`${API}/belot/state`, (route) => route.fulfill({
+        json: { ...BELOT_TABLE, northSouthScore: 57, eastWestScore: 114 },
+    }));
+    await page.goto('/play/belot');
+    await expect(page.locator('button.belot__score')).toBeVisible();
+    const off = await page.locator('button.belot__score').evaluate((plate) => {
+        const box = plate.getBoundingClientRect();
+        const rule = plate.querySelectorAll('.belot__score-col')[1].getBoundingClientRect().left;
+        return [...plate.querySelectorAll('.belot__points')].map((points, i) => {
+            const at = points.getBoundingClientRect();
+            const [from, to] = i === 0 ? [box.left, rule] : [rule, box.right];
+            return Math.abs((at.left + at.right) / 2 - (from + to) / 2);
+        });
+    });
+    off.forEach((by) => expect(by).toBeLessThan(1));
+});
+
 test('belot: the deck is cut where it is touched, and then dealt', async ({ page }) => {
     await signedIn(page);
     // You cut for the dealer who sits after you.
