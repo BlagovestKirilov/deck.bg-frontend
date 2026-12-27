@@ -268,8 +268,9 @@ export function useHopAnimation(
 
         // The end of the game empties the list too, and on the loser's screen
         // the mover has not changed: read alone, that is the opponent taking
-        // their whole turn back.
-        if (gameOver) return;
+        // their whole turn back. Only the winning checker, which comes with the
+        // end itself, is still to be drawn.
+        if (gameOver && pendingHops.length <= previous.length) return;
 
         const shorter = Math.min(previous.length, pendingHops.length);
         const sharedPrefix = previous.slice(0, shorter)
