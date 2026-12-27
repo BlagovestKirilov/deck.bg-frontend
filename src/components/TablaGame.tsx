@@ -115,6 +115,7 @@ const TablaGame: React.FC = () => {
     const [autoRoll, setAutoRollState] = useState(false);
     const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS);
     const [showResult, setShowResult] = useState(false);
+    const resultTimer = useRef<number | undefined>(undefined);
     /** True while the "still there?" prompt is up and its own clock is running. */
     const [inWarning, setInWarning] = useState(false);
     // Your time ran out and the game waits for Continue: the one buzz.
@@ -161,8 +162,13 @@ const TablaGame: React.FC = () => {
             lastTurnKeyRef.current = key;
             setSelected(null);
         }
-        if (next.winnerUsername) setShowResult(true);
+        if (!next.winnerUsername) return;
+        // Won by the last checker off: it is seen going before the result is.
+        const wonOnBoard = !next.surrenderPlayerUsername && (next.pendingHops?.length ?? 0) > 0;
+        window.clearTimeout(resultTimer.current);
+        resultTimer.current = window.setTimeout(() => setShowResult(true), wonOnBoard ? LAST_CHECKER_MS : 0);
     }, []);
+    useEffect(() => () => window.clearTimeout(resultTimer.current), []);
 
     const session = useGameSession<TablaState>({ gameKey: 'tabla', username, api, onState });
     const { state, isConnected, isSearching, isResuming, startSearch, cancelSearch, leaveGame, finishAndReturn } = session;
@@ -606,7 +612,7 @@ const TablaGame: React.FC = () => {
     const showOpening = state.openingPhase
         || (Boolean(state.openingThrows?.length) && openingSeen !== state.gameId);
     const clockRunning = mustAct(state);
-    const canUndo = state.isOnTurn && state.pendingHops.length > 0;
+    const canUndo = state.isOnTurn && !state.winnerUsername && state.pendingHops.length > 0;
     const canRoll = state.isOnTurn && state.die1 == null;
     const standing = diceStanding(state);
     const iWon = state.winnerUsername === username;
@@ -992,6 +998,9 @@ const TablaGame: React.FC = () => {
  * as a person's does.
  */
 const PASS_SHOW_MS = 3500;
+
+/** The winning checker's slide off the board, and a breath after it. */
+const LAST_CHECKER_MS = HOP_MS + 400;
 
 /** How long a search goes on before the computer is offered instead. */
 const BOT_OFFER_SECONDS = 15;
