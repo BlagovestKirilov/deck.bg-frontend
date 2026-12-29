@@ -109,6 +109,8 @@ for (const [name, onTurn, winner, verdict] of [
             new MutationObserver((changes) => changes.forEach(({ addedNodes }) => addedNodes.forEach((node) => {
                 if (node.parentElement === document.body && (node as Element).classList?.contains('checker')) {
                     document.documentElement.dataset.flown = String(!!document.querySelector('[role=dialog]'));
+                    document.documentElement.dataset.offered = [...document.querySelectorAll('.tabla-actions button, .clock-slot .clock-chip')]
+                        .map((each) => each.textContent).join();
                 }
             }))).observe(document, { childList: true, subtree: true });
         });
@@ -147,7 +149,8 @@ for (const [name, onTurn, winner, verdict] of [
 
         await expect(page.getByRole('dialog', { name: verdict })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.dataset.flown), 'flown off before the result').toBe('false');
-        await expect(page.getByRole('button', { name: /Потвърди|Върни/ })).toHaveCount(0);
+        expect(await page.evaluate(() => document.documentElement.dataset.offered), 'nothing to press meanwhile').toBe('');
+        await expect(page.locator('.tabla-actions button')).toHaveCount(0);
         expect(asked).not.toContain('/tabla/confirm');
     });
 }

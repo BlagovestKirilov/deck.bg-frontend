@@ -17,10 +17,14 @@ const apiClient = axios.create({
  * None of them reads who is calling, and sending a token they never asked for
  * is how an expired session used to break a password-reset link: the server
  * judged the stale token and answered about that instead of about the link.
+ *
+ * Whether the server is up and the site open is asked by every open page twice
+ * a minute, long after an idle one's token has run out.
  */
 function isPublic(url: string | undefined): boolean {
     const path = url ?? '';
-    return path.startsWith('/auth/') || path === '/user/confirm-deletion';
+    return path.startsWith('/auth/') || path === '/user/confirm-deletion'
+        || path === '/health' || path === '/maintenance';
 }
 
 apiClient.interceptors.request.use(

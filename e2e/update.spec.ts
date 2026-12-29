@@ -230,3 +230,17 @@ test.describe('the server is down', () => {
         await expect(page.getByLabel('Потребителско име')).toHaveValue('petko91');
     });
 });
+
+test('asking whether the site is up and open carries no session', async ({ page }) => {
+    await signedIn(page);
+    const sent: Record<string, string | undefined> = {};
+    page.on('request', (request) => {
+        const { origin, pathname } = new URL(request.url());
+        if (origin === API) sent[pathname] = request.headers().authorization;
+    });
+    await page.goto('/');
+    await expect.poll(() => sent['/user/profile']).toBe('Bearer e2e-token');
+    expect(Object.keys(sent)).toEqual(expect.arrayContaining(['/health', '/maintenance']));
+    expect(sent['/health']).toBeUndefined();
+    expect(sent['/maintenance']).toBeUndefined();
+});
