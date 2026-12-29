@@ -74,7 +74,7 @@ const PASS_RETRY_MS = 2000;
  * die of the opening roll. The opening has a turn's time and a turn's warning —
  * nothing is ever thrown for anyone.
  */
-const mustAct = (s: TablaState) => s.isOnTurn || (s.openingPhase && s.openingMine == null);
+const mustAct = (s: TablaState) => !s.winnerUsername && (s.isOnTurn || (s.openingPhase && s.openingMine == null));
 
 /** Per tab: the game whose opening roll has been shown, so a reload skips it. */
 const OPENING_SEEN_KEY = 'tabla-opening-seen';
@@ -612,8 +612,11 @@ const TablaGame: React.FC = () => {
     const showOpening = state.openingPhase
         || (Boolean(state.openingThrows?.length) && openingSeen !== state.gameId);
     const clockRunning = mustAct(state);
-    const canUndo = state.isOnTurn && !state.winnerUsername && state.pendingHops.length > 0;
-    const canRoll = state.isOnTurn && state.die1 == null;
+    // The winner is still the one on turn once the game is over, with the dice
+    // taken up: nothing is left to press while the last checker goes off.
+    const myMove = state.isOnTurn && !state.winnerUsername;
+    const canUndo = myMove && state.pendingHops.length > 0;
+    const canRoll = myMove && state.die1 == null;
     const standing = diceStanding(state);
     const iWon = state.winnerUsername === username;
     // Someone did not come to the table: the game ended before the opening
@@ -774,7 +777,7 @@ const TablaGame: React.FC = () => {
                         for a screen reader. */}
                     <span className="clock-slot" role="status" aria-live="polite">
                         <span className="sr-only">
-                            {state.isOnTurn ? t('game.yourTurn') : state.openingPhase ? t('tabla.opening') : t('game.opponentTurn')}
+                            {state.winnerUsername ? '' : state.isOnTurn ? t('game.yourTurn') : state.openingPhase ? t('tabla.opening') : t('game.opponentTurn')}
                         </span>
                         {clockRunning && (
                             <ClockChip
@@ -857,7 +860,7 @@ const TablaGame: React.FC = () => {
 
                     {/* The opening's own die, thrown with the table's button in
                         its usual place — nothing is thrown for you. */}
-                    {state.openingPhase && state.openingMine == null && openingReady && (
+                    {state.openingPhase && !state.winnerUsername && state.openingMine == null && openingReady && (
                         <Button variant="primary" icon="dice" loading={busy}
                                 className="btn--keep-label"
                                 aria-label={t('tabla.throwOwn')}
